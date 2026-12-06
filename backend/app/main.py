@@ -1,0 +1,780 @@
+import json
+from contextlib import asynccontextmanager
+from datetime import datetime
+from typing import Optional
+from fastapi import FastAPI, Depends, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app.database import engine, Base, SessionLocal, get_db
+from app.models.models import (
+    ResCompany, HrDepartment, HrJob, HrEmployee, BiometricDevice,
+    HrAttendance, HrLeaveType, HrLeaveAllocation, HrLeave, PublicHoliday, HrWorkEntry,
+    HrPayslip, HrApplicant, HrExpense, HrTimesheet, HrFleetVehicle,
+    HrSeparation, ChatterMessage, SystemSetting, SysUser,
+)
+from app.services.seed import seed_database
+from app.services.statutory import COUNTRY_TEMPLATES, compute_country_payroll, compute_eosb
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    Base.metadata.create_all(bind=engine)
+    with engine.connect() as conn:
+        cols = [r[1] for r in conn.execute(text("PRAGMA table_info(hr_employee)")).fetchall()]
+        if "avatar_url" not in cols:
+            conn.execute(text("ALTER TABLE hr_employee ADD COLUMN avatar_url TEXT DEFAULT ''"))
+        att_cols = [r[1] for r in conn.execute(text("PRAGMA table_info(hr_attendance)")).fetchall()]
+        for cname, ctype in [("break_minutes", "INTEGER DEFAULT 0"), ("gps_coords", "VARCHAR(80) DEFAULT ''"), ("browser_info", "VARCHAR(120) DEFAULT ''"), ("ip_address", "VARCHAR(45) DEFAULT '127.0.0.1'"), ("validated", "BOOLEAN DEFAULT 0")]:
+            if cname not in att_cols:
+                conn.execute(text(f"ALTER TABLE hr_attendance ADD COLUMN {cname} {ctype}"))
+        conn.commit()
+    db = SessionLocal()
+    try:
+        seed_database(db)
+        if db.query(SystemSetting).filter(SystemSetting.key == "attendance_config").count() == 0:
+            db.add(SystemSetting(key="attendance_config", value_json=json.dumps({
+                "attendances_from_backend": True,
+                "device_location_tracking": True,
+                "take_pictures_on_checkin": False,
+                "break_management": True,
+                "self_attendance_edit": True,
+                "single_check_in": False,
+                "must_validate_attendances": False,
+            })))
+        if db.query(SysUser).count() == 0:
+            db.add_all([
+                SysUser(name="Group HR Director", email="admin@nexushrms.com", role="Administrator", company_name="Nexus Tech India Pvt Ltd", self_attendance_edit=True, portal_access=True),
+                SysUser(name="Priya Nair", email="priya.nair@nexushrms.in", role="User", company_name="Nexus Tech India Pvt Ltd", self_attendance_edit=True, portal_access=True),
+                SysUser(name="Amina Al-Balushi", email="amina@almaha-om.com", role="User", company_name="Al-Maha Horizons LLC", self_attendance_edit=True, portal_access=True),
+                SysUser(name="Rohan Verma", email="rohan@riyadh-digital.sa", role="User", company_name="Riyadh Digital Systems Co.", self_attendance_edit=False, portal_access=False),
+            ])
+        db.commit()
+    finally:
+        db.close()
+    yield
+
+
+app = FastAPI(
+    title="Enterprise Multi-Country HRMS API",
+    version="1.0.0",
+    description="Centralized Multi-Country HRMS REST API for Web Portal & Flutter Mobile App (India, Oman, Saudi Arabia, UAE)",
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+def to_dict(obj):
+    return {c.name: getattr(obj, c.name) for c in obj.__table__.columns}
+
+
+def add_chatter(db: Session, model_name: str, res_id: int, author: str, body: str, msg_type: str = "notification"):
+    db.add(ChatterMessage(model_name=model_name, res_id=res_id, author=author, body=body, message_type=msg_type))
+    db.commit()
+
+
+# --- Schemas ---
+class LoginRequest(BaseModel):
+    email: str
+    password: Optional[str] = "hrms2026"
+
+
+class CompanyCreate(BaseModel):
+    name: str
+    country_code: str
+    registration_no: Optional[str] = ""
+
+
+class EmployeeCreate(BaseModel):
+    name: str
+    employee_code: Optional[str] = None
+    job_title: str = "Software Engineer"
+    work_email: str = ""
+    mobile_phone: str = ""
+    company_id: int = 1
+    department_name: str = "Engineering & Platform"
+    branch: str = "Main Office"
+    work_location_type: str = "office"
+    nationality: str = ""
+    is_national: bool = True
+    identification_id: str = ""
+    wage: float = 50000.0
+    allowances: float = 15000.0
+    bank_iban: str = ""
+
+
+class PunchRequest(BaseModel):
+    employee_id: int
+    mode: str = "systray"  # mobile_app, biometric, web_kiosk, systray
+    location_name: str = "Main Office"
+    gps_coords: str = ""
+    browser_info: str = ""
+    break_minutes: int = 0
+
+
+class LeaveCreate(BaseModel):
+    employee_id: int
+    leave_type_name: str
+    date_from: str
+    date_to: str
+    number_of_days: float = 1.0
+    half_day: bool = False
+    reason: str = ""
+
+
+class LeaveAction(BaseModel):
+    action: str  # validate1, validate, refuse, cancel
+    remark: str = ""
+
+
+class PayrollRunRequest(BaseModel):
+    country_code: str = "ALL"
+    period_label: str = "2026-12"
+
+
+class ApplicantCreate(BaseModel):
+    partner_name: str
+    email_from: str = ""
+    phone: str = ""
+    job_name: str
+    company_id: int = 1
+    salary_expected: float = 0.0
+    source: str = "Website Careers"
+
+
+class ExpenseCreate(BaseModel):
+    employee_id: int
+    name: str
+    category: str = "Travel & Accommodation"
+    total_amount: float
+    date: str
+
+
+class TimesheetCreate(BaseModel):
+    employee_id: int
+    project_name: str
+    task_name: str
+    date: str
+    unit_amount: float
+    description: str = ""
+
+
+class SeparationCreate(BaseModel):
+    employee_id: int
+    resignation_date: str
+    last_working_day: str
+    years_of_service: float = 2.0
+    leave_encashment: float = 0.0
+    loan_deduction: float = 0.0
+
+
+class ChatterCreate(BaseModel):
+    model_name: str
+    res_id: int
+    author: str = "HR Administrator"
+    body: str
+    message_type: str = "comment"
+
+
+# --- Endpoints ---
+@app.get("/api/v1/health")
+def health():
+    return {"status": "ok", "service": "enterprise-hrms-api", "version": "1.0.0"}
+
+
+@app.post("/api/v1/auth/login")
+def login(req: LoginRequest):
+    personas = {
+        "admin@nexushrms.com": {"name": "Group HR Director", "role": "Group Admin", "country_scope": "ALL", "employee_id": 1},
+        "india@nexushrms.com": {"name": "Priya Nair (India HR)", "role": "Country HR", "country_scope": "IN", "employee_id": 2},
+        "oman@nexushrms.com": {"name": "Amina Al-Balushi (Oman HR)", "role": "Country HR", "country_scope": "OM", "employee_id": 3},
+        "saudi@nexushrms.com": {"name": "Tariq Al-Qahtani (KSA HR)", "role": "Country HR", "country_scope": "SA", "employee_id": 4},
+        "uae@nexushrms.com": {"name": "Fatima Al-Mansoori (UAE HR)", "role": "Country HR", "country_scope": "AE", "employee_id": 6},
+        "ess@nexushrms.com": {"name": "Rohan Verma (Employee ESS)", "role": "Employee ESS", "country_scope": "SA", "employee_id": 5},
+    }
+    user = personas.get(req.email.lower(), {"name": req.email.split("@")[0].title(), "role": "Group Admin", "country_scope": "ALL", "employee_id": 1})
+    return {"access_token": f"hrms-jwt-{user['employee_id']}", "token_type": "bearer", "user": user}
+
+
+@app.get("/api/v1/bootstrap")
+def bootstrap(country: str = "ALL", db: Session = Depends(get_db)):
+    companies = [to_dict(c) for c in db.query(ResCompany).all()]
+    emp_q = db.query(HrEmployee)
+    att_q = db.query(HrAttendance)
+    leave_q = db.query(HrLeave)
+    slip_q = db.query(HrPayslip)
+    app_q = db.query(HrApplicant)
+    if country != "ALL":
+        emp_q = emp_q.filter(HrEmployee.country_code == country)
+        att_q = att_q.filter(HrAttendance.country_code == country)
+        leave_q = leave_q.filter(HrLeave.country_code == country)
+        slip_q = slip_q.filter(HrPayslip.country_code == country)
+        app_q = app_q.filter(HrApplicant.country_code == country)
+
+    employees = [to_dict(e) for e in emp_q.all()]
+    attendances = [to_dict(a) for a in att_q.order_by(HrAttendance.id.desc()).all()]
+    leaves = [to_dict(l) for l in leave_q.order_by(HrLeave.id.desc()).all()]
+    payslips = [to_dict(p) for p in slip_q.order_by(HrPayslip.id.desc()).all()]
+    applicants = [to_dict(a) for a in app_q.all()]
+
+    setting_row = db.query(SystemSetting).filter(SystemSetting.key == "attendance_config").first()
+    att_settings = json.loads(setting_row.value_json) if setting_row else {}
+    return {
+        "companies": companies,
+        "departments": [to_dict(d) for d in db.query(HrDepartment).all()],
+        "jobs": [to_dict(j) for j in db.query(HrJob).all()],
+        "employees": employees,
+        "devices": [to_dict(d) for d in db.query(BiometricDevice).all()],
+        "attendances": attendances,
+        "leave_types": [to_dict(lt) for lt in db.query(HrLeaveType).all()],
+        "leave_allocations": [to_dict(la) for la in db.query(HrLeaveAllocation).all()],
+        "leaves": leaves,
+        "holidays": [to_dict(h) for h in db.query(PublicHoliday).all()],
+        "work_entries": [to_dict(w) for w in db.query(HrWorkEntry).all()],
+        "payslips": payslips,
+        "applicants": applicants,
+        "expenses": [to_dict(x) for x in db.query(HrExpense).all()],
+        "timesheets": [to_dict(t) for t in db.query(HrTimesheet).all()],
+        "fleet": [to_dict(f) for f in db.query(HrFleetVehicle).all()],
+        "separations": [to_dict(s) for s in db.query(HrSeparation).all()],
+        "users": [to_dict(u) for u in db.query(SysUser).all()],
+        "settings": att_settings,
+        "country_templates": COUNTRY_TEMPLATES,
+        "kpis": {
+            "total_employees": len(employees),
+            "present_today": sum(1 for e in employees if e["attendance_state"] == "present"),
+            "pending_leaves": sum(1 for l in leaves if l["state"] in ("confirm", "validate1")),
+            "total_payslips": len(payslips),
+            "open_applicants": len(applicants),
+        },
+    }
+
+
+@app.post("/api/v1/companies")
+def create_company(req: CompanyCreate, db: Session = Depends(get_db)):
+    tpl = COUNTRY_TEMPLATES.get(req.country_code)
+    if not tpl:
+        raise HTTPException(400, "Unsupported country code")
+    comp = ResCompany(
+        name=req.name,
+        country_code=req.country_code,
+        country_name=tpl["country_name"],
+        currency=tpl["currency"],
+        timezone=tpl["timezone"],
+        registration_no=req.registration_no or f"{req.country_code}-REG-NEW",
+        statutory_config_json=json.dumps(tpl["statutory_rules"]),
+        config_status="draft",  # Per Section 13: subject to administrator review before activation
+    )
+    db.add(comp)
+    db.commit()
+    db.refresh(comp)
+    add_chatter(db, "res.company", comp.id, "Auto-Country Engine", f"Draft configuration generated for {tpl['country_name']} ({tpl['currency']}, {tpl['timezone']}). Awaiting admin activation.")
+    return to_dict(comp)
+
+
+@app.patch("/api/v1/companies/{company_id}/activate")
+def activate_company(company_id: int, db: Session = Depends(get_db)):
+    comp = db.query(ResCompany).filter(ResCompany.id == company_id).first()
+    if not comp:
+        raise HTTPException(404, "Company not found")
+    comp.config_status = "active"
+    db.commit()
+    return to_dict(comp)
+
+
+@app.post("/api/v1/employees")
+def create_employee(req: EmployeeCreate, db: Session = Depends(get_db)):
+    comp = db.query(ResCompany).filter(ResCompany.id == req.company_id).first()
+    if not comp:
+        raise HTTPException(404, "Company not found")
+    count = db.query(HrEmployee).count() + 1
+    code = req.employee_code or f"{comp.country_code}-{count:03d}"
+    emp = HrEmployee(
+        employee_code=code,
+        name=req.name,
+        job_title=req.job_title,
+        work_email=req.work_email or f"{req.name.lower().replace(' ', '.')}@nexushrms.com",
+        mobile_phone=req.mobile_phone,
+        company_id=comp.id,
+        country_code=comp.country_code,
+        branch=req.branch,
+        department_name=req.department_name,
+        work_location_type=req.work_location_type,
+        nationality=req.nationality or comp.country_name,
+        is_national=req.is_national,
+        identification_id=req.identification_id,
+        wage=req.wage,
+        allowances=req.allowances,
+        bank_iban=req.bank_iban,
+        biometric_id=f"BIO-{1000 + count}",
+    )
+    db.add(emp)
+    db.commit()
+    db.refresh(emp)
+    add_chatter(db, "hr.employee", emp.id, "HR Administrator", f"Onboarded {emp.name} ({emp.employee_code}) in {comp.name}.")
+    return to_dict(emp)
+
+
+@app.post("/api/v1/attendance/punch")
+def punch_attendance(req: PunchRequest, db: Session = Depends(get_db)):
+    emp = db.query(HrEmployee).filter(HrEmployee.id == req.employee_id).first()
+    if not emp:
+        raise HTTPException(404, "Employee not found")
+    setting_row = db.query(SystemSetting).filter(SystemSetting.key == "attendance_config").first()
+    cfg = json.loads(setting_row.value_json) if setting_row else {}
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    open_att = db.query(HrAttendance).filter(HrAttendance.employee_id == emp.id, HrAttendance.check_out == "").order_by(HrAttendance.id.desc()).first()
+    if open_att and emp.attendance_state == "present":
+        if cfg.get("single_check_in") and req.mode == "systray":
+            raise HTTPException(400, "You've already checked in. Single Check-In mode is enabled.")
+        open_att.check_out = now_str
+        open_att.break_minutes = req.break_minutes
+        try:
+            dt_in = datetime.strptime(open_att.check_in, "%Y-%m-%d %H:%M:%S")
+            dt_out = datetime.strptime(now_str, "%Y-%m-%d %H:%M:%S")
+            hrs = max(0.05, round((dt_out - dt_in).total_seconds() / 3600.0 - (req.break_minutes / 60.0), 2))
+        except Exception:
+            hrs = 8.0
+        open_att.worked_hours = hrs
+        open_att.overtime_hours = max(0.0, round(hrs - 8.0, 2))
+        emp.attendance_state = "out_of_working_hour"
+        db.add(HrWorkEntry(employee_id=emp.id, employee_name=emp.name, name="Attendance Work Entry", work_entry_type="WORK100", date_start=open_att.check_in, date_stop=now_str, duration_hours=hrs, state="draft"))
+        db.commit()
+        return {"action": "check_out", "employee": emp.name, "time": now_str, "worked_hours": hrs}
+    else:
+        att = HrAttendance(
+            employee_id=emp.id, employee_name=emp.name, country_code=emp.country_code,
+            check_in=now_str, in_mode=req.mode, location_name=req.location_name,
+            gps_coords=req.gps_coords, browser_info=req.browser_info,
+        )
+        emp.attendance_state = "present"
+        db.add(att)
+        db.commit()
+        return {"action": "check_in", "employee": emp.name, "time": now_str}
+
+
+@app.put("/api/v1/attendance/{att_id}")
+def update_attendance(att_id: int, payload: dict, db: Session = Depends(get_db)):
+    att = db.query(HrAttendance).filter(HrAttendance.id == att_id).first()
+    if not att:
+        raise HTTPException(404, "Attendance record not found")
+    if att.validated:
+        raise HTTPException(400, "Validated attendances can no longer be modified.")
+    for k in ("check_in", "check_out", "break_minutes", "location_name"):
+        if k in payload:
+            setattr(att, k, payload[k])
+    if att.check_in and att.check_out:
+        try:
+            dt_in = datetime.strptime(att.check_in, "%Y-%m-%d %H:%M:%S")
+            dt_out = datetime.strptime(att.check_out, "%Y-%m-%d %H:%M:%S")
+            att.worked_hours = max(0.0, round((dt_out - dt_in).total_seconds() / 3600.0 - (int(att.break_minutes or 0) / 60.0), 2))
+        except Exception:
+            pass
+    db.commit()
+    return to_dict(att)
+
+
+@app.post("/api/v1/devices/{device_id}/sync")
+def sync_device(device_id: int, db: Session = Depends(get_db)):
+    dev = db.query(BiometricDevice).filter(BiometricDevice.id == device_id).first()
+    if not dev:
+        raise HTTPException(404, "Device not found")
+    dev.status = "online"
+    dev.last_sync = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    dev.total_punches += 14
+    db.commit()
+    return to_dict(dev)
+
+
+@app.post("/api/v1/leaves")
+def create_leave(req: LeaveCreate, db: Session = Depends(get_db)):
+    emp = db.query(HrEmployee).filter(HrEmployee.id == req.employee_id).first()
+    if not emp:
+        raise HTTPException(404, "Employee not found")
+    lv = HrLeave(
+        employee_id=emp.id, employee_name=emp.name, country_code=emp.country_code,
+        leave_type_name=req.leave_type_name, date_from=req.date_from, date_to=req.date_to,
+        number_of_days=0.5 if req.half_day else req.number_of_days, half_day=req.half_day,
+        state="confirm", reason=req.reason,
+    )
+    db.add(lv)
+    db.commit()
+    db.refresh(lv)
+    add_chatter(db, "hr.leave", lv.id, emp.name, f"Requested {lv.number_of_days} day(s) of {lv.leave_type_name}: {lv.reason}")
+    return to_dict(lv)
+
+
+@app.patch("/api/v1/leaves/{leave_id}/action")
+def action_leave(leave_id: int, req: LeaveAction, db: Session = Depends(get_db)):
+    lv = db.query(HrLeave).filter(HrLeave.id == leave_id).first()
+    if not lv:
+        raise HTTPException(404, "Leave not found")
+    if req.action not in ("validate1", "validate", "refuse", "cancel"):
+        raise HTTPException(400, "Invalid state transition")
+    lv.state = req.action
+    if req.remark:
+        lv.manager_remark = req.remark
+    if req.action == "validate":
+        db.add(HrWorkEntry(employee_id=lv.employee_id, employee_name=lv.employee_name, name=lv.leave_type_name, work_entry_type="LEAVE100", date_start=lv.date_from, date_stop=lv.date_to, duration_hours=lv.number_of_days * 8, state="validated"))
+    db.commit()
+    add_chatter(db, "hr.leave", lv.id, "HR Manager", f"Leave state changed to {lv.state}. {req.remark}")
+    return to_dict(lv)
+
+
+@app.post("/api/v1/payroll/run")
+def run_payroll(req: PayrollRunRequest, db: Session = Depends(get_db)):
+    q = db.query(HrEmployee).filter(HrEmployee.active == True)
+    if req.country_code != "ALL":
+        q = q.filter(HrEmployee.country_code == req.country_code)
+    created = []
+    for emp in q.all():
+        exists = db.query(HrPayslip).filter(HrPayslip.employee_id == emp.id, HrPayslip.period_label == req.period_label).first()
+        if exists:
+            continue
+        comp = db.query(ResCompany).filter(ResCompany.id == emp.company_id).first()
+        calc = compute_country_payroll(emp.country_code, emp.wage, emp.allowances, emp.is_national)
+        slip = HrPayslip(
+            number=f"SLIP/{req.period_label.replace('-', '/')}/{emp.employee_code}",
+            employee_id=emp.id, employee_name=emp.name, company_id=emp.company_id,
+            country_code=emp.country_code, currency=comp.currency, period_label=req.period_label,
+            basic_wage=emp.wage, allowances=emp.allowances,
+            employee_statutory=calc["employee_statutory"], employer_statutory=calc["employer_statutory"],
+            tax_tds=calc["tax_tds"], net_salary=calc["net_salary"],
+            statutory_breakdown_json=calc["breakdown_json"], state="verify",
+        )
+        db.add(slip)
+        created.append(slip)
+    db.commit()
+    return {"generated": len(created), "period": req.period_label}
+
+
+@app.patch("/api/v1/payroll/{slip_id}/state")
+def update_payslip_state(slip_id: int, state: str, db: Session = Depends(get_db)):
+    slip = db.query(HrPayslip).filter(HrPayslip.id == slip_id).first()
+    if not slip:
+        raise HTTPException(404, "Payslip not found")
+    slip.state = state
+    db.commit()
+    return to_dict(slip)
+
+
+@app.post("/api/v1/recruitment/applicants")
+def create_applicant(req: ApplicantCreate, db: Session = Depends(get_db)):
+    comp = db.query(ResCompany).filter(ResCompany.id == req.company_id).first()
+    app_rec = HrApplicant(
+        partner_name=req.partner_name, email_from=req.email_from, phone=req.phone,
+        job_name=req.job_name, company_id=req.company_id,
+        country_code=comp.country_code if comp else "IN",
+        salary_expected=req.salary_expected, source=req.source,
+    )
+    db.add(app_rec)
+    db.commit()
+    db.refresh(app_rec)
+    return to_dict(app_rec)
+
+
+@app.patch("/api/v1/recruitment/applicants/{app_id}/stage")
+def move_applicant_stage(app_id: int, stage: str, db: Session = Depends(get_db)):
+    app_rec = db.query(HrApplicant).filter(HrApplicant.id == app_id).first()
+    if not app_rec:
+        raise HTTPException(404, "Applicant not found")
+    app_rec.stage = stage
+    db.commit()
+    return to_dict(app_rec)
+
+
+@app.post("/api/v1/expenses")
+def create_expense(req: ExpenseCreate, db: Session = Depends(get_db)):
+    emp = db.query(HrEmployee).filter(HrEmployee.id == req.employee_id).first()
+    if not emp:
+        raise HTTPException(404, "Employee not found")
+    comp = db.query(ResCompany).filter(ResCompany.id == emp.company_id).first()
+    exp = HrExpense(employee_id=emp.id, employee_name=emp.name, name=req.name, category=req.category, total_amount=req.total_amount, currency=comp.currency if comp else "INR", date=req.date, state="reported")
+    db.add(exp)
+    db.commit()
+    db.refresh(exp)
+    return to_dict(exp)
+
+
+@app.patch("/api/v1/expenses/{exp_id}/state")
+def update_expense_state(exp_id: int, state: str, db: Session = Depends(get_db)):
+    exp = db.query(HrExpense).filter(HrExpense.id == exp_id).first()
+    if not exp:
+        raise HTTPException(404, "Expense not found")
+    exp.state = state
+    db.commit()
+    return to_dict(exp)
+
+
+@app.post("/api/v1/timesheets")
+def create_timesheet(req: TimesheetCreate, db: Session = Depends(get_db)):
+    emp = db.query(HrEmployee).filter(HrEmployee.id == req.employee_id).first()
+    if not emp:
+        raise HTTPException(404, "Employee not found")
+    ts = HrTimesheet(employee_id=emp.id, employee_name=emp.name, project_name=req.project_name, task_name=req.task_name, date=req.date, unit_amount=req.unit_amount, description=req.description)
+    db.add(ts)
+    db.commit()
+    db.refresh(ts)
+    return to_dict(ts)
+
+
+@app.post("/api/v1/separations")
+def create_separation(req: SeparationCreate, db: Session = Depends(get_db)):
+    emp = db.query(HrEmployee).filter(HrEmployee.id == req.employee_id).first()
+    if not emp:
+        raise HTTPException(404, "Employee not found")
+    comp = db.query(ResCompany).filter(ResCompany.id == emp.company_id).first()
+    eosb = compute_eosb(emp.country_code, emp.wage, req.years_of_service)
+    final_amt = round(eosb + req.leave_encashment - req.loan_deduction, 2)
+    sep = HrSeparation(
+        employee_id=emp.id, employee_name=emp.name, country_code=emp.country_code,
+        currency=comp.currency if comp else "INR", resignation_date=req.resignation_date,
+        last_working_day=req.last_working_day, years_of_service=req.years_of_service,
+        eosb_amount=eosb, leave_encashment=req.leave_encashment,
+        loan_deduction=req.loan_deduction, final_settlement=final_amt, state="submitted",
+    )
+    db.add(sep)
+    db.commit()
+    db.refresh(sep)
+    return to_dict(sep)
+
+
+@app.get("/api/v1/chatter/{model_name}/{res_id}")
+def get_chatter(model_name: str, res_id: int, db: Session = Depends(get_db)):
+    msgs = db.query(ChatterMessage).filter(ChatterMessage.model_name == model_name, ChatterMessage.res_id == res_id).order_by(ChatterMessage.id.desc()).all()
+    return [to_dict(m) for m in msgs]
+
+
+@app.post("/api/v1/chatter")
+def post_chatter(req: ChatterCreate, db: Session = Depends(get_db)):
+    m = ChatterMessage(model_name=req.model_name, res_id=req.res_id, author=req.author, body=req.body, message_type=req.message_type)
+    db.add(m)
+    db.commit()
+    db.refresh(m)
+    return to_dict(m)
+
+
+@app.patch("/api/v1/employees/{emp_id}")
+def update_employee(emp_id: int, payload: dict, db: Session = Depends(get_db)):
+    emp = db.query(HrEmployee).filter(HrEmployee.id == emp_id).first()
+    if not emp:
+        raise HTTPException(404, "Employee not found")
+    for k, v in payload.items():
+        if hasattr(emp, k) and k != "id":
+            setattr(emp, k, v)
+    db.commit()
+    db.refresh(emp)
+    add_chatter(db, "hr.employee", emp.id, "HR Administrator", "Updated employee profile details.", "notification")
+    return to_dict(emp)
+
+
+@app.post("/api/v1/departments")
+def create_department(payload: dict, db: Session = Depends(get_db)):
+    dept = HrDepartment(
+        name=payload["name"],
+        company_id=int(payload.get("company_id", 1)),
+        manager_name=payload.get("manager_name", ""),
+        parent_department=payload.get("parent_department", "Corporate"),
+    )
+    db.add(dept)
+    db.commit()
+    db.refresh(dept)
+    return to_dict(dept)
+
+
+@app.post("/api/v1/jobs")
+def create_job(payload: dict, db: Session = Depends(get_db)):
+    job = HrJob(
+        name=payload["name"],
+        company_id=int(payload.get("company_id", 1)),
+        no_of_recruitment=int(payload.get("no_of_recruitment", 1)),
+        is_published=bool(payload.get("is_published", True)),
+        location=payload.get("location", "Head Office"),
+        description=payload.get("description", ""),
+    )
+    db.add(job)
+    db.commit()
+    db.refresh(job)
+    return to_dict(job)
+
+
+@app.patch("/api/v1/jobs/{job_id}/toggle")
+def toggle_job_publish(job_id: int, db: Session = Depends(get_db)):
+    job = db.query(HrJob).filter(HrJob.id == job_id).first()
+    if not job:
+        raise HTTPException(404, "Job not found")
+    job.is_published = not job.is_published
+    db.commit()
+    return to_dict(job)
+
+
+@app.post("/api/v1/devices")
+def create_device(payload: dict, db: Session = Depends(get_db)):
+    dev = BiometricDevice(
+        name=payload["name"],
+        ip_address=payload["ip_address"],
+        protocol=payload.get("protocol", "ZKTeco TCP/IP"),
+        branch=payload.get("branch", "Head Office"),
+        company_id=int(payload.get("company_id", 1)),
+        status="online",
+        last_sync=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        total_punches=0,
+    )
+    db.add(dev)
+    db.commit()
+    db.refresh(dev)
+    return to_dict(dev)
+
+
+@app.post("/api/v1/leave-allocations")
+def create_leave_allocation(payload: dict, db: Session = Depends(get_db)):
+    emp = db.query(HrEmployee).filter(HrEmployee.id == int(payload["employee_id"])).first()
+    if not emp:
+        raise HTTPException(404, "Employee not found")
+    alloc = HrLeaveAllocation(
+        employee_id=emp.id,
+        employee_name=emp.name,
+        leave_type_name=payload["leave_type_name"],
+        number_of_days=float(payload.get("number_of_days", 10)),
+        state="validate",
+    )
+    db.add(alloc)
+    db.commit()
+    db.refresh(alloc)
+    return to_dict(alloc)
+
+
+@app.post("/api/v1/holidays")
+def create_holiday(payload: dict, db: Session = Depends(get_db)):
+    hol = PublicHoliday(
+        name=payload["name"],
+        country_code=payload.get("country_code", "IN"),
+        date=payload["date"],
+        is_optional=bool(payload.get("is_optional", False)),
+    )
+    db.add(hol)
+    db.commit()
+    db.refresh(hol)
+    return to_dict(hol)
+
+
+@app.patch("/api/v1/work-entries/{entry_id}/state")
+def update_work_entry_state(entry_id: int, state: str, db: Session = Depends(get_db)):
+    we = db.query(HrWorkEntry).filter(HrWorkEntry.id == entry_id).first()
+    if not we:
+        raise HTTPException(404, "Work entry not found")
+    we.state = state
+    db.commit()
+    return to_dict(we)
+
+
+@app.post("/api/v1/payroll/simulate")
+def simulate_payroll(payload: dict):
+    return compute_country_payroll(
+        country_code=payload.get("country_code", "IN"),
+        basic_wage=float(payload.get("basic_wage", 50000)),
+        allowances=float(payload.get("allowances", 15000)),
+        is_national=bool(payload.get("is_national", True)),
+        overtime_pay=float(payload.get("overtime_pay", 0)),
+        bonus_arrears=float(payload.get("bonus_arrears", 0)),
+        unpaid_deduction=float(payload.get("unpaid_deduction", 0)),
+        loan_recovery=float(payload.get("loan_recovery", 0)),
+    )
+
+
+@app.patch("/api/v1/separations/{sep_id}/state")
+def update_separation_state(sep_id: int, state: str, db: Session = Depends(get_db)):
+    sep = db.query(HrSeparation).filter(HrSeparation.id == sep_id).first()
+    if not sep:
+        raise HTTPException(404, "Separation case not found")
+    sep.state = state
+    db.commit()
+    return to_dict(sep)
+
+
+@app.put("/api/v1/settings")
+def update_settings(payload: dict, db: Session = Depends(get_db)):
+    row = db.query(SystemSetting).filter(SystemSetting.key == "attendance_config").first()
+    if not row:
+        row = SystemSetting(key="attendance_config", value_json=json.dumps(payload))
+        db.add(row)
+    else:
+        curr = json.loads(row.value_json)
+        curr.update(payload)
+        row.value_json = json.dumps(curr)
+    db.commit()
+    return json.loads(row.value_json)
+
+
+@app.post("/api/v1/users")
+def create_user(payload: dict, db: Session = Depends(get_db)):
+    u = SysUser(
+        name=payload["name"],
+        email=payload["email"],
+        role=payload.get("role", "User"),
+        company_name=payload.get("company_name", "Nexus Tech India Pvt Ltd"),
+        self_attendance_edit=bool(payload.get("self_attendance_edit", True)),
+        portal_access=bool(payload.get("portal_access", True)),
+    )
+    db.add(u)
+    db.commit()
+    db.refresh(u)
+    return to_dict(u)
+
+
+@app.patch("/api/v1/users/{user_id}")
+def update_user(user_id: int, payload: dict, db: Session = Depends(get_db)):
+    u = db.query(SysUser).filter(SysUser.id == user_id).first()
+    if not u:
+        raise HTTPException(404, "User not found")
+    for k in ("role", "self_attendance_edit", "portal_access", "active", "company_name"):
+        if k in payload:
+            setattr(u, k, payload[k])
+    db.commit()
+    return to_dict(u)
+
+
+@app.post("/api/v1/employees/{emp_id}/duplicate")
+def duplicate_employee(emp_id: int, db: Session = Depends(get_db)):
+    src = db.query(HrEmployee).filter(HrEmployee.id == emp_id).first()
+    if not src:
+        raise HTTPException(404, "Employee not found")
+    count = db.query(HrEmployee).count() + 1
+    copy = HrEmployee(
+        employee_code=f"{src.country_code}-{count:03d}",
+        name=f"{src.name} (Copy)",
+        job_title=src.job_title,
+        work_email=src.work_email,
+        work_phone=src.work_phone,
+        mobile_phone=src.mobile_phone,
+        company_id=src.company_id,
+        country_code=src.country_code,
+        branch=src.branch,
+        department_name=src.department_name,
+        manager_name=src.manager_name,
+        wage=src.wage,
+        allowances=src.allowances,
+    )
+    db.add(copy)
+    db.commit()
+    db.refresh(copy)
+    return to_dict(copy)
+
+
+@app.delete("/api/v1/employees/{emp_id}")
+def delete_employee(emp_id: int, db: Session = Depends(get_db)):
+    emp = db.query(HrEmployee).filter(HrEmployee.id == emp_id).first()
+    if not emp:
+        raise HTTPException(404, "Employee not found")
+    db.delete(emp)
+    db.commit()
+    return {"deleted": emp_id}
