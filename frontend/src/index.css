@@ -218,3 +218,35 @@
 .theme-dark .text-indigo-600 {
   color: #818CF8 !important;
 }
+
+/* AWS-style minimal sidebar navigation */
+.nx-sidebar-item {
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+}
+.nx-sidebar-item:not(.active):hover {
+  background-color: rgba(15, 23, 42, 0.04);
+  color: #0F172A;
+}
+.nx-sidebar-item.active,
+.nx-sidebar-item.active * {
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: #2563EB !important;
+}
+.theme-dark .nx-sidebar-item:not(.active) {
+  color: #A1A1AA !important;
+}
+.theme-dark .nx-sidebar-item:not(.active):hover {
+  background-color: rgba(255, 255, 255, 0.04) !important;
+  color: #F4F4F5 !important;
+}
+.theme-dark .nx-sidebar-item.active,
+.theme-dark .nx-sidebar-item.active * {
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: #3B82F6 !important;
+}

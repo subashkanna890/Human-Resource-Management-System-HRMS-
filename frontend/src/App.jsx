@@ -219,8 +219,8 @@ export default function App() {
           <nav className="flex-1 py-4 px-3 space-y-1 overflow-y-auto text-sm">
             <button
               onClick={() => navigateTo('home')}
-              className={`w-full text-left px-3 py-2 rounded-lg flex items-center gap-3 transition ${
-                activeApp === 'home' ? 'bg-indigo-50 text-indigo-700 font-semibold' : 'text-slate-600 hover:bg-slate-100'
+              className={`nx-sidebar-item w-full text-left px-3 py-2 rounded-lg flex items-center gap-3 transition ${
+                activeApp === 'home' ? 'active font-semibold' : 'text-slate-600'
               }`}
             >
               <LayoutDashboard className="w-4 h-4 shrink-0" /> {t.dashboard}
@@ -244,10 +244,10 @@ export default function App() {
                           setTargetEmpId(null);
                           navigateTo(item.id);
                         }}
-                        className={`w-full text-left px-3 py-2 rounded-lg flex items-center gap-3 transition ${
+                        className={`nx-sidebar-item w-full text-left px-3 py-2 rounded-lg flex items-center gap-3 transition ${
                           activeApp === item.id
-                            ? 'bg-indigo-50 text-indigo-700 font-semibold'
-                            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                            ? 'active font-semibold'
+                            : 'text-slate-600'
                         }`}
                       >
                         <item.icon className="w-4 h-4 shrink-0" />
@@ -271,8 +271,8 @@ export default function App() {
             <button
               onClick={() => navigateTo('home')}
               title="Dashboard"
-              className={`w-10 h-10 rounded-lg flex items-center justify-center transition ${
-                activeApp === 'home' ? 'bg-indigo-50 text-indigo-700' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'
+              className={`nx-sidebar-item w-10 h-10 rounded-lg flex items-center justify-center transition ${
+                activeApp === 'home' ? 'active' : 'text-slate-500'
               }`}
             >
               <LayoutDashboard className="w-4 h-4" />
@@ -285,10 +285,10 @@ export default function App() {
                   navigateTo(item.id);
                 }}
                 title={item.label}
-                className={`w-10 h-10 rounded-lg flex items-center justify-center transition ${
+                className={`nx-sidebar-item w-10 h-10 rounded-lg flex items-center justify-center transition ${
                   activeApp === item.id
-                    ? 'bg-indigo-50 text-indigo-700'
-                    : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'
+                    ? 'active'
+                    : 'text-slate-500'
                 }`}
               >
                 <item.icon className="w-4 h-4" />
