@@ -46,9 +46,9 @@ export default function PayrollWorkEntriesModule({ data, refresh, notify }) {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {/* Sub-Menu Bar */}
-      <div className="bg-white border-b border-[#E2E8F0] px-6 lg:px-10 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white border-b border-[#E2E8F0] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {[
             { id: 'payslips', label: 'Payslips & Register' },
@@ -67,48 +67,52 @@ export default function PayrollWorkEntriesModule({ data, refresh, notify }) {
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <input
             type="month"
             value={period}
             onChange={(e) => setPeriod(e.target.value)}
             className="border border-gray-300 rounded px-3 py-1.5 text-sm"
           />
-          <button onClick={handleRunPayroll} className="o_btn_primary px-4 py-2 text-sm flex items-center gap-1.5">
+          <button onClick={handleRunPayroll} className="o_btn_primary px-3.5 py-2 text-sm flex items-center gap-1.5 whitespace-nowrap">
             <Play className="w-4 h-4" /> Compute Monthly Payroll
           </button>
-          <button onClick={exportWPS} className="o_btn_secondary px-4 py-2 text-sm flex items-center gap-1.5">
+          <button onClick={exportWPS} className="o_btn_secondary px-3.5 py-2 text-sm flex items-center gap-1.5 whitespace-nowrap">
             <Download className="w-4 h-4" /> Export WPS / Bank CSV
           </button>
         </div>
       </div>
 
       {subMenu === 'payslips' && (
-        <div className="w-full max-w-[1600px] mx-auto px-6 lg:px-10 grid lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 bg-white border border-[#E2E8F0] rounded-lg overflow-x-auto">
+        <div className="w-full px-4 sm:px-6 grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+          <div className="xl:col-span-8 min-w-0 bg-white border border-[#E2E8F0] rounded-lg overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">
               <thead className="bg-gray-50 border-b border-gray-200 text-gray-600 uppercase text-xs">
                 <tr>
-                  <th className="p-4">Payslip</th>
-                  <th className="p-4">Employee</th>
-                  <th className="p-4">Period</th>
-                  <th className="p-4">Gross</th>
-                  <th className="p-4">Statutory / TDS</th>
-                  <th className="p-4">Net Pay</th>
-                  <th className="p-4">State</th>
+                  <th className="px-3.5 py-3 whitespace-nowrap">Payslip</th>
+                  <th className="px-3.5 py-3 whitespace-nowrap">Employee</th>
+                  <th className="px-3.5 py-3 whitespace-nowrap">Period</th>
+                  <th className="px-3.5 py-3 whitespace-nowrap">Gross</th>
+                  <th className="px-3.5 py-3 whitespace-nowrap">Statutory / TDS</th>
+                  <th className="px-3.5 py-3 whitespace-nowrap">Net Pay</th>
+                  <th className="px-3.5 py-3 text-right whitespace-nowrap">State</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {(data?.payslips || []).map((p) => (
-                  <tr key={p.id} onClick={() => setSelectedSlip(p)} className="hover:bg-indigo-600/5 cursor-pointer">
-                    <td className="p-4 font-mono text-xs text-indigo-600 font-bold">{p.number}</td>
-                    <td className="p-4 font-bold text-gray-900">{p.employee_name} ({p.country_code})</td>
-                    <td className="p-4">{p.period_label}</td>
-                    <td className="p-4">{p.currency} {(p.basic_wage + p.allowances).toLocaleString()}</td>
-                    <td className="p-4 text-rose-700">-{p.currency} {(p.employee_statutory + p.tax_tds).toLocaleString()}</td>
-                    <td className="p-4 font-bold text-emerald-700">{p.currency} {p.net_salary.toLocaleString()}</td>
-                    <td className="p-4">
-                      <span className={`px-2.5 py-1 rounded-full text-xs font-bold uppercase ${
+                  <tr
+                    key={p.id}
+                    onClick={() => setSelectedSlip(p)}
+                    className={`hover:bg-indigo-600/5 cursor-pointer ${selectedSlip?.id === p.id ? 'bg-indigo-600/8' : ''}`}
+                  >
+                    <td className="px-3.5 py-3 font-mono text-xs text-indigo-600 font-bold whitespace-nowrap">{p.number}</td>
+                    <td className="px-3.5 py-3 font-bold text-gray-900 whitespace-nowrap">{p.employee_name} ({p.country_code})</td>
+                    <td className="px-3.5 py-3 whitespace-nowrap">{p.period_label}</td>
+                    <td className="px-3.5 py-3 whitespace-nowrap">{p.currency} {(p.basic_wage + p.allowances).toLocaleString()}</td>
+                    <td className="px-3.5 py-3 text-rose-700 whitespace-nowrap">-{p.currency} {(p.employee_statutory + p.tax_tds).toLocaleString()}</td>
+                    <td className="px-3.5 py-3 font-bold text-emerald-700 whitespace-nowrap">{p.currency} {p.net_salary.toLocaleString()}</td>
+                    <td className="px-3.5 py-3 text-right whitespace-nowrap">
+                      <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold uppercase ${
                         p.state === 'locked' ? 'bg-gray-800 text-white' :
                         p.state === 'done' ? 'bg-emerald-100 text-emerald-800' :
                         'bg-amber-100 text-amber-800'
@@ -122,7 +126,7 @@ export default function PayrollWorkEntriesModule({ data, refresh, notify }) {
             </table>
           </div>
 
-          <div className="o_form_sheet p-6">
+          <div className="xl:col-span-4 o_form_sheet p-5 h-fit min-w-0">
             {selectedSlip ? (
               <div className="space-y-4 text-sm">
                 <div className="flex items-center justify-between border-b pb-3">
@@ -176,7 +180,7 @@ export default function PayrollWorkEntriesModule({ data, refresh, notify }) {
       )}
 
       {subMenu === 'work_entries' && (
-        <div className="w-full max-w-[1600px] mx-auto px-6 lg:px-10">
+        <div className="w-full px-4 sm:px-6">
           <div className="bg-white border border-[#E2E8F0] rounded-lg overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-gray-50 border-b text-xs uppercase text-gray-600">
@@ -209,7 +213,7 @@ export default function PayrollWorkEntriesModule({ data, refresh, notify }) {
       )}
 
       {subMenu === 'calculator' && (
-        <div className="w-full max-w-[1600px] mx-auto px-6 lg:px-10 grid lg:grid-cols-2 gap-6">
+        <div className="w-full px-4 sm:px-6 grid lg:grid-cols-2 gap-6">
           <form onSubmit={handleSimulate} className="o_form_sheet p-6 space-y-4 text-sm">
             <h3 className="font-bold text-base text-gray-900 flex items-center gap-2"><Calculator className="w-5 h-5 text-indigo-600" /> Multi-Country Statutory Simulator</h3>
             <div className="grid grid-cols-2 gap-4">

@@ -32,7 +32,7 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
   return (
     <div className="space-y-5">
       {/* Sub-Menu Bar */}
-      <div className="bg-white border-b border-[#E2E8F0] px-6 lg:px-10 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white border-b border-[#E2E8F0] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-2">
           {[
             { id: 'kiosk', label: 'Check-In Kiosk & Logs' },
@@ -56,7 +56,7 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
       </div>
 
       {subMenu === 'kiosk' && (
-        <div className="w-full max-w-[1600px] mx-auto px-6 lg:px-10 space-y-6">
+        <div className="w-full px-4 sm:px-6 space-y-6">
           <div className="grid lg:grid-cols-3 gap-6">
             <div className="o_form_sheet p-6 flex flex-col justify-between">
               <div>
@@ -133,7 +133,7 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
       )}
 
       {subMenu === 'devices' && (
-        <div className="w-full max-w-[1600px] mx-auto px-6 lg:px-10 space-y-5">
+        <div className="w-full px-4 sm:px-6 space-y-5">
           <form
             onSubmit={async (e) => {
               e.preventDefault();
@@ -181,7 +181,7 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
       )}
 
       {subMenu === 'overtime' && (
-        <div className="w-full max-w-[1600px] mx-auto px-6 lg:px-10">
+        <div className="w-full px-4 sm:px-6">
           <div className="o_form_sheet p-6">
             <h3 className="font-bold text-base text-gray-900 mb-4">Overtime &amp; Extra Hours Summary</h3>
             <table className="w-full text-left border-collapse text-sm">

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Briefcase, Receipt, Timer, Car, UserMinus, Building2, Plus, CheckCircle2 } from 'lucide-react';
+import { Briefcase, Receipt, Timer, Car, UserMinus, Building2, Plus, CheckCircle2, GripVertical, ChevronLeft, ChevronRight } from 'lucide-react';
 import { api } from '../api';
 
 const STAGES = ['New', 'Initial Qualification', 'First Interview', 'Contract Proposal', 'Contract Signed'];
@@ -12,44 +12,119 @@ export default function HrOperationsModules({ activeApp, data, refresh, notify }
   const [expName, setExpName] = useState('');
   const [expAmt, setExpAmt] = useState(1200);
   const [tsForm, setTsForm] = useState({ employee_id: 1, project_name: 'HRMS Flutter App', task_name: '', date: '2026-12-04', unit_amount: 2.0 });
+  const [draggingId, setDraggingId] = useState(null);
+  const [dragOverStage, setDragOverStage] = useState(null);
+
+  const moveStage = async (applicant, targetStage) => {
+    if (!applicant || !targetStage || applicant.stage === targetStage) return;
+    await api.moveApplicantStage(applicant.id, targetStage);
+    notify(`Moved ${applicant.partner_name} to ${targetStage}`);
+    refresh();
+  };
 
   if (activeApp === 'recruitment') {
     return (
-      <div className="w-full max-w-[1600px] mx-auto px-6 lg:px-10 py-6 space-y-5">
-        <h2 className="text-lg font-bold text-gray-800 flex items-center gap-2">
-          <Briefcase className="w-5 h-5 text-indigo-600" /> Recruitment Pipeline
-        </h2>
-        <div className="grid md:grid-cols-5 gap-4">
-          {STAGES.map((stage) => (
-            <div key={stage} className="bg-slate-100 border border-slate-200 rounded-xl p-3.5 min-h-[340px]">
-              <div className="font-bold text-sm text-gray-700 mb-3 flex justify-between">
-                <span>{stage}</span>
-                <span className="bg-white px-2 py-0.5 rounded text-xs">
-                  {(data?.applicants || []).filter((a) => a.stage === stage).length}
-                </span>
+      <div className="w-full px-4 sm:px-6 py-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-bold text-gray-800 flex items-center gap-2">
+            <Briefcase className="w-5 h-5 text-indigo-600" /> Recruitment Pipeline
+          </h2>
+          <span className="text-xs text-slate-500">Drag cards between stages or use quick move controls</span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 items-start">
+          {STAGES.map((stage) => {
+            const stageApplicants = (data?.applicants || []).filter((a) => a.stage === stage);
+            const isOver = dragOverStage === stage;
+            return (
+              <div
+                key={stage}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  if (dragOverStage !== stage) setDragOverStage(stage);
+                }}
+                onDragLeave={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget)) {
+                    setDragOverStage((prev) => (prev === stage ? null : prev));
+                  }
+                }}
+                onDrop={async (e) => {
+                  e.preventDefault();
+                  const droppedId = Number(e.dataTransfer.getData('text/plain') || draggingId);
+                  setDragOverStage(null);
+                  setDraggingId(null);
+                  const applicant = (data?.applicants || []).find((a) => a.id === droppedId);
+                  await moveStage(applicant, stage);
+                }}
+                className={`bg-slate-100 border rounded-xl p-3 min-h-[360px] transition ${
+                  isOver ? 'border-indigo-500 ring-2 ring-indigo-500/30 bg-indigo-50/40' : 'border-slate-200'
+                }`}
+              >
+                <div className="font-bold text-sm text-gray-700 mb-3 flex items-center justify-between gap-2">
+                  <span className="truncate">{stage}</span>
+                  <span className="bg-white px-2 py-0.5 rounded text-xs shrink-0">
+                    {stageApplicants.length}
+                  </span>
+                </div>
+                <div className="space-y-2.5">
+                  {stageApplicants.map((a) => {
+                    const idx = STAGES.indexOf(a.stage);
+                    return (
+                      <div
+                        key={a.id}
+                        draggable
+                        onDragStart={(e) => {
+                          setDraggingId(a.id);
+                          e.dataTransfer.setData('text/plain', String(a.id));
+                          e.dataTransfer.effectAllowed = 'move';
+                        }}
+                        onDragEnd={() => {
+                          setDraggingId(null);
+                          setDragOverStage(null);
+                        }}
+                        className={`bg-white border border-[#E2E8F0] rounded-lg p-3 text-sm shadow-xs cursor-grab active:cursor-grabbing transition ${
+                          draggingId === a.id ? 'opacity-50 ring-2 ring-indigo-500' : 'hover:border-indigo-400'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="font-bold text-gray-900 leading-snug">{a.partner_name}</div>
+                          <GripVertical className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                        </div>
+                        <div className="text-gray-600 text-xs mt-0.5">{a.job_name}</div>
+                        <div className="text-xs text-indigo-600 mt-1 font-medium">{a.country_code} • {a.source}</div>
+                        <div className="mt-2.5 flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={idx <= 0}
+                            onClick={() => moveStage(a, STAGES[idx - 1])}
+                            title="Move to previous stage"
+                            className="h-7 w-7 shrink-0 inline-flex items-center justify-center rounded border border-gray-200 text-gray-600 hover:bg-gray-100 disabled:opacity-35 disabled:pointer-events-none"
+                          >
+                            <ChevronLeft className="w-3.5 h-3.5" />
+                          </button>
+                          <select
+                            value={a.stage}
+                            onChange={(e) => moveStage(a, e.target.value)}
+                            className="h-7 flex-1 min-w-0 border border-gray-200 rounded px-2 text-xs"
+                          >
+                            {STAGES.map((s) => <option key={s} value={s}>{s}</option>)}
+                          </select>
+                          <button
+                            type="button"
+                            disabled={idx >= STAGES.length - 1}
+                            onClick={() => moveStage(a, STAGES[idx + 1])}
+                            title="Move to next stage"
+                            className="h-7 w-7 shrink-0 inline-flex items-center justify-center rounded border border-gray-200 text-gray-600 hover:bg-gray-100 disabled:opacity-35 disabled:pointer-events-none"
+                          >
+                            <ChevronRight className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-              <div className="space-y-3">
-                {(data?.applicants || []).filter((a) => a.stage === stage).map((a) => (
-                  <div key={a.id} className="bg-white border border-[#E2E8F0] rounded-lg p-3.5 text-sm shadow-xs">
-                    <div className="font-bold text-gray-900">{a.partner_name}</div>
-                    <div className="text-gray-600 text-xs mt-0.5">{a.job_name}</div>
-                    <div className="text-xs text-indigo-600 mt-1 font-medium">{a.country_code} • {a.source}</div>
-                    <select
-                      value={a.stage}
-                      onChange={async (e) => {
-                        await api.moveApplicantStage(a.id, e.target.value);
-                        notify(`Moved ${a.partner_name} to ${e.target.value}`);
-                        refresh();
-                      }}
-                      className="mt-2.5 w-full border border-gray-200 rounded px-2 py-1 text-xs"
-                    >
-                      {STAGES.map((s) => <option key={s} value={s}>{s}</option>)}
-                    </select>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     );
@@ -57,7 +132,7 @@ export default function HrOperationsModules({ activeApp, data, refresh, notify }
 
   if (activeApp === 'expenses') {
     return (
-      <div className="w-full max-w-[1600px] mx-auto px-6 lg:px-10 py-6 space-y-5">
+      <div className="w-full px-4 sm:px-6 py-5 space-y-5">
         <h2 className="text-lg font-bold text-gray-800 flex items-center gap-2">
           <Receipt className="w-5 h-5 text-indigo-600" /> Employee Expenses
         </h2>
@@ -112,7 +187,7 @@ export default function HrOperationsModules({ activeApp, data, refresh, notify }
 
   if (activeApp === 'timesheets_fleet') {
     return (
-      <div className="w-full max-w-[1600px] mx-auto px-6 lg:px-10 py-6 grid lg:grid-cols-2 gap-6">
+      <div className="w-full px-4 sm:px-6 py-5 grid lg:grid-cols-2 gap-6">
         <div className="o_form_sheet p-6 space-y-4">
           <h3 className="font-bold text-base text-gray-800 flex items-center gap-2"><Timer className="w-5 h-5 text-indigo-600" /> Timesheets</h3>
           <form
@@ -161,7 +236,7 @@ export default function HrOperationsModules({ activeApp, data, refresh, notify }
 
   if (activeApp === 'separation') {
     return (
-      <div className="w-full max-w-[1600px] mx-auto px-6 lg:px-10 py-6 space-y-5">
+      <div className="w-full px-4 sm:px-6 py-5 space-y-5">
         <h2 className="text-lg font-bold text-gray-800 flex items-center gap-2">
           <UserMinus className="w-5 h-5 text-indigo-600" /> Employee Separation &amp; EOSB Final Settlement
         </h2>
@@ -214,7 +289,7 @@ export default function HrOperationsModules({ activeApp, data, refresh, notify }
   }
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto px-6 lg:px-10 py-6 space-y-5">
+    <div className="w-full px-4 sm:px-6 py-5 space-y-5">
       <h2 className="text-lg font-bold text-gray-800 flex items-center gap-2">
         <Building2 className="w-5 h-5 text-indigo-600" /> Multi-Company &amp; Automatic Country Configuration
       </h2>

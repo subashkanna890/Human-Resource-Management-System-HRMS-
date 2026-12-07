@@ -301,7 +301,7 @@ export default function App() {
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Header */}
-        <header className="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
+        <header className="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
           <div className="flex items-center gap-3 min-w-0">
             {activeApp !== 'home' && (
               <button
@@ -492,9 +492,9 @@ export default function App() {
         </header>
 
         {/* Main Workspace */}
-        <main className="flex-1 pb-12">
+        <main className="flex-1 pb-6 min-w-0">
           {activeApp === 'home' && (
-            <div className="w-full px-6 lg:px-10 py-8 space-y-8">
+            <div className="w-full px-4 sm:px-6 py-5 space-y-6">
               {/* Welcome Header */}
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
