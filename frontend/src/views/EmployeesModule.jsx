@@ -384,59 +384,9 @@ export default function EmployeesModule({
         </div>
       )}
 
-      {/* DIRECTORY: Left COMPANY/DEPARTMENT Facets + Kanban/List (Screenshots 2, 3, 4, 6) */}
+      {/* DIRECTORY: Full-Width Kanban/List */}
       {subMenu === 'employees' && viewMode !== 'form' && (
         <div className="flex-1 flex bg-white">
-          <aside className="w-56 bg-white border-r border-slate-200 p-4 hidden lg:block shrink-0 space-y-6 text-xs">
-            <div>
-              <div className="font-bold text-slate-600 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                <Building2 className="w-3.5 h-3.5 text-slate-500" /> Company
-              </div>
-              <div className="space-y-0.5">
-                <button
-                  onClick={() => setCompanyFilter('ALL')}
-                  className={`w-full text-left px-2.5 py-1.5 flex justify-between ${companyFilter === 'ALL' ? 'bg-sky-100 text-slate-900 font-bold' : 'text-slate-700 hover:bg-slate-100'}`}
-                >
-                  <span>All</span><span>{allEmployees.length}</span>
-                </button>
-                {companies.map((c) => (
-                  <button
-                    key={c.id}
-                    onClick={() => setCompanyFilter(String(c.id))}
-                    className={`w-full text-left px-2.5 py-1.5 flex justify-between ${companyFilter === String(c.id) ? 'bg-sky-100 text-slate-900 font-bold' : 'text-slate-700 hover:bg-slate-100'}`}
-                  >
-                    <span className="truncate pr-2">{c.name}</span>
-                    <span>{allEmployees.filter((e) => e.company_id === c.id).length}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <div className="font-bold text-slate-600 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                <Network className="w-3.5 h-3.5 text-slate-500" /> Department
-              </div>
-              <div className="space-y-0.5">
-                <button
-                  onClick={() => setDeptFilter('ALL')}
-                  className={`w-full text-left px-2.5 py-1.5 flex justify-between ${deptFilter === 'ALL' ? 'bg-sky-100 text-slate-900 font-bold' : 'text-slate-700 hover:bg-slate-100'}`}
-                >
-                  <span>All</span><span>{allEmployees.length}</span>
-                </button>
-                {departments.map((d) => (
-                  <button
-                    key={d.id}
-                    onClick={() => setDeptFilter(d.name)}
-                    className={`w-full text-left px-2.5 py-1.5 flex justify-between ${deptFilter === d.name ? 'bg-sky-100 text-slate-900 font-bold' : 'text-slate-700 hover:bg-slate-100'}`}
-                  >
-                    <span className="truncate pr-2">{d.name}</span>
-                    <span>{allEmployees.filter((e) => e.department_name === d.name).length}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </aside>
-
           <div className="flex-1 p-5 bg-[#F8FAFC]">
             {viewMode === 'kanban' ? (
               <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
