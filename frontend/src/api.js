@@ -1,4 +1,7 @@
-const API_BASE = `http://${window.location.hostname}:8001/api/v1`;
+const API_BASE =
+  window.location.protocol === 'https:'
+    ? '/api/v1'
+    : `http://${window.location.hostname}:8001/api/v1`;
 
 async function request(path, options = {}) {
   const res = await fetch(`${API_BASE}${path}`, {
