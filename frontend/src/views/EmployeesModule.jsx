@@ -1,36 +1,61 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
-  LayoutGrid, List, Network, Search, Building2, Clock, CalendarDays,
-  Wallet, FileText, X, Camera, Plus, Trash2, Copy, CheckCircle2,
-  Mail, Phone, MapPin, Edit3, Save, Award, Briefcase, ChevronRight
+  LayoutGrid, List, Clock, Search, Building2, Network, CalendarDays,
+  Wallet, FileText, ChevronLeft, ChevronRight, Printer, Settings,
+  Filter, Layers, Star, MessageSquare, Camera, Plus, Trash2, X,
+  ClipboardList, Briefcase
 } from 'lucide-react';
 import { api } from '../api';
 import OdooChatter from '../components/OdooChatter';
 
-export default function EmployeesModule({ data, refresh, notify, onNavigateApp, initialEmployeeId }) {
-  const [subMenu, setSubMenu] = useState('employees'); // employees | departments | jobs | org
-  const [viewMode, setViewMode] = useState('table'); // table | grid | profile
+export default function EmployeesModule({
+  data, refresh, notify, onNavigateApp, initialEmployeeId, subMenuOverride, onSubMenuChange
+}) {
+  const [subMenu, setSubMenu] = useState(subMenuOverride || 'employees'); // employees | departments | jobs | org
+  const [viewMode, setViewMode] = useState('kanban'); // kanban | list | form
   const [companyFilter, setCompanyFilter] = useState('ALL');
   const [deptFilter, setDeptFilter] = useState('ALL');
   const [search, setSearch] = useState('');
+  const [activeFilter, setActiveFilter] = useState('all');
+  const [groupBy, setGroupBy] = useState('none'); // none | manager | department | job
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [groupOpen, setGroupOpen] = useState(false);
+  const [customGroupField, setCustomGroupField] = useState('Active');
   const [selected, setSelected] = useState(null);
   const [editMode, setEditMode] = useState(false);
   const [editForm, setEditForm] = useState({});
-  const [activeTab, setActiveTab] = useState('overview'); // overview | work | payroll | skills | activity
+  const [activeTab, setActiveTab] = useState('resume'); // resume | work | private | hr
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [actionOpen, setActionOpen] = useState(false);
 
   // Modals
   const [skillModal, setSkillModal] = useState(false);
   const [resumeModal, setResumeModal] = useState(false);
-  const [newEmpModal, setNewEmpModal] = useState(false);
-  const [skillForm, setSkillForm] = useState({ skill_type: 'Technical', skill: '', level: 'Advanced', progress: 85 });
-  const [resumeForm, setResumeForm] = useState({ type: 'Experience', title: '', org: '', period: '2024 - Present' });
-  const [newDept, setNewDept] = useState({ name: '', company_id: 1, manager_name: '', parent_department: 'Corporate' });
-  const [newJob, setNewJob] = useState({ name: '', company_id: 1, no_of_recruitment: 1, location: 'Bengaluru, India', description: '' });
-  const [newEmpForm, setNewEmpForm] = useState({
-    name: '', job_title: '', company_id: 1, department_name: 'Engineering & Platform',
-    branch: 'Main Office', work_location_type: 'office', wage: 50000, allowances: 15000,
-    identification_id: '', mobile_phone: '', work_email: '', is_national: true,
-  });
+  const [skillForm, setSkillForm] = useState({ skill_type: 'Skills', skill: '', level: 'Advanced', progress: 85 });
+  const [resumeForm, setResumeForm] = useState({ type: 'Experience', title: '', org: '', period: '2024 - Current' });
+  const [newDept, setNewDept] = useState({ name: '', company_id: 1, manager_name: '' });
+  const [newJob, setNewJob] = useState({ name: '', company_id: 1, no_of_recruitment: 1, location: 'Bengaluru, India' });
+
+  const filterRef = useRef(null);
+  const groupRef = useRef(null);
+
+  useEffect(() => {
+    if (subMenuOverride) {
+      setSubMenu(subMenuOverride);
+      if (subMenuOverride === 'employees' && viewMode === 'form' && !initialEmployeeId) {
+        setViewMode('kanban');
+      }
+    }
+  }, [subMenuOverride]);
+
+  useEffect(() => {
+    const onOut = (e) => {
+      if (filterRef.current && !filterRef.current.contains(e.target)) setFiltersOpen(false);
+      if (groupRef.current && !groupRef.current.contains(e.target)) setGroupOpen(false);
+    };
+    document.addEventListener('mousedown', onOut);
+    return () => document.removeEventListener('mousedown', onOut);
+  }, []);
 
   const allEmployees = data?.employees || [];
   const companies = data?.companies || [];
@@ -39,7 +64,7 @@ export default function EmployeesModule({ data, refresh, notify, onNavigateApp, 
   useEffect(() => {
     if (initialEmployeeId && allEmployees.length > 0) {
       const found = allEmployees.find((e) => e.id === initialEmployeeId);
-      if (found) openProfile(found);
+      if (found) openForm(found);
     }
   }, [initialEmployeeId, allEmployees.length]);
 
@@ -51,39 +76,73 @@ export default function EmployeesModule({ data, refresh, notify, onNavigateApp, 
     if (!matchSearch) return false;
     if (companyFilter !== 'ALL' && e.company_id !== Number(companyFilter)) return false;
     if (deptFilter !== 'ALL' && e.department_name !== deptFilter) return false;
+    if (activeFilter === 'absent') return e.attendance_state !== 'present';
+    if (activeFilter === 'archived') return !e.active;
+    if (activeFilter === 'contract_warning') return (e.contract_end || '') <= '2027-01-01';
     return true;
   });
 
-  const openProfile = (emp) => {
+  const openForm = (emp) => {
     setSelected(emp);
     setEditForm({ ...emp });
     setEditMode(false);
     setSubMenu('employees');
-    setViewMode('profile');
-    setActiveTab('overview');
+    onSubMenuChange?.('employees');
+    setViewMode('form');
+    setActiveTab('resume');
   };
 
-  const handleSaveProfile = async () => {
-    const updated = await api.updateEmployee(selected.id, editForm);
-    setSelected(updated);
-    setEditForm(updated);
-    setEditMode(false);
-    notify('Employee profile updated');
-    refresh();
+  const openNewForm = () => {
+    const blank = {
+      id: null,
+      name: '',
+      job_title: '',
+      mobile_phone: '',
+      work_phone: '',
+      work_email: '',
+      company_id: companies[0]?.id || 1,
+      department_name: departments[0]?.name || 'Engineering & Platform',
+      manager_name: '',
+      branch: 'Main Office',
+      work_location_type: 'office',
+      working_hours: 'Standard 40 hours/week',
+      employee_type: 'Employee',
+      wage: 50000,
+      allowances: 15000,
+      identification_id: '',
+      pin_code: '1234',
+      skills_json: '[]',
+      resume_json: '[]',
+      documents_json: '[]',
+    };
+    setSelected(blank);
+    setEditForm(blank);
+    setEditMode(true);
+    setSubMenu('employees');
+    setViewMode('form');
+    setActiveTab('resume');
   };
 
-  const handleCreateEmployee = async (e) => {
-    e.preventDefault();
-    const created = await api.createEmployee(newEmpForm);
-    setNewEmpModal(false);
-    setNewEmpForm({
-      name: '', job_title: '', company_id: 1, department_name: 'Engineering & Platform',
-      branch: 'Main Office', work_location_type: 'office', wage: 50000, allowances: 15000,
-      identification_id: '', mobile_phone: '', work_email: '', is_national: true,
-    });
-    notify('Employee added');
-    refresh();
-    openProfile(created);
+  const handleSave = async () => {
+    if (!editForm.name?.trim()) {
+      notify('Please enter Employee Name');
+      return;
+    }
+    if (!selected?.id) {
+      const created = await api.createEmployee(editForm);
+      setSelected(created);
+      setEditForm(created);
+      setEditMode(false);
+      notify('Employee record created');
+      refresh();
+    } else {
+      const updated = await api.updateEmployee(selected.id, editForm);
+      setSelected(updated);
+      setEditForm(updated);
+      setEditMode(false);
+      notify('Employee profile saved');
+      refresh();
+    }
   };
 
   const handlePhotoUpload = (e) => {
@@ -121,16 +180,9 @@ export default function EmployeesModule({ data, refresh, notify, onNavigateApp, 
     const list = [...JSON.parse(selected.skills_json || '[]'), skillForm];
     const updated = await api.updateEmployee(selected.id, { skills_json: JSON.stringify(list) });
     setSelected(updated);
-    setSkillForm({ skill_type: 'Technical', skill: '', level: 'Advanced', progress: 85 });
+    setSkillForm({ skill_type: 'Skills', skill: '', level: 'Advanced', progress: 85 });
     setSkillModal(false);
     notify('Skill added');
-    refresh();
-  };
-
-  const handleDeleteSkill = async (idx) => {
-    const list = JSON.parse(selected.skills_json || '[]').filter((_, i) => i !== idx);
-    const updated = await api.updateEmployee(selected.id, { skills_json: JSON.stringify(list) });
-    setSelected(updated);
     refresh();
   };
 
@@ -140,673 +192,732 @@ export default function EmployeesModule({ data, refresh, notify, onNavigateApp, 
     const list = [...JSON.parse(selected.resume_json || '[]'), resumeForm];
     const updated = await api.updateEmployee(selected.id, { resume_json: JSON.stringify(list) });
     setSelected(updated);
-    setResumeForm({ type: 'Experience', title: '', org: '', period: '2024 - Present' });
+    setResumeForm({ type: 'Experience', title: '', org: '', period: '2024 - Current' });
     setResumeModal(false);
-    notify('Timeline entry added');
+    notify('Résumé entry added');
     refresh();
   };
 
+  const currentIdx = selected?.id ? filteredEmployees.findIndex((e) => e.id === selected.id) : -1;
+
   return (
-    <div className="w-full px-6 lg:px-10 py-6 space-y-6">
-      {/* Modern SaaS Sub-Navigation Pills */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
-        <div className="flex flex-wrap items-center gap-2">
-          {[
-            { id: 'employees', label: 'Directory' },
-            { id: 'departments', label: 'Departments' },
-            { id: 'jobs', label: 'Job Positions' },
-            { id: 'org', label: 'Team & Org Tree' },
-          ].map((m) => (
-            <button
-              key={m.id}
-              onClick={() => {
-                setSubMenu(m.id);
-                if (m.id === 'employees' && viewMode === 'profile') setViewMode('table');
-              }}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold transition ${
-                subMenu === m.id
-                  ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
-              }`}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
-
-        {subMenu === 'employees' && viewMode !== 'profile' && (
-          <button onClick={() => setNewEmpModal(true)} className="o_btn_primary">
-            <Plus className="w-4 h-4" /> Add Employee
-          </button>
-        )}
-      </div>
-
-      {/* DIRECTORY (Clean Filter Bar + Modern Table or Grid Cards) */}
-      {subMenu === 'employees' && viewMode !== 'profile' && (
-        <div className="space-y-5">
-          {/* Horizontal Filter Toolbar */}
-          <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-3 flex-1">
-              <div className="relative flex-1 min-w-[220px] max-w-sm">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-                <input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search by name, code, or role..."
-                  className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-indigo-500 focus:bg-white"
-                />
-              </div>
-
-              <select
-                value={companyFilter}
-                onChange={(e) => setCompanyFilter(e.target.value)}
-                className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 focus:outline-none focus:border-indigo-500"
-              >
-                <option value="ALL">All Companies ({allEmployees.length})</option>
-                {companies.map((c) => (
-                  <option key={c.id} value={String(c.id)}>{c.name}</option>
-                ))}
-              </select>
-
-              <select
-                value={deptFilter}
-                onChange={(e) => setDeptFilter(e.target.value)}
-                className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-700 focus:outline-none focus:border-indigo-500"
-              >
-                <option value="ALL">All Departments</option>
-                {departments.map((d) => (
-                  <option key={d.id} value={d.name}>{d.name}</option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-medium text-slate-500 mr-2">{filteredEmployees.length} members</span>
-              <div className="flex bg-slate-100 p-1 rounded-lg">
+    <div className="flex-1 flex flex-col bg-white">
+      {/* Control Panel (Screenshots 2, 3, 4, 5, 6) */}
+      {subMenu === 'employees' && (
+        <div className="bg-white border-b border-slate-200 px-5 py-2.5">
+          {viewMode !== 'form' ? (
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              {/* Left: Title + Create */}
+              <div className="flex flex-col gap-2">
+                <span className="text-lg font-normal text-slate-800 leading-tight">Employees</span>
                 <button
-                  onClick={() => setViewMode('table')}
-                  className={`p-1.5 rounded-md transition ${viewMode === 'table' ? 'bg-white text-indigo-600 shadow-2xs' : 'text-slate-500'}`}
-                  title="Table View"
+                  onClick={openNewForm}
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-4 py-1.5 rounded-xs text-xs w-fit"
                 >
-                  <List className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => setViewMode('grid')}
-                  className={`p-1.5 rounded-md transition ${viewMode === 'grid' ? 'bg-white text-indigo-600 shadow-2xs' : 'text-slate-500'}`}
-                  title="Card Grid View"
-                >
-                  <LayoutGrid className="w-4 h-4" />
+                  Create
                 </button>
               </div>
-            </div>
-          </div>
 
-          {/* Modern SaaS Table View */}
-          {viewMode === 'table' ? (
-            <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto shadow-2xs">
-              <table className="w-full text-left border-collapse text-sm">
-                <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                  <tr>
-                    <th className="py-3.5 px-5">Employee</th>
-                    <th className="py-3.5 px-4">Role &amp; Department</th>
-                    <th className="py-3.5 px-4">Country / Branch</th>
-                    <th className="py-3.5 px-4">Contact</th>
-                    <th className="py-3.5 px-4">Status</th>
-                    <th className="py-3.5 px-5 text-right">Profile</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredEmployees.map((emp) => (
-                    <tr key={emp.id} onClick={() => openProfile(emp)} className="hover:bg-indigo-50/40 cursor-pointer transition">
-                      <td className="py-3.5 px-5">
-                        <div className="flex items-center gap-3">
-                          {emp.avatar_url ? (
-                            <img src={emp.avatar_url} alt={emp.name} className="w-10 h-10 rounded-full object-cover border border-slate-200" />
-                          ) : (
-                            <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs">
-                              {emp.name.split(' ').map((n) => n[0]).join('').slice(0, 2)}
-                            </div>
-                          )}
-                          <div>
-                            <div className="font-bold text-slate-900">{emp.name}</div>
-                            <div className="text-xs font-mono text-slate-400">{emp.employee_code}</div>
-                          </div>
+              {/* Right: Search + Filters / Group By / Favorites + Pager + View Icons */}
+              <div className="flex flex-col items-end gap-2 flex-1 max-w-2xl">
+                <div className="relative w-full">
+                  <input
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search..."
+                    className="w-full border-b border-slate-300 pr-8 pl-1 py-1 text-sm focus:outline-none focus:border-indigo-600"
+                  />
+                  <Search className="w-4 h-4 text-slate-500 absolute right-1 top-1.5" />
+                </div>
+
+                <div className="w-full flex flex-wrap items-center justify-between gap-3 text-xs text-slate-700">
+                  <div className="flex items-center gap-4">
+                    {/* Filters Dropdown (Screenshot 3) */}
+                    <div className="relative" ref={filterRef}>
+                      <button onClick={() => { setFiltersOpen(!filtersOpen); setGroupOpen(false); }} className="flex items-center gap-1 font-medium hover:text-indigo-600">
+                        <Filter className="w-3.5 h-3.5" /> Filters
+                      </button>
+                      {filtersOpen && (
+                        <div className="absolute left-0 mt-1.5 w-52 bg-white border border-slate-200 rounded shadow-lg py-1 z-50 text-xs">
+                          {[
+                            { id: 'all', label: 'All Employees' },
+                            { id: 'resigned', label: 'Resigned Employees' },
+                            { id: 'fired', label: 'Fired Employees' },
+                            { id: 'newly_hired', label: 'Newly Hired' },
+                            { id: 'absent', label: 'Absent Today' },
+                            { id: 'contract_warning', label: 'Contract Warning' },
+                            { id: 'archived', label: 'Archived' },
+                          ].map((f) => (
+                            <button
+                              key={f.id}
+                              onClick={() => { setActiveFilter(f.id); setFiltersOpen(false); }}
+                              className={`w-full text-left px-4 py-2 hover:bg-slate-100 ${activeFilter === f.id ? 'bg-slate-100 font-semibold' : ''}`}
+                            >
+                              {f.label}
+                            </button>
+                          ))}
                         </div>
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <div className="font-medium text-slate-800">{emp.job_title}</div>
-                        <div className="text-xs text-slate-500">{emp.department_name}</div>
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
-                          {emp.country_code} • {emp.branch}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-4 text-xs text-slate-600">
-                        <div>{emp.work_email}</div>
-                        <div className="text-slate-400">{emp.mobile_phone || emp.work_phone}</div>
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
-                          emp.attendance_state === 'present' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'
-                        }`}>
-                          <span className={`w-1.5 h-1.5 rounded-full ${emp.attendance_state === 'present' ? 'bg-emerald-500' : 'bg-slate-400'}`} />
-                          {emp.attendance_state === 'present' ? 'Present' : 'Offline'}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-5 text-right">
-                        <span className="text-xs font-semibold text-indigo-600 inline-flex items-center gap-1">
-                          Open <ChevronRight className="w-3.5 h-3.5" />
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            /* Modern SaaS Card Grid */
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-              {filteredEmployees.map((emp) => (
-                <div
-                  key={emp.id}
-                  onClick={() => openProfile(emp)}
-                  className="bg-white border border-slate-200 rounded-2xl p-5 hover:border-indigo-300 hover:shadow-md cursor-pointer transition flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-3.5">
-                        {emp.avatar_url ? (
-                          <img src={emp.avatar_url} alt={emp.name} className="w-12 h-12 rounded-full object-cover border border-slate-200" />
-                        ) : (
-                          <div className="w-12 h-12 rounded-full bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-sm">
-                            {emp.name.split(' ').map((n) => n[0]).join('').slice(0, 2)}
-                          </div>
-                        )}
-                        <div>
-                          <h3 className="font-bold text-slate-900 text-base leading-tight">{emp.name}</h3>
-                          <p className="text-xs text-slate-500 mt-0.5">{emp.job_title}</p>
-                        </div>
-                      </div>
-                      <span className={`w-2.5 h-2.5 rounded-full mt-1.5 ${emp.attendance_state === 'present' ? 'bg-emerald-500' : 'bg-slate-300'}`} />
+                      )}
                     </div>
 
-                    <div className="mt-4 pt-3 border-t border-slate-100 space-y-1.5 text-xs text-slate-600">
-                      <div className="flex items-center gap-2"><Building2 className="w-3.5 h-3.5 text-slate-400" /> {emp.department_name}</div>
-                      <div className="flex items-center gap-2"><MapPin className="w-3.5 h-3.5 text-slate-400" /> {emp.branch} ({emp.country_code})</div>
-                      <div className="flex items-center gap-2 truncate"><Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" /> <span className="truncate">{emp.work_email}</span></div>
+                    {/* Group By Dropdown (Screenshot 4) */}
+                    <div className="relative" ref={groupRef}>
+                      <button onClick={() => { setGroupOpen(!groupOpen); setFiltersOpen(false); }} className="flex items-center gap-1 font-medium hover:text-indigo-600">
+                        <Layers className="w-3.5 h-3.5" /> Group By
+                      </button>
+                      {groupOpen && (
+                        <div className="absolute left-0 mt-1.5 w-52 bg-white border border-slate-200 rounded shadow-lg py-1 z-50 text-xs">
+                          {[
+                            { id: 'none', label: 'None' },
+                            { id: 'manager', label: 'Manager' },
+                            { id: 'department', label: 'Department' },
+                            { id: 'job', label: 'Job' },
+                          ].map((g) => (
+                            <button
+                              key={g.id}
+                              onClick={() => { setGroupBy(g.id); setGroupOpen(false); }}
+                              className={`w-full text-left px-4 py-2 hover:bg-slate-100 ${groupBy === g.id ? 'bg-slate-100 font-semibold' : ''}`}
+                            >
+                              {g.label}
+                            </button>
+                          ))}
+                          <div className="border-t border-slate-200 p-2 space-y-2">
+                            <select value={customGroupField} onChange={(e) => setCustomGroupField(e.target.value)} className="w-full border border-slate-300 rounded px-2 py-1 text-xs">
+                              <option>Active</option><option>Country</option><option>Work Location</option>
+                            </select>
+                            <button onClick={() => { setGroupBy('department'); setGroupOpen(false); }} className="w-full bg-indigo-600 text-white py-1 rounded text-xs font-semibold">
+                              Apply
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
+
+                    <button onClick={() => notify('Saved to Favorites')} className="flex items-center gap-1 font-medium hover:text-indigo-600">
+                      <Star className="w-3.5 h-3.5" /> Favorites
+                    </button>
                   </div>
 
-                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                    <span className="font-mono font-semibold text-indigo-600">{emp.employee_code}</span>
-                    <span className="font-semibold text-slate-700 hover:text-indigo-600">View Profile →</span>
+                  <div className="flex items-center gap-3">
+                    <span className="text-slate-600">1-{filteredEmployees.length} / {filteredEmployees.length}</span>
+                    <div className="flex items-center gap-1">
+                      <button className="p-1 border border-slate-300 rounded-xs bg-white text-slate-500"><ChevronLeft className="w-3.5 h-3.5" /></button>
+                      <button className="p-1 border border-slate-300 rounded-xs bg-white text-slate-500"><ChevronRight className="w-3.5 h-3.5" /></button>
+                    </div>
+                    <div className="flex border border-slate-300 rounded-xs overflow-hidden">
+                      <button onClick={() => setViewMode('kanban')} className={`p-1.5 ${viewMode === 'kanban' ? 'bg-slate-200 text-slate-900' : 'bg-white text-slate-600'}`} title="Kanban View">
+                        <LayoutGrid className="w-3.5 h-3.5" />
+                      </button>
+                      <button onClick={() => setViewMode('list')} className={`p-1.5 ${viewMode === 'list' ? 'bg-slate-200 text-slate-900' : 'bg-white text-slate-600'}`} title="List View">
+                        <List className="w-3.5 h-3.5" />
+                      </button>
+                      <button onClick={() => { setSubMenu('org'); onSubMenuChange?.('org'); }} className="p-1.5 bg-white text-slate-600 hover:bg-slate-100" title="Org Chart">
+                        <Clock className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                 </div>
-              ))}
+              </div>
+            </div>
+          ) : (
+            /* Form View Header (Screenshot 5 & 8) */
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center gap-1.5 text-base">
+                  <button onClick={() => setViewMode('kanban')} className="text-indigo-600 hover:underline font-normal">Employees</button>
+                  <span className="text-slate-400">/</span>
+                  <span className="text-slate-700 font-normal">{selected?.id ? selected.name : 'New'}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {editMode ? (
+                    <>
+                      <button onClick={handleSave} className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-1.5 rounded-xs text-xs font-medium">Save</button>
+                      <button
+                        onClick={() => {
+                          if (!selected?.id) setViewMode('kanban');
+                          else { setEditForm({ ...selected }); setEditMode(false); }
+                        }}
+                        className="border border-slate-300 bg-white hover:bg-slate-50 px-4 py-1.5 rounded-xs text-xs font-medium"
+                      >
+                        Discard
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button onClick={() => setEditMode(true)} className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-1.5 rounded-xs text-xs font-medium">Edit</button>
+                      <button onClick={openNewForm} className="border border-slate-300 bg-white hover:bg-slate-50 px-4 py-1.5 rounded-xs text-xs font-medium">Create</button>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 text-xs text-slate-700">
+                <button onClick={() => window.print()} className="border border-slate-300 bg-white hover:bg-slate-50 px-3 py-1.5 rounded-xs flex items-center gap-1.5">
+                  <Printer className="w-3.5 h-3.5" /> Print
+                </button>
+                <div className="relative">
+                  <button onClick={() => setActionOpen(!actionOpen)} className="border border-slate-300 bg-white hover:bg-slate-50 px-3 py-1.5 rounded-xs flex items-center gap-1.5">
+                    <Settings className="w-3.5 h-3.5" /> Action
+                  </button>
+                  {actionOpen && selected?.id && (
+                    <div className="absolute right-0 mt-1 w-44 bg-white border border-slate-200 rounded shadow-lg py-1 z-50 text-xs">
+                      <button onClick={async () => { setActionOpen(false); const c = await api.duplicateEmployee(selected.id); notify(`Duplicated ${c.name}`); refresh(); openForm(c); }} className="w-full text-left px-4 py-2 hover:bg-slate-100">Duplicate</button>
+                      <button onClick={async () => { setActionOpen(false); await api.updateEmployee(selected.id, { active: false }); notify('Archived'); refresh(); setViewMode('kanban'); }} className="w-full text-left px-4 py-2 hover:bg-slate-100">Archive</button>
+                      <button onClick={async () => { setActionOpen(false); await api.deleteEmployee(selected.id); notify('Deleted'); refresh(); setViewMode('kanban'); }} className="w-full text-left px-4 py-2 text-rose-600 hover:bg-rose-50">Delete</button>
+                    </div>
+                  )}
+                </div>
+                {currentIdx >= 0 && (
+                  <div className="flex items-center gap-2 ml-3">
+                    <span>{currentIdx + 1} / {filteredEmployees.length}</span>
+                    <button disabled={currentIdx <= 0} onClick={() => openForm(filteredEmployees[currentIdx - 1])} className="p-1.5 border border-slate-300 rounded-xs bg-white disabled:opacity-40">
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                    </button>
+                    <button disabled={currentIdx >= filteredEmployees.length - 1} onClick={() => openForm(filteredEmployees[currentIdx + 1])} className="p-1.5 border border-slate-300 rounded-xs bg-white disabled:opacity-40">
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </div>
       )}
 
-      {/* MODERN SAAS EMPLOYEE PROFILE PAGE */}
-      {subMenu === 'employees' && viewMode === 'profile' && selected && (
-        <div className="space-y-6">
-          {/* Profile Hero Card */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-wrap items-center justify-between gap-6">
-            <div className="flex items-center gap-5">
-              <label className="group relative w-20 h-20 rounded-full border-2 border-indigo-100 bg-indigo-50 flex items-center justify-center cursor-pointer overflow-hidden shrink-0" title="Upload profile photo">
-                <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
-                {(editForm.avatar_url || selected.avatar_url) ? (
-                  <>
-                    <img src={editForm.avatar_url || selected.avatar_url} alt={selected.name} className="w-full h-full object-cover" />
-                    <div className="absolute inset-0 bg-slate-900/50 opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-1.5 text-white">
-                      <Camera className="w-4 h-4" />
-                      <button type="button" onClick={handleRemovePhoto} className="p-1 bg-rose-600 rounded-full">
-                        <Trash2 className="w-3 h-3" />
-                      </button>
-                    </div>
-                  </>
-                ) : (
-                  <div className="flex flex-col items-center text-indigo-600">
-                    <Camera className="w-6 h-6" />
-                    <span className="text-[10px] font-semibold mt-0.5">Photo</span>
-                  </div>
-                )}
-              </label>
-
-              <div>
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <h1 className="text-2xl font-bold text-slate-900">{selected.name}</h1>
-                  <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-mono text-xs font-bold">{selected.employee_code}</span>
-                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                    selected.attendance_state === 'present' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'
-                  }`}>
-                    {selected.attendance_state === 'present' ? 'Checked In' : 'Offline'}
-                  </span>
-                </div>
-                <p className="text-sm text-slate-600 mt-1">{selected.job_title} • {selected.department_name} • {selected.branch} ({selected.country_code})</p>
+      {/* DIRECTORY: Left COMPANY/DEPARTMENT Facets + Kanban/List (Screenshots 2, 3, 4, 6) */}
+      {subMenu === 'employees' && viewMode !== 'form' && (
+        <div className="flex-1 flex bg-white">
+          <aside className="w-56 bg-white border-r border-slate-200 p-4 hidden lg:block shrink-0 space-y-6 text-xs">
+            <div>
+              <div className="font-bold text-slate-600 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                <Building2 className="w-3.5 h-3.5 text-slate-500" /> Company
+              </div>
+              <div className="space-y-0.5">
+                <button
+                  onClick={() => setCompanyFilter('ALL')}
+                  className={`w-full text-left px-2.5 py-1.5 flex justify-between ${companyFilter === 'ALL' ? 'bg-sky-100 text-slate-900 font-bold' : 'text-slate-700 hover:bg-slate-100'}`}
+                >
+                  <span>All</span><span>{allEmployees.length}</span>
+                </button>
+                {companies.map((c) => (
+                  <button
+                    key={c.id}
+                    onClick={() => setCompanyFilter(String(c.id))}
+                    className={`w-full text-left px-2.5 py-1.5 flex justify-between ${companyFilter === String(c.id) ? 'bg-sky-100 text-slate-900 font-bold' : 'text-slate-700 hover:bg-slate-100'}`}
+                  >
+                    <span className="truncate pr-2">{c.name}</span>
+                    <span>{allEmployees.filter((e) => e.company_id === c.id).length}</span>
+                  </button>
+                ))}
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              <button onClick={() => setViewMode('table')} className="o_btn_secondary">← Directory</button>
-              <button onClick={() => onNavigateApp?.('attendance')} className="o_btn_secondary"><Clock className="w-3.5 h-3.5" /> Attendance</button>
-              <button onClick={() => onNavigateApp?.('timeoff')} className="o_btn_secondary"><CalendarDays className="w-3.5 h-3.5" /> Time Off</button>
-              <button onClick={() => onNavigateApp?.('payroll')} className="o_btn_secondary"><Wallet className="w-3.5 h-3.5" /> Payslips</button>
-              {!editMode ? (
-                <button onClick={() => setEditMode(true)} className="o_btn_primary"><Edit3 className="w-3.5 h-3.5" /> Edit Profile</button>
-              ) : (
-                <button onClick={handleSaveProfile} className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg px-4 py-2 text-xs font-semibold flex items-center gap-1.5">
-                  <Save className="w-3.5 h-3.5" /> Save Changes
+            <div>
+              <div className="font-bold text-slate-600 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                <Network className="w-3.5 h-3.5 text-slate-500" /> Department
+              </div>
+              <div className="space-y-0.5">
+                <button
+                  onClick={() => setDeptFilter('ALL')}
+                  className={`w-full text-left px-2.5 py-1.5 flex justify-between ${deptFilter === 'ALL' ? 'bg-sky-100 text-slate-900 font-bold' : 'text-slate-700 hover:bg-slate-100'}`}
+                >
+                  <span>All</span><span>{allEmployees.length}</span>
                 </button>
+                {departments.map((d) => (
+                  <button
+                    key={d.id}
+                    onClick={() => setDeptFilter(d.name)}
+                    className={`w-full text-left px-2.5 py-1.5 flex justify-between ${deptFilter === d.name ? 'bg-sky-100 text-slate-900 font-bold' : 'text-slate-700 hover:bg-slate-100'}`}
+                  >
+                    <span className="truncate pr-2">{d.name}</span>
+                    <span>{allEmployees.filter((e) => e.department_name === d.name).length}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </aside>
+
+          <div className="flex-1 p-5 bg-[#F8FAFC]">
+            {viewMode === 'kanban' ? (
+              <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                {filteredEmployees.map((emp) => (
+                  <div
+                    key={emp.id}
+                    onClick={() => openForm(emp)}
+                    className="bg-white border border-slate-200 hover:border-indigo-400 cursor-pointer transition flex items-stretch min-h-[104px] overflow-hidden"
+                  >
+                    <div className="w-24 bg-indigo-50 text-indigo-700 font-bold flex items-center justify-center text-lg shrink-0 overflow-hidden">
+                      {emp.avatar_url ? (
+                        <img src={emp.avatar_url} alt={emp.name} className="w-full h-full object-cover" />
+                      ) : (
+                        emp.name.split(' ').map((n) => n[0]).join('').slice(0, 2)
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1 p-3 text-xs flex flex-col justify-between">
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <h3 className="font-bold text-slate-900 text-sm truncate">{emp.name}</h3>
+                          <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${emp.attendance_state === 'present' ? 'bg-emerald-500' : 'bg-amber-400'}`} />
+                        </div>
+                        <p className="text-slate-600 truncate">{emp.job_title}</p>
+                        <p className="text-slate-500 truncate mt-0.5">{emp.work_email}</p>
+                        <p className="text-slate-500 truncate">{emp.mobile_phone || emp.work_phone}</p>
+                      </div>
+                      <div className="flex items-center justify-end gap-1.5 pt-1 text-slate-400">
+                        <MessageSquare className="w-3.5 h-3.5 text-indigo-500" />
+                        <Clock className="w-3.5 h-3.5" />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              /* List View (Screenshot 6) */
+              <div className="bg-white border border-slate-200 overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold">
+                    <tr>
+                      <th className="p-3 w-8"><input type="checkbox" /></th>
+                      <th className="p-3">Employee Name</th>
+                      <th className="p-3">Work Phone</th>
+                      <th className="p-3">Work Email</th>
+                      <th className="p-3">Department</th>
+                      <th className="p-3">Job Position</th>
+                      <th className="p-3">Manager</th>
+                      <th className="p-3">Next Activity</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredEmployees.map((emp) => (
+                      <tr key={emp.id} onClick={() => openForm(emp)} className="hover:bg-slate-50 cursor-pointer">
+                        <td className="p-3" onClick={(e) => e.stopPropagation()}><input type="checkbox" /></td>
+                        <td className="p-3 font-medium text-slate-900">{emp.name}</td>
+                        <td className="p-3 text-slate-600">{emp.mobile_phone || emp.work_phone}</td>
+                        <td className="p-3 text-slate-600">{emp.work_email}</td>
+                        <td className="p-3 text-slate-600">{emp.department_name}</td>
+                        <td className="p-3 text-slate-600">{emp.job_title}</td>
+                        <td className="p-3 text-slate-600">{emp.manager_name || '—'}</td>
+                        <td className="p-3 text-slate-400"><Clock className="w-3.5 h-3.5" /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* EMPLOYEE PROFILE FORM VIEW (Screenshots 5, 7, 8) */}
+      {subMenu === 'employees' && viewMode === 'form' && selected && (
+        <div className="flex-1 bg-[#F8FAFC] p-4 lg:p-6 space-y-3">
+          {/* Launch Plan Ribbon */}
+          <div>
+            <button onClick={() => notify('Onboarding / Appraisal plan launched')} className="border border-slate-300 bg-white hover:bg-slate-50 px-3 py-1.5 rounded-xs text-xs font-medium text-slate-700">
+              Launch Plan
+            </button>
+          </div>
+
+          <div className="bg-white border border-slate-200 shadow-2xs">
+            {/* Smart Buttons Strip (Screenshot 5) */}
+            <div className="border-b border-slate-200 flex flex-wrap items-stretch divide-x divide-slate-200 bg-white relative">
+              <div className="px-4 py-2.5 flex items-center gap-2 text-xs text-slate-700">
+                <span className={`w-3.5 h-3.5 rounded-full ${selected.attendance_state === 'present' ? 'bg-emerald-500' : 'bg-amber-400'}`} />
+                <span>{selected.attendance_state === 'present' ? 'Connected' : 'Not Connected'}</span>
+              </div>
+              {[
+                { icon: ClipboardList, val: '1', label: 'Contracts', fn: () => setActiveTab('hr') },
+                { icon: CalendarDays, val: '21/21 Days', label: 'Time Off', fn: () => onNavigateApp?.('timeoff') },
+                { icon: FileText, val: JSON.parse(selected.documents_json || '[]').length, label: 'Documents', fn: () => setActiveTab('private') },
+                { icon: Wallet, val: '1', label: 'Payslips', fn: () => onNavigateApp?.('payroll') },
+                { icon: Clock, val: '', label: 'Timesheets', fn: () => onNavigateApp?.('timesheets_fleet') },
+                { icon: Briefcase, val: '0', label: 'Loans', fn: () => notify('No active loans') },
+              ].map((sb) => (
+                <button key={sb.label} onClick={sb.fn} className="px-4 py-2.5 flex items-center gap-2 hover:bg-slate-50 text-left">
+                  <sb.icon className="w-4 h-4 text-slate-500 shrink-0" />
+                  <div>
+                    {sb.val !== '' && <div className="text-xs font-bold text-indigo-600 leading-none">{sb.val}</div>}
+                    <div className="text-xs text-slate-600">{sb.label}</div>
+                  </div>
+                </button>
+              ))}
+              <div className="relative">
+                <button onClick={() => setMoreOpen(!moreOpen)} className="px-4 py-2.5 h-full text-xs font-medium text-slate-600 hover:bg-slate-50">
+                  More ▾
+                </button>
+                {moreOpen && (
+                  <div className="absolute left-0 top-full mt-0.5 w-44 bg-white border border-slate-200 rounded shadow-lg py-1 z-50 text-xs">
+                    <button onClick={() => { setMoreOpen(false); onNavigateApp?.('attendance'); }} className="w-full text-left px-4 py-2 hover:bg-slate-100">Attendance Logs</button>
+                    <button onClick={() => { setMoreOpen(false); onNavigateApp?.('expenses'); }} className="w-full text-left px-4 py-2 hover:bg-slate-100">Expenses</button>
+                    <button onClick={() => { setMoreOpen(false); onNavigateApp?.('separation'); }} className="w-full text-left px-4 py-2 hover:bg-slate-100">Separation / EOSB</button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="p-6 lg:p-8 space-y-6">
+              {/* Photo Upload + Employee Name */}
+              <div className="flex justify-between items-start gap-6">
+                <div className="flex-1 space-y-2 pt-4">
+                  {editMode ? (
+                    <>
+                      <input value={editForm.name || ''} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} placeholder="Employee's Name" className="w-full text-2xl font-bold text-slate-900 border-b border-slate-300 focus:outline-none pb-1" />
+                      <input value={editForm.job_title || ''} onChange={(e) => setEditForm({ ...editForm, job_title: e.target.value })} placeholder="Job Position" className="w-full text-base text-slate-700 border-b border-slate-300 focus:outline-none pb-1" />
+                    </>
+                  ) : (
+                    <div className="flex items-center gap-2.5">
+                      <h1 className="text-2xl font-bold text-slate-900">{selected.name}</h1>
+                      <MessageSquare className="w-5 h-5 text-indigo-600" />
+                    </div>
+                  )}
+                </div>
+
+                <label className="group relative w-24 h-24 border border-slate-300 bg-slate-50 flex flex-col items-center justify-center text-slate-400 shrink-0 cursor-pointer overflow-hidden" title="Upload photo">
+                  <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
+                  {(editForm.avatar_url || selected.avatar_url) ? (
+                    <>
+                      <img src={editForm.avatar_url || selected.avatar_url} alt={selected.name} className="w-full h-full object-cover" />
+                      <div className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-2 text-white">
+                        <Camera className="w-4 h-4" />
+                        <button type="button" onClick={handleRemovePhoto} className="p-1 bg-rose-600 rounded"><Trash2 className="w-3.5 h-3.5" /></button>
+                      </div>
+                    </>
+                  ) : (
+                    <Camera className="w-7 h-7" />
+                  )}
+                </label>
+              </div>
+
+              {/* 2-Column Header Grid (Screenshots 5 & 8) */}
+              <div className="grid md:grid-cols-2 gap-x-12 gap-y-2.5 text-sm">
+                <div className="space-y-2.5">
+                  {[
+                    { key: 'mobile_phone', label: 'Work Mobile' },
+                    { key: 'work_phone', label: 'Work Phone' },
+                    { key: 'work_email', label: 'Work Email' },
+                  ].map((f) => (
+                    <div key={f.key} className="grid grid-cols-3 items-center gap-2">
+                      <span className="font-bold text-slate-800">{f.label}</span>
+                      <div className="col-span-2 border-l border-slate-200 pl-3">
+                        {editMode ? (
+                          <input value={editForm[f.key] || ''} onChange={(e) => setEditForm({ ...editForm, [f.key]: e.target.value })} className="w-full border border-slate-300 rounded-xs px-2 py-1 text-sm" />
+                        ) : (
+                          <span className="text-slate-700">{selected[f.key] || ''}</span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                  <div className="grid grid-cols-3 items-center gap-2">
+                    <span className="font-bold text-slate-800">Company</span>
+                    <div className="col-span-2 border-l border-slate-200 pl-3">
+                      {editMode ? (
+                        <select value={editForm.company_id || 1} onChange={(e) => setEditForm({ ...editForm, company_id: Number(e.target.value) })} className="w-full border border-slate-300 rounded-xs px-2 py-1 text-sm">
+                          {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                        </select>
+                      ) : (
+                        <span className="text-slate-700">{companies.find((c) => c.id === selected.company_id)?.name || 'Nexus Tech'}</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-2.5">
+                  <div className="grid grid-cols-3 items-center gap-2">
+                    <span className="font-bold text-slate-800">Department</span>
+                    <div className="col-span-2 border-l border-slate-200 pl-3">
+                      {editMode ? (
+                        <select value={editForm.department_name || ''} onChange={(e) => setEditForm({ ...editForm, department_name: e.target.value })} className="w-full border border-slate-300 rounded-xs px-2 py-1 text-sm">
+                          {departments.map((d) => <option key={d.id} value={d.name}>{d.name}</option>)}
+                        </select>
+                      ) : (
+                        <span className="text-slate-700">{selected.department_name || ''}</span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-3 items-center gap-2">
+                    <span className="font-bold text-slate-800">Manager</span>
+                    <div className="col-span-2 border-l border-slate-200 pl-3">
+                      {editMode ? (
+                        <select value={editForm.manager_name || ''} onChange={(e) => setEditForm({ ...editForm, manager_name: e.target.value })} className="w-full border border-slate-300 rounded-xs px-2 py-1 text-sm">
+                          <option value="">None</option>
+                          {allEmployees.map((e) => <option key={e.id} value={e.name}>{e.name}</option>)}
+                        </select>
+                      ) : (
+                        <span className="text-slate-700">{selected.manager_name || ''}</span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-3 items-center gap-2">
+                    <span className="font-bold text-slate-800">Coach</span>
+                    <div className="col-span-2 border-l border-slate-200 pl-3 text-slate-700">{selected.manager_name || ''}</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* 4 Standard Tabs (Screenshot 7) */}
+              <div className="border-b border-slate-200 flex gap-6 text-sm pt-2">
+                {[
+                  { id: 'resume', label: 'Résumé' },
+                  { id: 'work', label: 'Work Information' },
+                  { id: 'private', label: 'Private Information' },
+                  { id: 'hr', label: 'HR Settings' },
+                ].map((t) => (
+                  <button
+                    key={t.id}
+                    onClick={() => setActiveTab(t.id)}
+                    className={`pb-2 border-b-2 transition ${
+                      activeTab === t.id ? 'border-indigo-600 text-slate-900 font-semibold' : 'border-transparent text-slate-500 hover:text-slate-800'
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* TAB 1: RÉSUMÉ & SKILLS (Screenshot 7) */}
+              {activeTab === 'resume' && (
+                <div className="grid md:grid-cols-2 gap-10 pt-2">
+                  <div className="space-y-3">
+                    {JSON.parse(selected.resume_json || '[]').length === 0 ? (
+                      <div className="text-xs italic text-slate-500 border-b border-slate-200 pb-2">Résumé empty</div>
+                    ) : (
+                      <div className="space-y-2 border-l-2 border-indigo-200 pl-3 text-xs">
+                        {JSON.parse(selected.resume_json || '[]').map((r, idx) => (
+                          <div key={idx}>
+                            <div className="font-bold text-slate-900">{r.title}</div>
+                            <div className="text-slate-500">{r.org} • {r.period}</div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {selected.id && (
+                      <button onClick={() => setResumeModal(true)} className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xs text-xs font-medium uppercase">
+                        Create a New Entry
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="space-y-3">
+                    <div className="text-xs font-bold italic text-slate-800 border-b border-slate-200 pb-1">Skills</div>
+                    <div className="space-y-2">
+                      {JSON.parse(selected.skills_json || '[]').map((sk, idx) => (
+                        <div key={idx} className="flex items-center justify-between text-xs">
+                          <span className="font-semibold text-slate-800">{sk.skill} ({sk.level})</span>
+                          <span className="text-indigo-600 font-bold">{sk.progress || 85}%</span>
+                        </div>
+                      ))}
+                    </div>
+                    {selected.id && (
+                      <button onClick={() => setSkillModal(true)} className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xs text-xs font-medium uppercase">
+                        Create a New Entry
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 2: WORK INFORMATION + INLINE ORGANIZATION CHART (Screenshot 8) */}
+              {activeTab === 'work' && (
+                <div className="grid md:grid-cols-2 gap-10 pt-2 text-sm">
+                  <div className="space-y-4">
+                    <div className="text-xs font-semibold text-indigo-600 border-b border-slate-200 pb-1">Location</div>
+                    <div className="grid grid-cols-3 gap-2 items-start">
+                      <span className="font-bold text-slate-800">Work Address</span>
+                      <div className="col-span-2 border-l border-slate-200 pl-3 text-slate-700">
+                        <div className="font-medium">{companies.find((c) => c.id === selected.company_id)?.name || 'Nexus Tech'}</div>
+                        <div className="text-xs text-slate-500 mt-0.5">{selected.branch}, {selected.country_code}</div>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 items-center">
+                      <span className="font-bold text-slate-800">Work Location</span>
+                      <div className="col-span-2 border-l border-slate-200 pl-3 capitalize text-slate-700">{selected.work_location_type}</div>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 items-center">
+                      <span className="font-bold text-slate-800">Working Hours</span>
+                      <div className="col-span-2 border-l border-slate-200 pl-3 text-slate-700">{selected.working_hours || 'Standard 40 hours/week'}</div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <h4 className="font-bold text-slate-800 text-base mb-4">Organization Chart</h4>
+                    <div className="space-y-3 text-xs">
+                      {selected.manager_name && (
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center">
+                            {selected.manager_name.split(' ').map((n) => n[0]).join('').slice(0, 2)}
+                          </div>
+                          <div>
+                            <div className="font-bold text-slate-900">{selected.manager_name}</div>
+                            <div className="text-slate-500">Manager</div>
+                          </div>
+                        </div>
+                      )}
+                      <div className={`flex items-center gap-3 ${selected.manager_name ? 'pl-6 border-l-2 border-slate-200 ml-5' : ''}`}>
+                        <div className="w-10 h-10 rounded-full bg-slate-200 text-slate-700 font-bold flex items-center justify-center overflow-hidden">
+                          {selected.avatar_url ? <img src={selected.avatar_url} alt={selected.name} className="w-full h-full object-cover" /> : selected.name.split(' ').map((n) => n[0]).join('').slice(0, 2)}
+                        </div>
+                        <div>
+                          <div className="font-bold text-slate-900">{selected.name}</div>
+                          <div className="text-slate-500">{selected.job_title}</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 3: PRIVATE INFORMATION */}
+              {activeTab === 'private' && (
+                <div className="grid md:grid-cols-2 gap-8 pt-2 text-sm">
+                  {[
+                    { key: 'nationality', label: 'Nationality' },
+                    { key: 'identification_id', label: 'Identification No' },
+                    { key: 'passport_id', label: 'Passport No' },
+                    { key: 'bank_iban', label: 'Bank Account / IBAN' },
+                    { key: 'private_address', label: 'Private Address' },
+                    { key: 'emergency_contact', label: 'Emergency Contact' },
+                  ].map((f) => (
+                    <div key={f.key} className="grid grid-cols-3 items-center gap-2">
+                      <span className="font-bold text-slate-800">{f.label}</span>
+                      <div className="col-span-2 border-l border-slate-200 pl-3">
+                        {editMode ? (
+                          <input value={editForm[f.key] || ''} onChange={(e) => setEditForm({ ...editForm, [f.key]: e.target.value })} className="w-full border border-slate-300 rounded-xs px-2 py-1 text-sm" />
+                        ) : (
+                          <span>{selected[f.key] || '—'}</span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* TAB 4: HR SETTINGS */}
+              {activeTab === 'hr' && (
+                <div className="grid md:grid-cols-2 gap-8 pt-2 text-sm">
+                  {[
+                    { key: 'employee_type', label: 'Employee Type' },
+                    { key: 'wage', label: 'Basic Wage', type: 'number' },
+                    { key: 'allowances', label: 'Allowances', type: 'number' },
+                    { key: 'contract_end', label: 'Contract End' },
+                    { key: 'pin_code', label: 'PIN Code' },
+                    { key: 'biometric_id', label: 'Badge / Biometric ID' },
+                  ].map((f) => (
+                    <div key={f.key} className="grid grid-cols-3 items-center gap-2">
+                      <span className="font-bold text-slate-800">{f.label}</span>
+                      <div className="col-span-2 border-l border-slate-200 pl-3">
+                        {editMode ? (
+                          <input type={f.type || 'text'} value={editForm[f.key] ?? ''} onChange={(e) => setEditForm({ ...editForm, [f.key]: f.type === 'number' ? Number(e.target.value) : e.target.value })} className="w-full border border-slate-300 rounded-xs px-2 py-1 text-sm" />
+                        ) : (
+                          <span>{selected[f.key] || '—'}</span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
           </div>
 
-          {/* Pill Tab Navigation */}
-          <div className="flex flex-wrap gap-2">
-            {[
-              { id: 'overview', label: 'Overview & Contact' },
-              { id: 'work', label: 'Work & Reporting' },
-              { id: 'payroll', label: 'Payroll & Contracts' },
-              { id: 'skills', label: 'Skills & Timeline' },
-              { id: 'activity', label: 'Notes & Activity' },
-            ].map((t) => (
-              <button
-                key={t.id}
-                onClick={() => setActiveTab(t.id)}
-                className={`px-4 py-2 rounded-lg text-xs font-semibold transition ${
-                  activeTab === t.id ? 'bg-indigo-600 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Tab Content */}
-          {activeTab === 'overview' && (
-            <div className="grid md:grid-cols-2 gap-6">
-              <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
-                <h3 className="font-bold text-base text-slate-900 border-b border-slate-100 pb-2">Contact Information</h3>
-                <div className="grid grid-cols-2 gap-4 text-sm">
-                  {[
-                    { key: 'work_email', label: 'Work Email' },
-                    { key: 'mobile_phone', label: 'Mobile Phone' },
-                    { key: 'work_phone', label: 'Work Phone' },
-                    { key: 'personal_email', label: 'Personal Email' },
-                    { key: 'private_address', label: 'Address' },
-                    { key: 'emergency_contact', label: 'Emergency Contact' },
-                  ].map((f) => (
-                    <div key={f.key}>
-                      <span className="text-xs text-slate-400 font-semibold block mb-1">{f.label}</span>
-                      {editMode ? (
-                        <input value={editForm[f.key] || ''} onChange={(e) => setEditForm({ ...editForm, [f.key]: e.target.value })} className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm" />
-                      ) : (
-                        <span className="font-medium text-slate-800">{selected[f.key] || '—'}</span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
-                <h3 className="font-bold text-base text-slate-900 border-b border-slate-100 pb-2">Identity &amp; Banking</h3>
-                <div className="grid grid-cols-2 gap-4 text-sm">
-                  {[
-                    { key: 'nationality', label: 'Nationality' },
-                    { key: 'identification_id', label: 'National ID / Iqama / PAN' },
-                    { key: 'passport_id', label: 'Passport No' },
-                    { key: 'bank_iban', label: 'Bank IBAN / Account' },
-                    { key: 'gender', label: 'Gender' },
-                    { key: 'birthday', label: 'Date of Birth' },
-                  ].map((f) => (
-                    <div key={f.key}>
-                      <span className="text-xs text-slate-400 font-semibold block mb-1">{f.label}</span>
-                      {editMode ? (
-                        <input value={editForm[f.key] || ''} onChange={(e) => setEditForm({ ...editForm, [f.key]: e.target.value })} className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm" />
-                      ) : (
-                        <span className="font-medium text-slate-800">{selected[f.key] || '—'}</span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'work' && (
-            <div className="bg-white border border-slate-200 rounded-2xl p-6 grid sm:grid-cols-3 gap-6 text-sm">
-              {[
-                { key: 'department_name', label: 'Department' },
-                { key: 'job_title', label: 'Job Title' },
-                { key: 'manager_name', label: 'Reporting Manager' },
-                { key: 'branch', label: 'Branch / Office' },
-                { key: 'working_hours', label: 'Working Schedule' },
-                { key: 'biometric_id', label: 'Biometric / Badge ID' },
-              ].map((f) => (
-                <div key={f.key}>
-                  <span className="text-xs text-slate-400 font-semibold block mb-1">{f.label}</span>
-                  {editMode ? (
-                    <input value={editForm[f.key] || ''} onChange={(e) => setEditForm({ ...editForm, [f.key]: e.target.value })} className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm" />
-                  ) : (
-                    <span className="font-semibold text-slate-800">{selected[f.key] || '—'}</span>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-
-          {activeTab === 'payroll' && (
-            <div className="bg-white border border-slate-200 rounded-2xl p-6 grid sm:grid-cols-3 gap-6 text-sm">
-              {[
-                { key: 'wage', label: 'Monthly Basic Wage', type: 'number' },
-                { key: 'allowances', label: 'Fixed Allowances', type: 'number' },
-                { key: 'employee_type', label: 'Employment Type' },
-                { key: 'contract_start', label: 'Contract Start' },
-                { key: 'contract_end', label: 'Contract End' },
-                { key: 'visa_expire', label: 'Visa / Work Permit Expiry' },
-              ].map((f) => (
-                <div key={f.key}>
-                  <span className="text-xs text-slate-400 font-semibold block mb-1">{f.label}</span>
-                  {editMode ? (
-                    <input type={f.type || 'text'} value={editForm[f.key] ?? ''} onChange={(e) => setEditForm({ ...editForm, [f.key]: f.type === 'number' ? Number(e.target.value) : e.target.value })} className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm" />
-                  ) : (
-                    <span className="font-bold text-slate-900">{f.type === 'number' ? Number(selected[f.key] || 0).toLocaleString() : (selected[f.key] || '—')}</span>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-
-          {activeTab === 'skills' && (
-            <div className="grid md:grid-cols-2 gap-6">
-              <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
-                <div className="flex justify-between items-center">
-                  <h3 className="font-bold text-base text-slate-900 flex items-center gap-2"><Award className="w-4 h-4 text-indigo-600" /> Skills</h3>
-                  <button onClick={() => setSkillModal(true)} className="o_btn_primary text-xs px-3 py-1.5">+ Add Skill</button>
-                </div>
-                <div className="space-y-3">
-                  {JSON.parse(selected.skills_json || '[]').map((sk, idx) => (
-                    <div key={idx} className="space-y-1">
-                      <div className="flex justify-between text-xs font-semibold">
-                        <span>{sk.skill} <span className="text-slate-400">({sk.level})</span></span>
-                        <button onClick={() => handleDeleteSkill(idx)} className="text-slate-400 hover:text-rose-600"><Trash2 className="w-3.5 h-3.5" /></button>
-                      </div>
-                      <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                        <div className="bg-indigo-600 h-2 rounded-full" style={{ width: `${sk.progress || 85}%` }} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
-                <div className="flex justify-between items-center">
-                  <h3 className="font-bold text-base text-slate-900">Career &amp; Education</h3>
-                  <button onClick={() => setResumeModal(true)} className="o_btn_secondary text-xs px-3 py-1.5">+ Add Entry</button>
-                </div>
-                <div className="space-y-3">
-                  {JSON.parse(selected.resume_json || '[]').length === 0 ? (
-                    <p className="text-xs text-slate-400">No career timeline entries added yet.</p>
-                  ) : (
-                    JSON.parse(selected.resume_json || '[]').map((r, idx) => (
-                      <div key={idx} className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs">
-                        <div className="font-bold text-slate-900">{r.title}</div>
-                        <div className="text-slate-600">{r.org} • {r.period}</div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'activity' && <OdooChatter modelName="hr.employee" resId={selected.id} />}
+          {selected.id && <OdooChatter modelName="hr.employee" resId={selected.id} />}
         </div>
       )}
 
       {/* DEPARTMENTS */}
       {subMenu === 'departments' && (
-        <div className="space-y-5">
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              await api.createDepartment(newDept);
-              setNewDept({ ...newDept, name: '', manager_name: '' });
-              notify('Department created');
-              refresh();
-            }}
-            className="bg-white border border-slate-200 rounded-xl p-5 flex flex-wrap gap-3 items-end text-sm"
-          >
-            <div className="flex-1 min-w-[200px]">
-              <label className="text-xs font-semibold text-slate-600 block mb-1">Department Name</label>
-              <input required value={newDept.name} onChange={(e) => setNewDept({ ...newDept, name: e.target.value })} placeholder="e.g. Cloud Engineering" className="w-full border border-slate-300 rounded-lg px-3 py-2" />
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-slate-600 block mb-1">Department Head</label>
-              <input value={newDept.manager_name} onChange={(e) => setNewDept({ ...newDept, manager_name: e.target.value })} placeholder="Manager Name" className="border border-slate-300 rounded-lg px-3 py-2" />
-            </div>
-            <button type="submit" className="o_btn_primary">Create Department</button>
+        <div className="p-6 max-w-6xl mx-auto w-full space-y-5">
+          <form onSubmit={async (e) => { e.preventDefault(); await api.createDepartment(newDept); setNewDept({ ...newDept, name: '', manager_name: '' }); notify('Department created'); refresh(); }} className="bg-white border border-slate-200 rounded p-4 flex flex-wrap gap-3 items-end text-sm">
+            <input required value={newDept.name} onChange={(e) => setNewDept({ ...newDept, name: e.target.value })} placeholder="Department Name" className="flex-1 border border-slate-300 rounded px-3 py-1.5" />
+            <input value={newDept.manager_name} onChange={(e) => setNewDept({ ...newDept, manager_name: e.target.value })} placeholder="Manager" className="border border-slate-300 rounded px-3 py-1.5" />
+            <button type="submit" className="bg-indigo-600 text-white px-4 py-1.5 rounded text-xs font-semibold">Create</button>
           </form>
-
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid sm:grid-cols-3 gap-4">
             {departments.map((d) => (
-              <div key={d.id} className="bg-white border border-slate-200 rounded-xl p-5">
-                <h3 className="font-bold text-base text-slate-900">{d.name}</h3>
-                <p className="text-sm text-slate-500 mt-1">Head: {d.manager_name || 'Unassigned'}</p>
-                <div className="mt-3 text-xs font-semibold text-indigo-600">
-                  {allEmployees.filter((e) => e.department_name === d.name).length} Employees
-                </div>
+              <div key={d.id} className="bg-white border border-slate-200 rounded p-4">
+                <div className="font-bold text-slate-900">{d.name}</div>
+                <div className="text-xs text-slate-500 mt-1">Manager: {d.manager_name || 'Unassigned'}</div>
               </div>
             ))}
           </div>
         </div>
       )}
 
-      {/* JOB POSITIONS */}
+      {/* DOCUMENT TEMPLATES / JOB POSITIONS */}
       {subMenu === 'jobs' && (
-        <div className="space-y-5">
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              await api.createJob(newJob);
-              setNewJob({ ...newJob, name: '', description: '' });
-              notify('Job position created');
-              refresh();
-            }}
-            className="bg-white border border-slate-200 rounded-xl p-5 flex flex-wrap gap-3 items-end text-sm"
-          >
-            <div className="flex-1 min-w-[200px]">
-              <label className="text-xs font-semibold text-slate-600 block mb-1">Job Title</label>
-              <input required value={newJob.name} onChange={(e) => setNewJob({ ...newJob, name: e.target.value })} placeholder="e.g. Senior QA Engineer" className="w-full border border-slate-300 rounded-lg px-3 py-2" />
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-slate-600 block mb-1">Location</label>
-              <input value={newJob.location} onChange={(e) => setNewJob({ ...newJob, location: e.target.value })} className="border border-slate-300 rounded-lg px-3 py-2" />
-            </div>
-            <button type="submit" className="o_btn_primary">Create Position</button>
+        <div className="p-6 max-w-6xl mx-auto w-full space-y-5">
+          <form onSubmit={async (e) => { e.preventDefault(); await api.createJob(newJob); setNewJob({ ...newJob, name: '' }); notify('Created'); refresh(); }} className="bg-white border border-slate-200 rounded p-4 flex flex-wrap gap-3 items-end text-sm">
+            <input required value={newJob.name} onChange={(e) => setNewJob({ ...newJob, name: e.target.value })} placeholder="Job / Template Title" className="flex-1 border border-slate-300 rounded px-3 py-1.5" />
+            <button type="submit" className="bg-indigo-600 text-white px-4 py-1.5 rounded text-xs font-semibold">Create</button>
           </form>
-
-          <div className="grid md:grid-cols-3 gap-5">
+          <div className="grid sm:grid-cols-3 gap-4">
             {(data?.jobs || []).map((j) => (
-              <div key={j.id} className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between">
-                <div>
-                  <div className="flex justify-between items-center text-xs mb-2">
-                    <span className="font-bold text-indigo-600 flex items-center gap-1"><Briefcase className="w-3.5 h-3.5" /> {j.no_of_recruitment} Open</span>
-                    <span className={`px-2 py-0.5 rounded-full font-semibold ${j.is_published ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
-                      {j.is_published ? 'Published' : 'Internal'}
-                    </span>
-                  </div>
-                  <h3 className="font-bold text-base text-slate-900">{j.name}</h3>
-                  <p className="text-xs text-slate-500 mt-1">{j.location}</p>
-                </div>
-                <button onClick={async () => { await api.toggleJobPublish(j.id); notify('Visibility updated'); refresh(); }} className="mt-4 o_btn_secondary w-full">
-                  {j.is_published ? 'Unpublish' : 'Publish to Careers'}
-                </button>
+              <div key={j.id} className="bg-white border border-slate-200 rounded p-4">
+                <div className="font-bold text-slate-900">{j.name}</div>
+                <div className="text-xs text-slate-500 mt-1">{j.location}</div>
               </div>
             ))}
           </div>
         </div>
       )}
 
-      {/* MODERN SAAS TEAM & ORG TREE */}
+      {/* ORG CHART */}
       {subMenu === 'org' && (
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-6">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-            <div>
-              <h2 className="font-bold text-lg text-slate-900 flex items-center gap-2"><Network className="w-5 h-5 text-indigo-600" /> Team &amp; Reporting Hierarchy</h2>
-              <p className="text-xs text-slate-500 mt-0.5">Click any team member to view or update their profile.</p>
-            </div>
-          </div>
-
-          <div className="space-y-6">
-            {allEmployees.filter((e) => !e.manager_id).map((lead) => {
-              const reports = allEmployees.filter((c) => c.manager_id === lead.id || (lead.id === 1 && c.manager_name === lead.name && c.id !== lead.id));
-              return (
-                <div key={lead.id} className="space-y-4">
-                  {/* Executive Card */}
-                  <div
-                    onClick={() => openProfile(lead)}
-                    className="max-w-md bg-gradient-to-r from-indigo-600 to-violet-600 text-white rounded-2xl p-5 shadow-sm cursor-pointer flex items-center gap-4 hover:shadow-md transition"
-                  >
-                    {lead.avatar_url ? (
-                      <img src={lead.avatar_url} alt={lead.name} className="w-14 h-14 rounded-full object-cover border-2 border-white/50" />
-                    ) : (
-                      <div className="w-14 h-14 rounded-full bg-white/20 text-white font-bold flex items-center justify-center text-lg">
-                        {lead.name.split(' ').map((n) => n[0]).join('').slice(0, 2)}
-                      </div>
-                    )}
-                    <div>
-                      <div className="font-bold text-base">{lead.name}</div>
-                      <div className="text-xs text-indigo-100">{lead.job_title}</div>
-                      <div className="mt-1.5 inline-block px-2.5 py-0.5 rounded-full bg-white/15 text-[11px] font-semibold">
-                        {reports.length} Direct Reports
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Direct Reports Nested Grid */}
-                  <div className="pl-6 border-l-2 border-indigo-100 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    {reports.map((member) => (
-                      <div
-                        key={member.id}
-                        onClick={() => openProfile(member)}
-                        className="bg-slate-50 border border-slate-200 rounded-xl p-4 hover:bg-white hover:border-indigo-300 cursor-pointer transition flex items-center gap-3"
-                      >
-                        {member.avatar_url ? (
-                          <img src={member.avatar_url} alt={member.name} className="w-10 h-10 rounded-full object-cover" />
-                        ) : (
-                          <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs shrink-0">
-                            {member.name.split(' ').map((n) => n[0]).join('').slice(0, 2)}
-                          </div>
-                        )}
-                        <div className="min-w-0">
-                          <div className="font-bold text-sm text-slate-900 truncate">{member.name}</div>
-                          <div className="text-xs text-slate-500 truncate">{member.job_title}</div>
-                          <div className="text-[11px] text-indigo-600 font-semibold mt-0.5">{member.country_code} • {member.department_name}</div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+        <div className="p-6 max-w-6xl mx-auto w-full">
+          <div className="bg-white border border-slate-200 rounded p-6 space-y-4">
+            <h3 className="font-bold text-slate-900">Organization Chart</h3>
+            {allEmployees.filter((e) => !e.manager_id).map((lead) => (
+              <div key={lead.id} className="space-y-3">
+                <div onClick={() => openForm(lead)} className="p-3 border border-indigo-200 bg-indigo-50 rounded cursor-pointer font-bold text-sm">
+                  {lead.name} — {lead.job_title}
                 </div>
-              );
-            })}
+                <div className="pl-6 border-l-2 border-slate-200 grid sm:grid-cols-3 gap-3">
+                  {allEmployees.filter((c) => c.manager_id === lead.id || (lead.id === 1 && c.manager_name === lead.name && c.id !== lead.id)).map((m) => (
+                    <div key={m.id} onClick={() => openForm(m)} className="p-3 border border-slate-200 rounded cursor-pointer hover:border-indigo-400 text-xs">
+                      <div className="font-bold">{m.name}</div>
+                      <div className="text-slate-500">{m.job_title}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}
 
-      {/* Add Employee Modal */}
-      {newEmpModal && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <form onSubmit={handleCreateEmployee} className="bg-white rounded-2xl shadow-2xl w-full max-w-lg border border-slate-200 overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-              <span className="font-bold text-base text-slate-900">Add New Employee</span>
-              <button type="button" onClick={() => setNewEmpModal(false)}><X className="w-5 h-5 text-slate-400" /></button>
-            </div>
-            <div className="p-6 grid grid-cols-2 gap-4 text-sm">
-              <div className="col-span-2">
-                <label className="text-xs font-semibold text-slate-600 block mb-1">Full Name</label>
-                <input required value={newEmpForm.name} onChange={(e) => setNewEmpForm({ ...newEmpForm, name: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2" />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-slate-600 block mb-1">Company / Region</label>
-                <select value={newEmpForm.company_id} onChange={(e) => setNewEmpForm({ ...newEmpForm, company_id: Number(e.target.value) })} className="w-full border border-slate-300 rounded-lg px-3 py-2">
-                  {companies.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.country_code})</option>)}
-                </select>
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-slate-600 block mb-1">Job Title</label>
-                <input required value={newEmpForm.job_title} onChange={(e) => setNewEmpForm({ ...newEmpForm, job_title: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2" />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-slate-600 block mb-1">Monthly Basic Wage</label>
-                <input type="number" value={newEmpForm.wage} onChange={(e) => setNewEmpForm({ ...newEmpForm, wage: Number(e.target.value) })} className="w-full border border-slate-300 rounded-lg px-3 py-2" />
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-slate-600 block mb-1">National ID / Iqama / PAN</label>
-                <input value={newEmpForm.identification_id} onChange={(e) => setNewEmpForm({ ...newEmpForm, identification_id: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2" />
-              </div>
-              <div className="col-span-2 flex justify-end gap-2 pt-3 border-t border-slate-100">
-                <button type="button" onClick={() => setNewEmpModal(false)} className="o_btn_secondary">Cancel</button>
-                <button type="submit" className="o_btn_primary">Create Employee</button>
-              </div>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* Add Skill Modal */}
+      {/* Skill Modal */}
       {skillModal && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <form onSubmit={handleAddSkill} className="bg-white rounded-2xl shadow-2xl w-full max-w-md border border-slate-200 overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-              <span className="font-bold text-base text-slate-900">Add Skill</span>
-              <button type="button" onClick={() => setSkillModal(false)}><X className="w-5 h-5 text-slate-400" /></button>
+        <div className="fixed inset-0 bg-black/45 z-50 flex items-center justify-center p-4">
+          <form onSubmit={handleAddSkill} className="bg-white rounded shadow-xl w-full max-w-md border border-slate-200 overflow-hidden">
+            <div className="px-5 py-3 border-b flex justify-between items-center font-bold text-sm">
+              <span>Create Skills</span>
+              <button type="button" onClick={() => setSkillModal(false)}><X className="w-4 h-4" /></button>
             </div>
-            <div className="p-6 space-y-4 text-sm">
-              <div>
-                <label className="text-xs font-semibold block mb-1">Skill Name</label>
-                <input required value={skillForm.skill} onChange={(e) => setSkillForm({ ...skillForm, skill: e.target.value })} placeholder="e.g. FastAPI, Payroll, Flutter" className="w-full border border-slate-300 rounded-lg px-3 py-2" />
-              </div>
-              <div>
-                <label className="text-xs font-semibold block mb-1">Proficiency ({skillForm.progress}%)</label>
-                <input type="range" min="10" max="100" step="5" value={skillForm.progress} onChange={(e) => setSkillForm({ ...skillForm, progress: Number(e.target.value) })} className="w-full accent-indigo-600" />
-              </div>
+            <div className="p-5 space-y-3 text-sm">
+              <input required value={skillForm.skill} onChange={(e) => setSkillForm({ ...skillForm, skill: e.target.value })} placeholder="Skill name" className="w-full border border-slate-300 rounded px-3 py-2" />
+              <input type="range" min="10" max="100" step="5" value={skillForm.progress} onChange={(e) => setSkillForm({ ...skillForm, progress: Number(e.target.value) })} className="w-full accent-indigo-600" />
               <div className="flex justify-end gap-2">
-                <button type="button" onClick={() => setSkillModal(false)} className="o_btn_secondary">Cancel</button>
-                <button type="submit" className="o_btn_primary">Save Skill</button>
+                <button type="button" onClick={() => setSkillModal(false)} className="o_btn_secondary">Discard</button>
+                <button type="submit" className="o_btn_primary">Save &amp; Close</button>
               </div>
             </div>
           </form>
         </div>
       )}
 
-      {/* Add Timeline Modal */}
+      {/* Résumé Modal */}
       {resumeModal && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <form onSubmit={handleAddResume} className="bg-white rounded-2xl shadow-2xl w-full max-w-md border border-slate-200 overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-              <span className="font-bold text-base text-slate-900">Add Career / Education Entry</span>
-              <button type="button" onClick={() => setResumeModal(false)}><X className="w-5 h-5 text-slate-400" /></button>
+        <div className="fixed inset-0 bg-black/45 z-50 flex items-center justify-center p-4">
+          <form onSubmit={handleAddResume} className="bg-white rounded shadow-xl w-full max-w-md border border-slate-200 overflow-hidden">
+            <div className="px-5 py-3 border-b flex justify-between items-center font-bold text-sm">
+              <span>Create Résumé Entry</span>
+              <button type="button" onClick={() => setResumeModal(false)}><X className="w-4 h-4" /></button>
             </div>
-            <div className="p-6 space-y-4 text-sm">
-              <div>
-                <label className="text-xs font-semibold block mb-1">Role / Degree</label>
-                <input required value={resumeForm.title} onChange={(e) => setResumeForm({ ...resumeForm, title: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2" />
-              </div>
-              <div>
-                <label className="text-xs font-semibold block mb-1">Organization / University</label>
-                <input required value={resumeForm.org} onChange={(e) => setResumeForm({ ...resumeForm, org: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2" />
-              </div>
-              <div>
-                <label className="text-xs font-semibold block mb-1">Period</label>
-                <input value={resumeForm.period} onChange={(e) => setResumeForm({ ...resumeForm, period: e.target.value })} className="w-full border border-slate-300 rounded-lg px-3 py-2" />
-              </div>
+            <div className="p-5 space-y-3 text-sm">
+              <input required value={resumeForm.title} onChange={(e) => setResumeForm({ ...resumeForm, title: e.target.value })} placeholder="Title / Role" className="w-full border border-slate-300 rounded px-3 py-2" />
+              <input required value={resumeForm.org} onChange={(e) => setResumeForm({ ...resumeForm, org: e.target.value })} placeholder="Organization" className="w-full border border-slate-300 rounded px-3 py-2" />
+              <input value={resumeForm.period} onChange={(e) => setResumeForm({ ...resumeForm, period: e.target.value })} placeholder="Period" className="w-full border border-slate-300 rounded px-3 py-2" />
               <div className="flex justify-end gap-2">
-                <button type="button" onClick={() => setResumeModal(false)} className="o_btn_secondary">Cancel</button>
-                <button type="submit" className="o_btn_primary">Save Entry</button>
+                <button type="button" onClick={() => setResumeModal(false)} className="o_btn_secondary">Discard</button>
+                <button type="submit" className="o_btn_primary">Save &amp; Close</button>
               </div>
             </div>
           </form>
