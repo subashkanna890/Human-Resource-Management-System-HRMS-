@@ -27,6 +27,7 @@ export default function EmployeesModule({
   const [activeTab, setActiveTab] = useState('resume'); // resume | work | private | hr
   const [moreOpen, setMoreOpen] = useState(false);
   const [actionOpen, setActionOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   // Modals
   const [skillModal, setSkillModal] = useState(false);
@@ -145,16 +146,23 @@ export default function EmployeesModule({
       notify('Please enter Employee Name');
       return;
     }
+    setSaving(true);
     try {
+      const payload = { ...editForm };
+      delete payload.id;
+      delete payload.created_at;
+      if (selected?.id && payload.avatar_url === selected.avatar_url) {
+        delete payload.avatar_url;
+      }
       if (!selected?.id) {
-        const created = await api.createEmployee(editForm);
+        const created = await api.createEmployee(payload);
         setSelected(created);
         setEditForm(created);
         setEditMode(false);
         notify('Employee record created');
         refresh();
       } else {
-        const updated = await api.updateEmployee(selected.id, editForm);
+        const updated = await api.updateEmployee(selected.id, payload);
         setSelected(updated);
         setEditForm(updated);
         setEditMode(false);
@@ -163,6 +171,8 @@ export default function EmployeesModule({
       }
     } catch (err) {
       notify(`Save failed: ${err?.message || 'Unable to save changes'}`);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -170,15 +180,29 @@ export default function EmployeesModule({
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = async () => {
-      const dataUrl = reader.result;
-      setEditForm((prev) => ({ ...prev, avatar_url: dataUrl }));
-      if (selected?.id) {
-        const updated = await api.updateEmployee(selected.id, { avatar_url: dataUrl });
-        setSelected(updated);
-        notify('Profile photo updated');
-        refresh();
-      }
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = async () => {
+        const maxSide = 400;
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        setEditForm((prev) => ({ ...prev, avatar_url: dataUrl }));
+        if (selected?.id) {
+          try {
+            const updated = await api.updateEmployee(selected.id, { avatar_url: dataUrl });
+            setSelected(updated);
+            notify('Profile photo updated');
+            refresh();
+          } catch (err) {
+            notify(`Photo upload failed: ${err?.message || 'Error'}`);
+          }
+        }
+      };
+      img.src = reader.result;
     };
     reader.readAsDataURL(file);
   };
@@ -352,13 +376,21 @@ export default function EmployeesModule({
                 <div className="flex items-center gap-2">
                   {editMode ? (
                     <>
-                      <button onClick={handleSave} className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-1.5 rounded-xs text-xs font-medium">Save</button>
                       <button
+                        type="button"
+                        disabled={saving}
+                        onClick={handleSave}
+                        className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white px-4 py-1.5 rounded-xs text-xs font-medium cursor-pointer"
+                      >
+                        {saving ? 'Saving...' : 'Save'}
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => {
                           if (!selected?.id) setViewMode('kanban');
                           else { setEditForm({ ...selected }); setEditMode(false); }
                         }}
-                        className="border border-slate-300 bg-white hover:bg-slate-50 px-4 py-1.5 rounded-xs text-xs font-medium"
+                        className="border border-slate-300 bg-white hover:bg-slate-50 px-4 py-1.5 rounded-xs text-xs font-medium cursor-pointer"
                       >
                         Discard
                       </button>
