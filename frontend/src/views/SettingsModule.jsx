@@ -1,41 +1,85 @@
 import React, { useState, useEffect } from 'react';
-import { Settings, Users, Shield, Globe, Check, Building2 } from 'lucide-react';
+import { Settings, Users, Shield, Globe, Check, Building2, Plus, Trash2 } from 'lucide-react';
 import { api } from '../api';
+
+const DEFAULT_ACCESS_RULES = [
+  { name: 'hr.employee.user', model: 'Employee Directory', r: true, w: false, c: false, d: false },
+  { name: 'hr.employee.manager', model: 'Employee Directory', r: true, w: true, c: true, d: true },
+  { name: 'hr.attendance.self_edit', model: 'Attendance Sessions', r: true, w: true, c: true, d: false },
+  { name: 'hr.leave.approver', model: 'Time Off Requests', r: true, w: true, c: true, d: false },
+  { name: 'hr.payroll.officer', model: 'Payslips & Statutory', r: true, w: true, c: true, d: false },
+];
 
 export default function SettingsModule({ data, refresh, notify }) {
   const [section, setSection] = useState('attendances'); // attendances | users | portal | access
   const [cfg, setCfg] = useState(data?.settings || {});
   const [inviteEmail, setInviteEmail] = useState('');
   const [selectedUser, setSelectedUser] = useState(null);
+  const [newRule, setNewRule] = useState({ name: '', model: 'Employee Directory', r: true, w: false, c: false, d: false });
 
   useEffect(() => {
     if (data?.settings) setCfg(data.settings);
   }, [data?.settings]);
 
-  const handleSaveSettings = async () => {
-    await api.updateSettings(cfg);
-    notify('Settings saved');
-    refresh();
+  const accessRules = Array.isArray(cfg.access_rules) && cfg.access_rules.length > 0
+    ? cfg.access_rules
+    : DEFAULT_ACCESS_RULES;
+
+  const handleSaveSettings = async (nextCfg = cfg, msg = 'Settings saved') => {
+    try {
+      await api.updateSettings(nextCfg);
+      notify(msg);
+      refresh();
+    } catch (err) {
+      notify(`Failed to save settings: ${err?.message || 'Error'}`);
+    }
+  };
+
+  const handleToggleRule = (idx, field) => {
+    const updated = accessRules.map((rule, i) => (i === idx ? { ...rule, [field]: !rule[field] } : rule));
+    setCfg({ ...cfg, access_rules: updated });
+  };
+
+  const handleAddRule = async (e) => {
+    e.preventDefault();
+    if (!newRule.name.trim()) return;
+    const updated = [...accessRules, { ...newRule, name: newRule.name.trim() }];
+    const nextCfg = { ...cfg, access_rules: updated };
+    setCfg(nextCfg);
+    setNewRule({ name: '', model: 'Employee Directory', r: true, w: false, c: false, d: false });
+    await handleSaveSettings(nextCfg, `Rule "${newRule.name.trim()}" created & saved`);
+  };
+
+  const handleDeleteRule = async (idx) => {
+    const target = accessRules[idx];
+    const updated = accessRules.filter((_, i) => i !== idx);
+    const nextCfg = { ...cfg, access_rules: updated };
+    setCfg(nextCfg);
+    await handleSaveSettings(nextCfg, `Removed rule "${target.name}"`);
   };
 
   const handleInvite = async (e) => {
     e.preventDefault();
     if (!inviteEmail.trim()) return;
-    await api.createUser({
-      name: inviteEmail.split('@')[0].replace('.', ' ').toUpperCase(),
-      email: inviteEmail.trim(),
-      role: 'User',
-    });
-    setInviteEmail('');
-    notify('User invited');
-    refresh();
+    try {
+      await api.createUser({
+        name: inviteEmail.split('@')[0].replace('.', ' ').toUpperCase(),
+        email: inviteEmail.trim(),
+        role: 'User',
+      });
+      setInviteEmail('');
+      notify('User invited');
+      refresh();
+    } catch (err) {
+      notify(`Invite failed: ${err?.message || 'Error'}`);
+    }
   };
 
   const users = data?.users || [];
 
   return (
-    <div className="min-h-[calc(100vh-56px)] flex bg-[#F9FAFB]">
-      {/* Left Sidebar (Clean White Light Theme) */}
+    <div className="min-h-[calc(100vh-56px)] flex bg-[#F5F8FB]">
+      {/* Left Sidebar */}
       <aside className="w-60 bg-white border-r border-slate-200 text-slate-700 shrink-0 py-4 px-3 space-y-1 text-sm">
         {[
           { id: 'attendances', label: 'Attendance & General', icon: Settings },
@@ -49,8 +93,8 @@ export default function SettingsModule({ data, refresh, notify }) {
               setSection(item.id);
               setSelectedUser(null);
             }}
-            className={`w-full text-left px-3.5 py-2.5 rounded-lg flex items-center gap-3 transition ${
-              section === item.id ? 'bg-indigo-50 text-indigo-700 font-semibold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            className={`nx-sidebar-item w-full text-left px-3.5 py-2.5 rounded-lg flex items-center gap-3 transition cursor-pointer ${
+              section === item.id ? 'active font-semibold' : 'text-slate-600'
             }`}
           >
             <item.icon className="w-4 h-4 shrink-0" /> {item.label}
@@ -68,8 +112,8 @@ export default function SettingsModule({ data, refresh, notify }) {
                 <p className="text-xs text-gray-500">Configure Backend Check-In/Out Systray, GPS Tracking, Break Management &amp; Single Check-In.</p>
               </div>
               <div className="flex gap-2">
-                <button onClick={handleSaveSettings} className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-2 rounded text-xs font-semibold uppercase">Save</button>
-                <button onClick={() => setCfg(data?.settings || {})} className="o_btn_secondary px-4 py-2 text-xs uppercase font-semibold">Discard</button>
+                <button onClick={() => handleSaveSettings(cfg, 'Settings saved')} className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-2 rounded text-xs uppercase cursor-pointer">Save</button>
+                <button onClick={() => { setCfg(data?.settings || {}); notify('Discarded unsaved changes'); }} className="o_btn_secondary px-4 py-2 text-xs uppercase font-semibold cursor-pointer">Discard</button>
               </div>
             </div>
 
@@ -210,31 +254,94 @@ export default function SettingsModule({ data, refresh, notify }) {
         )}
 
         {section === 'access' && (
-          <div className="o_form_sheet p-6 max-w-5xl space-y-4">
-            <h3 className="font-bold text-lg text-gray-900">Access Rights Matrix</h3>
-            <table className="w-full text-left text-sm">
-              <thead className="bg-gray-50 border-b text-xs uppercase text-gray-600">
-                <tr><th className="p-3">Rule Name</th><th className="p-3">Model</th><th className="p-3">Read</th><th className="p-3">Write</th><th className="p-3">Create</th><th className="p-3">Delete</th></tr>
-              </thead>
-              <tbody className="divide-y text-xs">
-                {[
-                  { name: 'hr.employee.user', model: 'Employee Directory', r: true, w: false, c: false, d: false },
-                  { name: 'hr.employee.manager', model: 'Employee Directory', r: true, w: true, c: true, d: true },
-                  { name: 'hr.attendance.self_edit', model: 'Attendance Sessions', r: true, w: true, c: true, d: false },
-                  { name: 'hr.leave.approver', model: 'Time Off Requests', r: true, w: true, c: true, d: false },
-                  { name: 'hr.payroll.officer', model: 'Payslips & Statutory', r: true, w: true, c: true, d: false },
-                ].map((r) => (
-                  <tr key={r.name}>
-                    <td className="p-3 font-mono font-semibold">{r.name}</td>
-                    <td className="p-3">{r.model}</td>
-                    <td className="p-3"><input type="checkbox" checked={r.r} readOnly className="accent-indigo-600" /></td>
-                    <td className="p-3"><input type="checkbox" checked={r.w} readOnly className="accent-indigo-600" /></td>
-                    <td className="p-3"><input type="checkbox" checked={r.c} readOnly className="accent-indigo-600" /></td>
-                    <td className="p-3"><input type="checkbox" checked={r.d} readOnly className="accent-indigo-600" /></td>
+          <div className="o_form_sheet p-6 max-w-5xl space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+              <div>
+                <h3 className="font-bold text-lg text-gray-900">Access Rights Matrix &amp; Rules</h3>
+                <p className="text-xs text-gray-500">Create, edit, or toggle read/write/create/delete permissions and save directly to the database.</p>
+              </div>
+              <button
+                onClick={() => handleSaveSettings({ ...cfg, access_rules: accessRules }, 'Access rules saved')}
+                className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-4 py-2 rounded text-xs uppercase cursor-pointer"
+              >
+                Save Rules
+              </button>
+            </div>
+
+            <form onSubmit={handleAddRule} className="flex flex-wrap items-end gap-3 p-4 bg-slate-50 border border-slate-200 rounded text-xs">
+              <div className="flex-1 min-w-[180px]">
+                <label className="block font-semibold mb-1">Rule Name</label>
+                <input
+                  required
+                  value={newRule.name}
+                  onChange={(e) => setNewRule({ ...newRule, name: e.target.value })}
+                  placeholder="e.g. hr.expense.approver"
+                  className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm"
+                />
+              </div>
+              <div className="min-w-[180px]">
+                <label className="block font-semibold mb-1">Module / Model</label>
+                <select
+                  value={newRule.model}
+                  onChange={(e) => setNewRule({ ...newRule, model: e.target.value })}
+                  className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm"
+                >
+                  <option>Employee Directory</option>
+                  <option>Attendance Sessions</option>
+                  <option>Time Off Requests</option>
+                  <option>Payslips &amp; Statutory</option>
+                  <option>Recruitment Pipeline</option>
+                  <option>Expenses &amp; Claims</option>
+                </select>
+              </div>
+              <button type="submit" className="o_btn_primary px-4 py-1.5 text-xs flex items-center gap-1 cursor-pointer">
+                <Plus className="w-3.5 h-3.5" /> Add Rule
+              </button>
+            </form>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-gray-50 border-b text-xs uppercase text-gray-600">
+                  <tr>
+                    <th className="p-3">Rule Name</th>
+                    <th className="p-3">Model</th>
+                    <th className="p-3 text-center">Read</th>
+                    <th className="p-3 text-center">Write</th>
+                    <th className="p-3 text-center">Create</th>
+                    <th className="p-3 text-center">Delete</th>
+                    <th className="p-3 text-right">Action</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y text-xs">
+                  {accessRules.map((r, idx) => (
+                    <tr key={`${r.name}-${idx}`}>
+                      <td className="p-3 font-mono font-semibold">{r.name}</td>
+                      <td className="p-3">{r.model}</td>
+                      {['r', 'w', 'c', 'd'].map((perm) => (
+                        <td key={perm} className="p-3 text-center">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(r[perm])}
+                            onChange={() => handleToggleRule(idx, perm)}
+                            className="w-4 h-4 accent-[#1B3A57] cursor-pointer"
+                          />
+                        </td>
+                      ))}
+                      <td className="p-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteRule(idx)}
+                          className="p-1.5 text-rose-600 hover:bg-rose-50 rounded cursor-pointer"
+                          title="Delete Rule"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </div>

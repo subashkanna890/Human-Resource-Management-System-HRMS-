@@ -31,6 +31,13 @@ export default function EmployeesModule({
   // Modals
   const [skillModal, setSkillModal] = useState(false);
   const [resumeModal, setResumeModal] = useState(false);
+  const [planModal, setPlanModal] = useState(false);
+  const [planType, setPlanType] = useState('Onboarding Plan');
+  const [loanModal, setLoanModal] = useState(false);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [favoriteIds, setFavoriteIds] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('nx_fav_emps') || '[]'); } catch { return []; }
+  });
   const [skillForm, setSkillForm] = useState({ skill_type: 'Skills', skill: '', level: 'Advanced', progress: 85 });
   const [resumeForm, setResumeForm] = useState({ type: 'Experience', title: '', org: '', period: '2024 - Current' });
   const [newDept, setNewDept] = useState({ name: '', company_id: 1, manager_name: '' });
@@ -79,8 +86,18 @@ export default function EmployeesModule({
     if (activeFilter === 'absent') return e.attendance_state !== 'present';
     if (activeFilter === 'archived') return !e.active;
     if (activeFilter === 'contract_warning') return (e.contract_end || '') <= '2027-01-01';
+    if (favoritesOnly) return favoriteIds.includes(e.id);
     return true;
   });
+
+  const toggleFavorite = (empId) => {
+    const next = favoriteIds.includes(empId)
+      ? favoriteIds.filter((id) => id !== empId)
+      : [...favoriteIds, empId];
+    setFavoriteIds(next);
+    localStorage.setItem('nx_fav_emps', JSON.stringify(next));
+    notify(favoriteIds.includes(empId) ? 'Removed from Favorites' : 'Saved to Favorites');
+  };
 
   const openForm = (emp) => {
     setSelected(emp);
@@ -128,20 +145,24 @@ export default function EmployeesModule({
       notify('Please enter Employee Name');
       return;
     }
-    if (!selected?.id) {
-      const created = await api.createEmployee(editForm);
-      setSelected(created);
-      setEditForm(created);
-      setEditMode(false);
-      notify('Employee record created');
-      refresh();
-    } else {
-      const updated = await api.updateEmployee(selected.id, editForm);
-      setSelected(updated);
-      setEditForm(updated);
-      setEditMode(false);
-      notify('Employee profile saved');
-      refresh();
+    try {
+      if (!selected?.id) {
+        const created = await api.createEmployee(editForm);
+        setSelected(created);
+        setEditForm(created);
+        setEditMode(false);
+        notify('Employee record created');
+        refresh();
+      } else {
+        const updated = await api.updateEmployee(selected.id, editForm);
+        setSelected(updated);
+        setEditForm(updated);
+        setEditMode(false);
+        notify('Employee profile saved');
+        refresh();
+      }
+    } catch (err) {
+      notify(`Save failed: ${err?.message || 'Unable to save changes'}`);
     }
   };
 
@@ -463,7 +484,7 @@ export default function EmployeesModule({
         <div className="flex-1 bg-[#F8FAFC] p-4 lg:p-6 space-y-3">
           {/* Launch Plan Ribbon */}
           <div>
-            <button onClick={() => notify('Onboarding / Appraisal plan launched')} className="border border-slate-300 bg-white hover:bg-slate-50 px-3 py-1.5 rounded-xs text-xs font-medium text-slate-700">
+            <button onClick={() => setPlanModal(true)} className="border border-slate-300 bg-white hover:bg-slate-50 px-3 py-1.5 rounded-xs text-xs font-medium text-slate-700 cursor-pointer">
               Launch Plan
             </button>
           </div>
@@ -481,7 +502,7 @@ export default function EmployeesModule({
                 { icon: FileText, val: JSON.parse(selected.documents_json || '[]').length, label: 'Documents', fn: () => setActiveTab('private') },
                 { icon: Wallet, val: '1', label: 'Payslips', fn: () => onNavigateApp?.('payroll') },
                 { icon: Clock, val: '', label: 'Timesheets', fn: () => onNavigateApp?.('timesheets_fleet') },
-                { icon: Briefcase, val: '0', label: 'Loans', fn: () => notify('No active loans') },
+                { icon: Briefcase, val: '0', label: 'Loans', fn: () => setLoanModal(true) },
               ].map((sb) => (
                 <button key={sb.label} onClick={sb.fn} className="px-4 py-2.5 flex items-center gap-2 hover:bg-slate-50 text-left">
                   <sb.icon className="w-4 h-4 text-slate-500 shrink-0" />
@@ -561,7 +582,15 @@ export default function EmployeesModule({
                     <span className="font-bold text-slate-800">Company</span>
                     <div className="col-span-2 border-l border-slate-200 pl-3">
                       {editMode ? (
-                        <select value={editForm.company_id || 1} onChange={(e) => setEditForm({ ...editForm, company_id: Number(e.target.value) })} className="w-full border border-slate-300 rounded-xs px-2 py-1 text-sm">
+                        <select
+                          value={editForm.company_id || 1}
+                          onChange={(e) => {
+                            const cid = Number(e.target.value);
+                            const comp = companies.find((c) => c.id === cid);
+                            setEditForm({ ...editForm, company_id: cid, country_code: comp?.country_code || editForm.country_code });
+                          }}
+                          className="w-full border border-slate-300 rounded-xs px-2 py-1 text-sm"
+                        >
                           {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                         </select>
                       ) : (
@@ -673,18 +702,52 @@ export default function EmployeesModule({
                     <div className="text-xs font-semibold text-indigo-600 border-b border-slate-200 pb-1">Location</div>
                     <div className="grid grid-cols-3 gap-2 items-start">
                       <span className="font-bold text-slate-800">Work Address</span>
-                      <div className="col-span-2 border-l border-slate-200 pl-3 text-slate-700">
-                        <div className="font-medium">{companies.find((c) => c.id === selected.company_id)?.name || 'Nexus Tech'}</div>
-                        <div className="text-xs text-slate-500 mt-0.5">{selected.branch}, {selected.country_code}</div>
+                      <div className="col-span-2 border-l border-slate-200 pl-3 text-slate-700 space-y-1.5">
+                        <div className="font-medium">{companies.find((c) => c.id === (editMode ? editForm.company_id : selected.company_id))?.name || 'Nexus Tech'}</div>
+                        {editMode ? (
+                          <input
+                            value={editForm.branch || ''}
+                            onChange={(e) => setEditForm({ ...editForm, branch: e.target.value })}
+                            placeholder="Branch / City"
+                            className="w-full border border-slate-300 rounded-xs px-2 py-1 text-xs"
+                          />
+                        ) : (
+                          <div className="text-xs text-slate-500 mt-0.5">{selected.branch}, {selected.country_code}</div>
+                        )}
                       </div>
                     </div>
                     <div className="grid grid-cols-3 gap-2 items-center">
                       <span className="font-bold text-slate-800">Work Location</span>
-                      <div className="col-span-2 border-l border-slate-200 pl-3 capitalize text-slate-700">{selected.work_location_type}</div>
+                      <div className="col-span-2 border-l border-slate-200 pl-3 capitalize text-slate-700">
+                        {editMode ? (
+                          <select
+                            value={editForm.work_location_type || 'office'}
+                            onChange={(e) => setEditForm({ ...editForm, work_location_type: e.target.value })}
+                            className="w-full border border-slate-300 rounded-xs px-2 py-1 text-sm"
+                          >
+                            <option value="office">Office</option>
+                            <option value="hybrid">Hybrid</option>
+                            <option value="remote">Remote</option>
+                          </select>
+                        ) : (
+                          selected.work_location_type
+                        )}
+                      </div>
                     </div>
                     <div className="grid grid-cols-3 gap-2 items-center">
                       <span className="font-bold text-slate-800">Working Hours</span>
-                      <div className="col-span-2 border-l border-slate-200 pl-3 text-slate-700">{selected.working_hours || 'Standard 40 hours/week'}</div>
+                      <div className="col-span-2 border-l border-slate-200 pl-3 text-slate-700">
+                        {editMode ? (
+                          <input
+                            value={editForm.working_hours || ''}
+                            onChange={(e) => setEditForm({ ...editForm, working_hours: e.target.value })}
+                            placeholder="Standard 40 hours/week"
+                            className="w-full border border-slate-300 rounded-xs px-2 py-1 text-sm"
+                          />
+                        ) : (
+                          selected.working_hours || 'Standard 40 hours/week'
+                        )}
+                      </div>
                     </div>
                   </div>
 
@@ -871,6 +934,77 @@ export default function EmployeesModule({
               </div>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* Launch Plan Modal */}
+      {planModal && selected && (
+        <div className="fixed inset-0 bg-black/45 z-50 flex items-center justify-center p-4">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (selected.id) {
+                await api.postChatter({
+                  model_name: 'hr.employee',
+                  res_id: selected.id,
+                  author: 'HR Administrator',
+                  body: `Launched ${planType} for ${selected.name}.`,
+                });
+              }
+              setPlanModal(false);
+              notify(`${planType} launched for ${selected.name}`);
+              refresh();
+            }}
+            className="bg-white rounded shadow-xl w-full max-w-md border border-slate-200 overflow-hidden"
+          >
+            <div className="px-5 py-3 border-b flex justify-between items-center font-bold text-sm">
+              <span>Launch Activity Plan — {selected.name}</span>
+              <button type="button" onClick={() => setPlanModal(false)}><X className="w-4 h-4" /></button>
+            </div>
+            <div className="p-5 space-y-4 text-sm">
+              <div>
+                <label className="block text-xs font-semibold mb-1">Select Plan</label>
+                <select value={planType} onChange={(e) => setPlanType(e.target.value)} className="w-full border border-slate-300 rounded px-3 py-2">
+                  <option value="Onboarding Plan">Onboarding Plan</option>
+                  <option value="Annual Appraisal">Annual Appraisal</option>
+                  <option value="Probation Review">Probation Review</option>
+                  <option value="Offboarding Checklist">Offboarding Checklist</option>
+                </select>
+              </div>
+              <div className="flex justify-end gap-2">
+                <button type="button" onClick={() => setPlanModal(false)} className="o_btn_secondary">Cancel</button>
+                <button type="submit" className="o_btn_primary">Launch Plan</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Loans & Salary Advance Modal */}
+      {loanModal && selected && (
+        <div className="fixed inset-0 bg-black/45 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded shadow-xl w-full max-w-md border border-slate-200 overflow-hidden">
+            <div className="px-5 py-3 border-b flex justify-between items-center font-bold text-sm">
+              <span>Loans &amp; Salary Advances — {selected.name}</span>
+              <button type="button" onClick={() => setLoanModal(false)}><X className="w-4 h-4" /></button>
+            </div>
+            <div className="p-5 space-y-4 text-sm">
+              <p className="text-xs text-slate-600">No active salary loans on record. You can inspect payroll deductions or request a salary advance in Payroll.</p>
+              <div className="flex justify-end gap-2">
+                <button type="button" onClick={() => setLoanModal(false)} className="o_btn_secondary">Close</button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoanModal(false);
+                    onNavigateApp?.('payroll');
+                  }}
+                  className="o_btn_primary"
+                >
+                  Open Payroll
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </div>
