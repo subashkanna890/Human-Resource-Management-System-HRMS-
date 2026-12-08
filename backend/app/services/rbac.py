@@ -192,6 +192,42 @@ def push_notification(
     set_json_setting(db, "notifications", items[:80])
 
 
+def has_permission(db: Session, user: dict, perm_key: str) -> bool:
+    """Centralized permission check using 'module.action' format, e.g. 'timeoff.approve'."""
+    if "." not in perm_key:
+        return False
+    module, action = perm_key.split(".", 1)
+    role_key = user.get("role_key", "employee")
+    rbac = get_rbac_config(db)
+    role_cfg = rbac.get(role_key, DEFAULT_ROLE_PERMISSIONS.get("employee"))
+    mod_cfg = role_cfg.get("modules", {}).get(module, {})
+    return bool(mod_cfg.get(action, False))
+
+
+def can_access_record(db: Session, user: dict, module: str, record_emp_id: int, all_emps: list) -> bool:
+    """Centralized data-scope validation (own / assigned_team / company / system)."""
+    role_key = user.get("role_key", "employee")
+    rbac = get_rbac_config(db)
+    role_cfg = rbac.get(role_key, DEFAULT_ROLE_PERMISSIONS.get("employee"))
+    mod_cfg = role_cfg.get("modules", {}).get(module, {})
+    scope = mod_cfg.get("scope", role_cfg.get("scope", "own"))
+    if scope in ("company", "system"):
+        return True
+    if scope == "own":
+        return record_emp_id == user.get("employee_id")
+    if scope == "assigned_team":
+        emp_id = user.get("employee_id")
+        me = next((e for e in all_emps if e["id"] == emp_id), None)
+        my_name = me["name"] if me else ""
+        my_dept = me["department_name"] if me else ""
+        team_ids = {
+            e["id"] for e in all_emps
+            if e["id"] == emp_id or e.get("manager_name") == my_name or e.get("department_name") == my_dept
+        }
+        return record_emp_id in team_ids
+    return False
+
+
 def require_permission(db: Session, user: dict, module: str, action: str):
     role_key = user.get("role_key", "hr_admin")
     rbac = get_rbac_config(db)

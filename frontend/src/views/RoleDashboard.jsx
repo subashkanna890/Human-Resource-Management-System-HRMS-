@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Users, Clock, CalendarDays, Wallet, Check, X as XIcon, Shield,
-  Server, Activity, AlertTriangle, ChevronRight, FileText, Receipt, Send
+  Server, Activity, AlertTriangle, ChevronRight, Receipt, Send, MessageSquare
 } from 'lucide-react';
 import { api } from '../api';
 
@@ -14,6 +14,14 @@ export default function RoleDashboard({ user, data, refresh, notify, navigateTo,
     reason: '',
   });
   const [showCorrModal, setShowCorrModal] = useState(false);
+  const [inbox, setInbox] = useState([]);
+  const [inboxTab, setInboxTab] = useState('pending'); // all | leave | attendance | expenses | pending | approved | rejected
+
+  useEffect(() => {
+    if (roleKey === 'manager' || roleKey === 'hr_admin') {
+      api.getMyInbox().then(setInbox).catch(() => {});
+    }
+  }, [roleKey, data]);
 
   const employees = data?.employees || [];
   const attendances = data?.attendances || [];
@@ -218,72 +226,70 @@ export default function RoleDashboard({ user, data, refresh, notify, navigateTo,
         </div>
 
         <div className="grid lg:grid-cols-2 gap-5">
-          {/* Team Approval Inbox */}
+          {/* Centralized Approval Inbox */}
           <div className="bg-white border border-[#D3DDE8] border-l-4 border-l-[#FFCA01] p-6 space-y-4">
-            <h2 className="font-bold text-base text-[#13263A] border-b border-[#D3DDE8] pb-3">Manager Approval Inbox</h2>
-            <div className="space-y-3 text-xs">
-              {pendingLeaves.map((lv) => (
-                <div key={`lv-${lv.id}`} className="p-3 border border-[#D3DDE8] bg-[#F5F8FB] flex items-center justify-between gap-3">
-                  <div>
-                    <div className="font-bold text-[#13263A]">{lv.employee_name} — {lv.leave_type_name}</div>
-                    <div className="text-[#56697C]">{lv.date_from} → {lv.date_to} ({lv.number_of_days}d)</div>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D3DDE8] pb-3">
+              <h2 className="font-bold text-base text-[#13263A]">Centralized Approval Inbox</h2>
+              <div className="flex flex-wrap gap-1">
+                {['pending', 'all', 'leave', 'attendance', 'expenses', 'approved', 'rejected'].map((tb) => (
+                  <button
+                    key={tb}
+                    onClick={() => setInboxTab(tb)}
+                    className={`px-2 py-0.5 text-[11px] font-bold uppercase rounded cursor-pointer ${
+                      inboxTab === tb ? 'bg-[#1B3A57] text-white' : 'bg-[#E3ECF5] text-[#1B3A57]'
+                    }`}
+                  >
+                    {tb}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-3 text-xs max-h-80 overflow-y-auto">
+              {inbox
+                .filter((item) => {
+                  if (inboxTab === 'all') return true;
+                  if (['pending', 'approved', 'rejected'].includes(inboxTab)) return item.status === inboxTab;
+                  return item.module === inboxTab;
+                })
+                .filter((item) => item.employee_id !== user.employee_id)
+                .map((item) => (
+                  <div key={item.uid} className="p-3 border border-[#D3DDE8] bg-[#F5F8FB] flex items-center justify-between gap-3">
+                    <div>
+                      <div className="font-bold text-[#13263A]">{item.employee_name} — {item.request_type}</div>
+                      <div className="text-[#56697C]">{item.details} • <span className="font-semibold uppercase">{item.previous_stage}</span></div>
+                    </div>
+                    {item.status === 'pending' ? (
+                      <div className="flex gap-1.5 shrink-0">
+                        <button
+                          onClick={async () => {
+                            await api.actionApproval(item.module, item.record_id, 'approve');
+                            notify('Approved and forwarded');
+                            refresh();
+                          }}
+                          className="h-7 px-2.5 bg-[#1B3A57] text-white rounded font-semibold flex items-center gap-1 cursor-pointer"
+                        >
+                          <Check className="w-3 h-3" /> Approve
+                        </button>
+                        <button
+                          onClick={async () => {
+                            await api.actionApproval(item.module, item.record_id, 'reject');
+                            notify('Request rejected');
+                            refresh();
+                          }}
+                          className="h-7 px-2.5 bg-rose-600 text-white rounded font-semibold cursor-pointer"
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-bold uppercase bg-[#E3ECF5] text-[#1B3A57]">
+                        {item.status}
+                      </span>
+                    )}
                   </div>
-                  <div className="flex gap-1.5 shrink-0">
-                    <button
-                      onClick={async () => {
-                        await api.actionLeave(lv.id, 'validate1', 'Approved by Manager');
-                        notify('Forwarded to HR for final approval');
-                        refresh();
-                      }}
-                      className="h-7 px-2.5 bg-[#1B3A57] text-white rounded font-semibold flex items-center gap-1 cursor-pointer"
-                    >
-                      <Check className="w-3 h-3" /> Approve
-                    </button>
-                    <button
-                      onClick={async () => {
-                        await api.actionLeave(lv.id, 'refuse', 'Rejected by Manager');
-                        notify('Leave request rejected');
-                        refresh();
-                      }}
-                      className="h-7 px-2.5 bg-rose-600 text-white rounded font-semibold cursor-pointer"
-                    >
-                      Reject
-                    </button>
-                  </div>
-                </div>
-              ))}
-              {pendingCorr.map((c) => (
-                <div key={`corr-${c.id}`} className="p-3 border border-[#D3DDE8] bg-[#F5F8FB] flex items-center justify-between gap-3">
-                  <div>
-                    <div className="font-bold text-[#13263A]">{c.employee_name} — Attendance Correction</div>
-                    <div className="text-[#56697C]">{c.date} ({c.requested_check_in}–{c.requested_check_out}) • {c.reason}</div>
-                  </div>
-                  <div className="flex gap-1.5 shrink-0">
-                    <button
-                      onClick={async () => {
-                        await api.actionAttendanceCorrection(c.id, 'approve');
-                        notify('Correction forwarded to HR');
-                        refresh();
-                      }}
-                      className="h-7 px-2.5 bg-[#1B3A57] text-white rounded font-semibold cursor-pointer"
-                    >
-                      Approve
-                    </button>
-                    <button
-                      onClick={async () => {
-                        await api.actionAttendanceCorrection(c.id, 'reject');
-                        notify('Correction rejected');
-                        refresh();
-                      }}
-                      className="h-7 px-2.5 bg-rose-600 text-white rounded font-semibold cursor-pointer"
-                    >
-                      Reject
-                    </button>
-                  </div>
-                </div>
-              ))}
-              {pendingLeaves.length === 0 && pendingCorr.length === 0 && (
-                <p className="text-sm text-[#56697C]">All team requests have been reviewed.</p>
+                ))}
+              {inbox.filter((i) => i.employee_id !== user.employee_id).length === 0 && (
+                <p className="text-sm text-[#56697C]">No team requests in this view.</p>
               )}
             </div>
           </div>

@@ -27,6 +27,8 @@ from app.services.rbac import (
     get_approval_workflows,
     log_audit,
     push_notification,
+    has_permission,
+    can_access_record,
     require_permission,
 )
 
@@ -207,15 +209,23 @@ def health():
 
 
 PERSONA_DIRECTORY = {
+    "employee01": {"name": "Rohan Verma (employee01)", "role": "Employee", "role_key": "employee", "country_scope": "SA", "employee_id": 5},
+    "employee01@nexushrms.com": {"name": "Rohan Verma (employee01)", "role": "Employee", "role_key": "employee", "country_scope": "SA", "employee_id": 5},
     "employee@nexushrms.com": {"name": "Rohan Verma", "role": "Employee", "role_key": "employee", "country_scope": "SA", "employee_id": 5},
     "ess@nexushrms.com": {"name": "Rohan Verma (Employee)", "role": "Employee", "role_key": "employee", "country_scope": "SA", "employee_id": 5},
+    "manager01": {"name": "Arjun Mehta (manager01)", "role": "Manager", "role_key": "manager", "country_scope": "IN", "employee_id": 1},
+    "manager01@nexushrms.com": {"name": "Arjun Mehta (manager01)", "role": "Manager", "role_key": "manager", "country_scope": "IN", "employee_id": 1},
     "manager@nexushrms.com": {"name": "Arjun Mehta (Manager)", "role": "Manager", "role_key": "manager", "country_scope": "IN", "employee_id": 1},
+    "hradmin01": {"name": "Priya Nair (hradmin01)", "role": "HR Administrator", "role_key": "hr_admin", "country_scope": "ALL", "employee_id": 2},
+    "hradmin01@nexushrms.com": {"name": "Priya Nair (hradmin01)", "role": "HR Administrator", "role_key": "hr_admin", "country_scope": "ALL", "employee_id": 2},
     "hr@nexushrms.com": {"name": "Priya Nair (HR Admin)", "role": "HR Administrator", "role_key": "hr_admin", "country_scope": "ALL", "employee_id": 2},
     "admin@nexushrms.com": {"name": "Group HR Director", "role": "HR Administrator", "role_key": "hr_admin", "country_scope": "ALL", "employee_id": 1},
     "india@nexushrms.com": {"name": "Priya Nair (India HR)", "role": "HR Administrator", "role_key": "hr_admin", "country_scope": "IN", "employee_id": 2},
     "oman@nexushrms.com": {"name": "Amina Al-Balushi (Oman HR)", "role": "HR Administrator", "role_key": "hr_admin", "country_scope": "OM", "employee_id": 3},
     "saudi@nexushrms.com": {"name": "Tariq Al-Qahtani (KSA HR)", "role": "HR Administrator", "role_key": "hr_admin", "country_scope": "SA", "employee_id": 4},
     "uae@nexushrms.com": {"name": "Fatima Al-Mansoori (UAE HR)", "role": "HR Administrator", "role_key": "hr_admin", "country_scope": "AE", "employee_id": 6},
+    "admin01": {"name": "System Administrator (admin01)", "role": "System Administrator", "role_key": "system_admin", "country_scope": "ALL", "employee_id": 0},
+    "admin01@nexushrms.com": {"name": "System Administrator (admin01)", "role": "System Administrator", "role_key": "system_admin", "country_scope": "ALL", "employee_id": 0},
     "sysadmin@nexushrms.com": {"name": "System Administrator", "role": "System Administrator", "role_key": "system_admin", "country_scope": "ALL", "employee_id": 0},
 }
 
@@ -1031,3 +1041,102 @@ def mark_notifications_read(current_user: dict = Depends(get_current_user), db: 
         n["read"] = True
     set_json_setting(db, "notifications", items)
     return {"ok": True}
+
+
+@app.get("/api/v1/auth/me")
+def auth_me(current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    rbac = get_rbac_config(db)
+    role_cfg = rbac.get(current_user.get("role_key", "employee"), DEFAULT_ROLE_PERMISSIONS["employee"])
+    return {
+        **current_user,
+        "dashboard_type": role_cfg.get("dashboard_type"),
+        "allowed_modules": role_cfg.get("allowed_modules", []),
+        "permissions": role_cfg.get("modules", {}),
+    }
+
+
+@app.get("/api/v1/auth/my-permissions")
+def auth_my_permissions(current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    rbac = get_rbac_config(db)
+    role_cfg = rbac.get(current_user.get("role_key", "employee"), DEFAULT_ROLE_PERMISSIONS["employee"])
+    return {"role_key": current_user.get("role_key"), "scope": role_cfg.get("scope"), "modules": role_cfg.get("modules", {})}
+
+
+@app.get("/api/v1/approvals/my-inbox")
+def get_approval_inbox(current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    all_emps = [to_dict(e) for e in db.query(HrEmployee).all()]
+    inbox = []
+
+    if has_permission(db, current_user, "timeoff.view"):
+        for lv in db.query(HrLeave).order_by(HrLeave.id.desc()).all():
+            if can_access_record(db, current_user, "timeoff", lv.employee_id, all_emps):
+                status = "pending" if lv.state in ("confirm", "validate1") else "approved" if lv.state == "validate" else "rejected"
+                inbox.append({
+                    "uid": f"leave-{lv.id}",
+                    "module": "leave",
+                    "record_id": lv.id,
+                    "employee_id": lv.employee_id,
+                    "employee_name": lv.employee_name,
+                    "request_type": f"Leave: {lv.leave_type_name}",
+                    "submission_date": lv.date_from,
+                    "details": f"{lv.date_from} → {lv.date_to} ({lv.number_of_days}d)",
+                    "previous_stage": "Manager Approved" if lv.state == "validate1" else "Submitted",
+                    "raw_state": lv.state,
+                    "status": status,
+                })
+
+    if has_permission(db, current_user, "attendance.view"):
+        for c in get_json_setting(db, "attendance_corrections", []):
+            if can_access_record(db, current_user, "attendance", c.get("employee_id", 0), all_emps):
+                st = c.get("state", "manager_pending")
+                status = "pending" if st in ("manager_pending", "hr_pending") else "approved" if st == "approved" else "rejected"
+                inbox.append({
+                    "uid": f"att-{c['id']}",
+                    "module": "attendance",
+                    "record_id": c["id"],
+                    "employee_id": c.get("employee_id"),
+                    "employee_name": c.get("employee_name"),
+                    "request_type": "Attendance Correction",
+                    "submission_date": c.get("date"),
+                    "details": f"{c.get('requested_check_in')}–{c.get('requested_check_out')} • {c.get('reason', '')}",
+                    "previous_stage": "Manager Approved" if st == "hr_pending" else "Submitted",
+                    "raw_state": st,
+                    "status": status,
+                })
+
+    if has_permission(db, current_user, "expenses.view"):
+        for ex in db.query(HrExpense).order_by(HrExpense.id.desc()).all():
+            if can_access_record(db, current_user, "expenses", ex.employee_id, all_emps):
+                status = "pending" if ex.state == "reported" else "approved" if ex.state in ("approved", "done") else "rejected"
+                inbox.append({
+                    "uid": f"exp-{ex.id}",
+                    "module": "expenses",
+                    "record_id": ex.id,
+                    "employee_id": ex.employee_id,
+                    "employee_name": ex.employee_name,
+                    "request_type": f"Expense: {ex.name}",
+                    "submission_date": ex.date,
+                    "details": f"{ex.currency} {ex.total_amount}",
+                    "previous_stage": "Submitted",
+                    "raw_state": ex.state,
+                    "status": status,
+                })
+
+    return inbox
+
+
+@app.post("/api/v1/approvals/{module}/{record_id}/action")
+def unified_approval_action(module: str, record_id: int, payload: dict, current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    action = payload.get("action", "approve")  # approve | reject | request_changes
+    comment = payload.get("comments", "")
+    role_key = current_user.get("role_key", "employee")
+
+    if module == "leave":
+        mapped = "validate1" if (action == "approve" and role_key == "manager") else "validate" if action == "approve" else "refuse"
+        return action_leave(record_id, LeaveAction(action=mapped, remark=comment or f"{action} via Approval Inbox"), current_user, db)
+    if module == "attendance":
+        return action_attendance_correction(record_id, {"action": "approve" if action == "approve" else "reject"}, current_user, db)
+    if module == "expenses":
+        mapped = "approved" if action == "approve" else "refused"
+        return update_expense_state(record_id, mapped, current_user, db)
+    raise HTTPException(400, f"Unsupported approval module: {module}")

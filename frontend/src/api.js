@@ -75,4 +75,7 @@ export const api = {
   actionAttendanceCorrection: (id, action) => request(`/attendance-corrections/${id}/action`, { method: 'PATCH', body: JSON.stringify({ action }) }),
   getAuditLogs: () => request('/audit-logs'),
   markNotificationsRead: () => request('/notifications/read-all', { method: 'POST' }),
+  getMyInbox: () => request('/approvals/my-inbox'),
+  actionApproval: (module, recordId, action, comments = '') =>
+    request(`/approvals/${module}/${recordId}/action`, { method: 'POST', body: JSON.stringify({ action, comments }) }),
 };
