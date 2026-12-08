@@ -14,6 +14,7 @@ import TimeOffModule from './views/TimeOffModule';
 import PayrollWorkEntriesModule from './views/PayrollWorkEntriesModule';
 import HrOperationsModules from './views/HrOperationsModules';
 import SettingsModule from './views/SettingsModule';
+import RoleDashboard from './views/RoleDashboard';
 import AttendanceSystray from './components/AttendanceSystray';
 
 const MODULE_META = {
@@ -61,7 +62,8 @@ const SIDEBAR_SECTIONS = [
     id: 'admin',
     label: 'Administration',
     items: [
-      { id: 'companies', label: 'Multi-Country Setup', icon: Building2 },
+      { id: 'companies', label: 'Companies', icon: Building2 },
+      { id: 'settings', label: 'System Settings & RBAC', icon: Settings },
     ],
   },
 ];
@@ -225,38 +227,45 @@ export default function App() {
               <LayoutDashboard className="w-4 h-4 shrink-0" /> {t.dashboard}
             </button>
 
-            {SIDEBAR_SECTIONS.map((sec) => (
-              <div key={sec.id} className="pt-3">
-                <button
-                  onClick={() => setExpandedGroups((g) => ({ ...g, [sec.id]: !g[sec.id] }))}
-                  className="w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 hover:text-slate-600"
-                >
-                  <span>{sec.id === 'core' ? t.workforce : sec.id === 'time' ? t.timeAttendance : sec.id === 'comp' ? t.payrollCompliance : t.administration}</span>
-                  {expandedGroups[sec.id] ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-                </button>
-                {expandedGroups[sec.id] && (
-                  <div className="mt-1 space-y-0.5">
-                    {sec.items.map((item) => (
-                      <button
-                        key={item.id}
-                        onClick={() => {
-                          setTargetEmpId(null);
-                          navigateTo(item.id);
-                        }}
-                        className={`nx-sidebar-item w-full text-left px-3 py-2 rounded-lg flex items-center gap-3 transition ${
-                          activeApp === item.id
-                            ? 'active font-semibold'
-                            : 'text-slate-600'
-                        }`}
-                      >
-                        <item.icon className="w-4 h-4 shrink-0" />
-                        <span className="truncate">{t[item.id] || item.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))}
+            {SIDEBAR_SECTIONS.map((sec) => {
+              const allowed = user?.allowed_modules;
+              const visibleItems = allowed
+                ? sec.items.filter((it) => allowed.includes(it.id))
+                : sec.items;
+              if (visibleItems.length === 0) return null;
+              return (
+                <div key={sec.id} className="pt-3">
+                  <button
+                    onClick={() => setExpandedGroups((g) => ({ ...g, [sec.id]: !g[sec.id] }))}
+                    className="w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 hover:text-slate-600"
+                  >
+                    <span>{sec.id === 'core' ? t.workforce : sec.id === 'time' ? t.timeAttendance : sec.id === 'comp' ? t.payrollCompliance : t.administration}</span>
+                    {expandedGroups[sec.id] ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                  </button>
+                  {expandedGroups[sec.id] && (
+                    <div className="mt-1 space-y-0.5">
+                      {visibleItems.map((item) => (
+                        <button
+                          key={item.id}
+                          onClick={() => {
+                            setTargetEmpId(null);
+                            navigateTo(item.id);
+                          }}
+                          className={`nx-sidebar-item w-full text-left px-3 py-2 rounded-lg flex items-center gap-3 transition ${
+                            activeApp === item.id
+                              ? 'active font-semibold'
+                              : 'text-slate-600'
+                          }`}
+                        >
+                          <item.icon className="w-4 h-4 shrink-0" />
+                          <span className="truncate">{t[item.id] || item.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </nav>
         </aside>
       ) : (
@@ -377,10 +386,30 @@ export default function App() {
                 )}
               </button>
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-72 bg-white border border-slate-200 rounded-xl shadow-lg p-4 z-50 text-xs space-y-2">
-                  <div className="font-bold text-slate-900 border-b border-slate-100 pb-2">Notifications</div>
-                  <div className="text-slate-600">• {data?.kpis?.pending_leaves || 0} pending leave request(s)</div>
-                  <div className="text-slate-600">• {data?.devices?.length || 0} biometric devices online</div>
+                <div className="absolute right-0 mt-2 w-80 bg-white border border-slate-200 rounded-xl shadow-lg p-4 z-50 text-xs space-y-2.5">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <span className="font-bold text-slate-900">Notifications</span>
+                    <button
+                      onClick={async () => {
+                        await api.markNotificationsRead();
+                        refresh();
+                      }}
+                      className="text-[11px] font-semibold text-indigo-600 hover:underline cursor-pointer"
+                    >
+                      Mark all read
+                    </button>
+                  </div>
+                  <div className="space-y-2 max-h-56 overflow-y-auto">
+                    {(data?.notifications || []).slice(0, 6).map((n) => (
+                      <div key={n.id} className="p-2 rounded bg-slate-50 border border-slate-100">
+                        <div className="font-bold text-slate-900">{n.title}</div>
+                        <div className="text-slate-600">{n.message}</div>
+                      </div>
+                    ))}
+                    {(!data?.notifications || data.notifications.length === 0) && (
+                      <div className="text-slate-500">• {data?.kpis?.pending_leaves || 0} pending leave request(s)</div>
+                    )}
+                  </div>
                   <button onClick={() => { setNotifOpen(false); navigateTo('timeoff'); }} className="text-indigo-600 font-semibold hover:underline">
                     Review Time Off →
                   </button>
@@ -477,6 +506,7 @@ export default function App() {
                     <button
                       onClick={() => {
                         setUserMenuOpen(false);
+                        localStorage.removeItem('nx_token');
                         setUser(null);
                       }}
                       className="w-full py-2.5 px-4 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white font-bold text-sm flex items-center justify-center gap-2 transition"
@@ -493,87 +523,14 @@ export default function App() {
         {/* Main Workspace */}
         <main className="flex-1 pb-6 min-w-0">
           {activeApp === 'home' && (
-            <div className="w-full px-4 sm:px-6 py-5 space-y-6">
-              {/* 4 Architectural KPI Cards */}
-              {data?.kpis && (
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                  {[
-                    { label: t.totalEmployees, val: data.kpis.total_employees, sub: 'Active workforce', icon: Users, accent: 'border-t-[#FFCA01]', go: 'employees' },
-                    { label: t.presentToday, val: data.kpis.present_today, sub: 'Checked in now', icon: Clock, accent: 'border-t-[#64BE69]', go: 'attendance' },
-                    { label: t.pendingLeaves, val: data.kpis.pending_leaves, sub: 'Awaiting approval', icon: CalendarDays, accent: 'border-t-[#4D87C6]', go: 'timeoff' },
-                    { label: t.payslipsGenerated, val: data.kpis.total_payslips, sub: '4-country payroll', icon: Wallet, accent: 'border-t-[#2C5A82]', go: 'payroll' },
-                  ].map((k) => (
-                    <button
-                      key={k.label}
-                      onClick={() => navigateTo(k.go)}
-                      className={`bg-white border border-[#D3DDE8] border-t-4 ${k.accent} p-5 text-left hover:border-[#4D87C6] transition flex items-start justify-between cursor-pointer`}
-                    >
-                      <div>
-                        <div className="text-xs font-bold uppercase tracking-wider text-[#56697C]">{k.label}</div>
-                        <div className="text-3xl font-extrabold text-[#13263A] mt-2 tabular-nums leading-none">{k.val}</div>
-                        <div className="text-xs text-[#56697C] mt-2">{k.sub}</div>
-                      </div>
-                      <div className="w-9 h-9 bg-[#E3ECF5] text-[#1B3A57] flex items-center justify-center shrink-0">
-                        <k.icon className="w-4 h-4" />
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {/* Regional Breakdown & Quick Actions */}
-              <div className="grid lg:grid-cols-3 gap-5">
-                <div className="lg:col-span-2 bg-white border border-[#D3DDE8] border-l-4 border-l-[#FFCA01] p-6 space-y-4">
-                  <div className="flex items-center justify-between border-b border-[#D3DDE8] pb-3">
-                    <h2 className="font-bold text-base text-[#13263A]">{t.regionalDist}</h2>
-                    <button onClick={() => navigateTo('companies')} className="text-xs font-bold text-[#2C5A82] hover:underline cursor-pointer">
-                      Company Setup →
-                    </button>
-                  </div>
-                  <div className="space-y-4">
-                    {[
-                      { code: 'IN', name: 'India (INR)', count: allEmps.filter((e) => e.country_code === 'IN').length, color: 'bg-[#FFCA01]' },
-                      { code: 'OM', name: 'Oman (OMR)', count: allEmps.filter((e) => e.country_code === 'OM').length, color: 'bg-[#64BE69]' },
-                      { code: 'SA', name: 'Saudi Arabia (SAR)', count: allEmps.filter((e) => e.country_code === 'SA').length, color: 'bg-[#4D87C6]' },
-                      { code: 'AE', name: 'United Arab Emirates (AED)', count: allEmps.filter((e) => e.country_code === 'AE').length, color: 'bg-[#2C5A82]' },
-                    ].map((r) => (
-                      <div key={r.code} className="space-y-1.5">
-                        <div className="flex justify-between text-xs font-semibold">
-                          <span className="text-[#3B4D5F]">{r.name}</span>
-                          <span className="text-[#13263A] tabular-nums font-bold">{r.count} employees</span>
-                        </div>
-                        <div className="w-full bg-[#E3ECF5] h-2 overflow-hidden">
-                          <div className={`${r.color} h-2`} style={{ width: `${Math.max(8, (r.count / Math.max(1, allEmps.length)) * 100)}%` }} />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="bg-white border border-[#D3DDE8] p-6 space-y-3">
-                  <h2 className="font-bold text-base text-[#13263A] border-b border-[#D3DDE8] pb-3 mb-2">{t.quickActions}</h2>
-                  {[
-                    { label: 'Review Leave Approvals', sub: `${data?.kpis?.pending_leaves || 0} pending`, go: 'timeoff' },
-                    { label: 'Sync Biometric Terminals', sub: `${data?.devices?.length || 0} devices`, go: 'attendance' },
-                    { label: 'Run Monthly Payroll', sub: 'EPF, SPF, GOSI, GPSSA', go: 'payroll' },
-                    { label: 'Recruitment Pipeline', sub: `${data?.kpis?.open_applicants || 0} applicants`, go: 'recruitment' },
-                    { label: 'Settings', sub: 'Users & attendance rules', go: 'settings' },
-                  ].map((qa) => (
-                    <button
-                      key={qa.label}
-                      onClick={() => navigateTo(qa.go)}
-                      className="w-full text-left p-3 border border-[#D3DDE8] bg-[#F5F8FB] hover:border-[#4D87C6] transition flex items-center justify-between cursor-pointer"
-                    >
-                      <div>
-                        <div className="font-bold text-xs text-[#13263A]">{qa.label}</div>
-                        <div className="text-[11px] text-[#56697C]">{qa.sub}</div>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-[#4D87C6]" />
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
+            <RoleDashboard
+              user={user}
+              data={data}
+              refresh={refresh}
+              notify={notify}
+              navigateTo={navigateTo}
+              t={t}
+            />
           )}
 
           {activeApp === 'employees' && (

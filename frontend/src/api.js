@@ -4,8 +4,13 @@ const API_BASE =
     : `http://${window.location.hostname}:8001/api/v1`;
 
 async function request(path, options = {}) {
+  const token = localStorage.getItem('nx_token');
   const res = await fetch(`${API_BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(options.headers || {}),
+    },
     ...options,
   });
   if (!res.ok) {
@@ -16,8 +21,11 @@ async function request(path, options = {}) {
 }
 
 export const api = {
-  login: (email, password = 'odoo19') =>
-    request('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
+  login: async (email, password = 'hrms2026') => {
+    const res = await request('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) });
+    if (res?.access_token) localStorage.setItem('nx_token', res.access_token);
+    return res;
+  },
   bootstrap: (country = 'ALL') => request(`/bootstrap?country=${encodeURIComponent(country)}`),
   createCompany: (payload) => request('/companies', { method: 'POST', body: JSON.stringify(payload) }),
   updateCompany: (id, payload) => request(`/companies/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
@@ -59,4 +67,12 @@ export const api = {
   createSeparation: (payload) => request('/separations', { method: 'POST', body: JSON.stringify(payload) }),
   getChatter: (model, resId) => request(`/chatter/${encodeURIComponent(model)}/${resId}`),
   postChatter: (payload) => request('/chatter', { method: 'POST', body: JSON.stringify(payload) }),
+  getRbacConfig: () => request('/rbac/config'),
+  updateRbacConfig: (payload) => request('/rbac/config', { method: 'PUT', body: JSON.stringify(payload) }),
+  getWorkflowsConfig: () => request('/workflows/config'),
+  updateWorkflowsConfig: (payload) => request('/workflows/config', { method: 'PUT', body: JSON.stringify(payload) }),
+  createAttendanceCorrection: (payload) => request('/attendance-corrections', { method: 'POST', body: JSON.stringify(payload) }),
+  actionAttendanceCorrection: (id, action) => request(`/attendance-corrections/${id}/action`, { method: 'PATCH', body: JSON.stringify({ action }) }),
+  getAuditLogs: () => request('/audit-logs'),
+  markNotificationsRead: () => request('/notifications/read-all', { method: 'POST' }),
 };

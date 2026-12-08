@@ -2,7 +2,7 @@ import json
 from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Optional
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI, Depends, HTTPException, Header
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy import text
@@ -17,6 +17,18 @@ from app.models.models import (
 )
 from app.services.seed import seed_database
 from app.services.statutory import COUNTRY_TEMPLATES, compute_country_payroll, compute_eosb
+from app.services.rbac import (
+    ROLE_LABELS,
+    DEFAULT_ROLE_PERMISSIONS,
+    DEFAULT_APPROVAL_WORKFLOWS,
+    get_json_setting,
+    set_json_setting,
+    get_rbac_config,
+    get_approval_workflows,
+    log_audit,
+    push_notification,
+    require_permission,
+)
 
 
 @asynccontextmanager
@@ -194,28 +206,79 @@ def health():
     return {"status": "ok", "service": "enterprise-hrms-api", "version": "1.0.0"}
 
 
+PERSONA_DIRECTORY = {
+    "employee@nexushrms.com": {"name": "Rohan Verma", "role": "Employee", "role_key": "employee", "country_scope": "SA", "employee_id": 5},
+    "ess@nexushrms.com": {"name": "Rohan Verma (Employee)", "role": "Employee", "role_key": "employee", "country_scope": "SA", "employee_id": 5},
+    "manager@nexushrms.com": {"name": "Arjun Mehta (Manager)", "role": "Manager", "role_key": "manager", "country_scope": "IN", "employee_id": 1},
+    "hr@nexushrms.com": {"name": "Priya Nair (HR Admin)", "role": "HR Administrator", "role_key": "hr_admin", "country_scope": "ALL", "employee_id": 2},
+    "admin@nexushrms.com": {"name": "Group HR Director", "role": "HR Administrator", "role_key": "hr_admin", "country_scope": "ALL", "employee_id": 1},
+    "india@nexushrms.com": {"name": "Priya Nair (India HR)", "role": "HR Administrator", "role_key": "hr_admin", "country_scope": "IN", "employee_id": 2},
+    "oman@nexushrms.com": {"name": "Amina Al-Balushi (Oman HR)", "role": "HR Administrator", "role_key": "hr_admin", "country_scope": "OM", "employee_id": 3},
+    "saudi@nexushrms.com": {"name": "Tariq Al-Qahtani (KSA HR)", "role": "HR Administrator", "role_key": "hr_admin", "country_scope": "SA", "employee_id": 4},
+    "uae@nexushrms.com": {"name": "Fatima Al-Mansoori (UAE HR)", "role": "HR Administrator", "role_key": "hr_admin", "country_scope": "AE", "employee_id": 6},
+    "sysadmin@nexushrms.com": {"name": "System Administrator", "role": "System Administrator", "role_key": "system_admin", "country_scope": "ALL", "employee_id": 0},
+}
+
+
+def get_current_user(authorization: Optional[str] = Header(None), db: Session = Depends(get_db)) -> dict:
+    if authorization and authorization.startswith("Bearer hrms-token:"):
+        parts = authorization.split("Bearer hrms-token:", 1)[1].split(":", 2)
+        if len(parts) >= 3:
+            role_key, emp_id_str, email = parts[0], parts[1], parts[2]
+            base = PERSONA_DIRECTORY.get(email.lower(), {
+                "name": email.split("@")[0].title(),
+                "role": ROLE_LABELS.get(role_key, "Employee"),
+                "role_key": role_key if role_key in DEFAULT_ROLE_PERMISSIONS else "employee",
+                "country_scope": "ALL",
+                "employee_id": int(emp_id_str) if emp_id_str.lstrip("-").isdigit() else 0,
+            })
+            return {**base, "email": email}
+    # Default fallback for direct unauthenticated API calls
+    return {**PERSONA_DIRECTORY["admin@nexushrms.com"], "email": "admin@nexushrms.com"}
+
+
 @app.post("/api/v1/auth/login")
-def login(req: LoginRequest):
-    personas = {
-        "admin@nexushrms.com": {"name": "Group HR Director", "role": "Group Admin", "country_scope": "ALL", "employee_id": 1},
-        "india@nexushrms.com": {"name": "Priya Nair (India HR)", "role": "Country HR", "country_scope": "IN", "employee_id": 2},
-        "oman@nexushrms.com": {"name": "Amina Al-Balushi (Oman HR)", "role": "Country HR", "country_scope": "OM", "employee_id": 3},
-        "saudi@nexushrms.com": {"name": "Tariq Al-Qahtani (KSA HR)", "role": "Country HR", "country_scope": "SA", "employee_id": 4},
-        "uae@nexushrms.com": {"name": "Fatima Al-Mansoori (UAE HR)", "role": "Country HR", "country_scope": "AE", "employee_id": 6},
-        "ess@nexushrms.com": {"name": "Rohan Verma (Employee ESS)", "role": "Employee ESS", "country_scope": "SA", "employee_id": 5},
+def login(req: LoginRequest, db: Session = Depends(get_db)):
+    email = req.email.lower().strip()
+    base = PERSONA_DIRECTORY.get(email)
+    if not base:
+        sys_u = db.query(SysUser).filter(SysUser.email.ilike(email)).first()
+        if sys_u:
+            rk = "system_admin" if "sys" in sys_u.role.lower() else "hr_admin" if "admin" in sys_u.role.lower() else "manager" if "manager" in sys_u.role.lower() else "employee"
+            emp = db.query(HrEmployee).filter(HrEmployee.work_email.ilike(email)).first()
+            base = {"name": sys_u.name, "role": ROLE_LABELS[rk], "role_key": rk, "country_scope": "ALL", "employee_id": emp.id if emp else 1}
+        else:
+            base = {"name": email.split("@")[0].title(), "role": "Employee", "role_key": "employee", "country_scope": "ALL", "employee_id": 5}
+    rbac = get_rbac_config(db)
+    role_cfg = rbac.get(base["role_key"], DEFAULT_ROLE_PERMISSIONS["employee"])
+    user = {
+        **base,
+        "email": email,
+        "dashboard_type": role_cfg.get("dashboard_type", base["role_key"]),
+        "allowed_modules": role_cfg.get("allowed_modules", ["home"]),
+        "permissions": role_cfg.get("modules", {}),
+        "scope": role_cfg.get("scope", "own"),
     }
-    user = personas.get(req.email.lower(), {"name": req.email.split("@")[0].title(), "role": "Group Admin", "country_scope": "ALL", "employee_id": 1})
-    return {"access_token": f"hrms-jwt-{user['employee_id']}", "token_type": "bearer", "user": user}
+    log_audit(db, user, "LOGIN", "auth", record_id=str(user["employee_id"]), new_val=user["role"])
+    token = f"hrms-token:{user['role_key']}:{user['employee_id']}:{email}"
+    return {"access_token": token, "token_type": "bearer", "user": user}
 
 
 @app.get("/api/v1/bootstrap")
-def bootstrap(country: str = "ALL", db: Session = Depends(get_db)):
+def bootstrap(country: str = "ALL", current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
     companies = [to_dict(c) for c in db.query(ResCompany).all()]
+    all_emps = [to_dict(e) for e in db.query(HrEmployee).all()]
+    role_key = current_user.get("role_key", "hr_admin")
+    emp_id = current_user.get("employee_id", 0)
+
     emp_q = db.query(HrEmployee)
     att_q = db.query(HrAttendance)
     leave_q = db.query(HrLeave)
     slip_q = db.query(HrPayslip)
     app_q = db.query(HrApplicant)
+    exp_q = db.query(HrExpense)
+    ts_q = db.query(HrTimesheet)
+
     if country != "ALL":
         emp_q = emp_q.filter(HrEmployee.country_code == country)
         att_q = att_q.filter(HrAttendance.country_code == country)
@@ -228,9 +291,43 @@ def bootstrap(country: str = "ALL", db: Session = Depends(get_db)):
     leaves = [to_dict(l) for l in leave_q.order_by(HrLeave.id.desc()).all()]
     payslips = [to_dict(p) for p in slip_q.order_by(HrPayslip.id.desc()).all()]
     applicants = [to_dict(a) for a in app_q.all()]
+    expenses = [to_dict(x) for x in exp_q.order_by(HrExpense.id.desc()).all()]
+    timesheets = [to_dict(t) for t in ts_q.order_by(HrTimesheet.id.desc()).all()]
+
+    # Enforce data-level scoping for Employee and Manager roles
+    if role_key == "employee":
+        employees = [e for e in employees if e["id"] == emp_id]
+        attendances = [a for a in attendances if a["employee_id"] == emp_id]
+        leaves = [l for l in leaves if l["employee_id"] == emp_id]
+        payslips = [p for p in payslips if p["employee_id"] == emp_id]
+        expenses = [x for x in expenses if x["employee_id"] == emp_id]
+        timesheets = [t for t in timesheets if t["employee_id"] == emp_id]
+        applicants = []
+    elif role_key == "manager":
+        me = next((e for e in all_emps if e["id"] == emp_id), None)
+        my_name = me["name"] if me else ""
+        my_dept = me["department_name"] if me else ""
+        team_ids = {e["id"] for e in all_emps if e["id"] == emp_id or e.get("manager_name") == my_name or e.get("department_name") == my_dept}
+        employees = [e for e in employees if e["id"] in team_ids]
+        attendances = [a for a in attendances if a["employee_id"] in team_ids]
+        leaves = [l for l in leaves if l["employee_id"] in team_ids]
+        expenses = [x for x in expenses if x["employee_id"] in team_ids]
+        timesheets = [t for t in timesheets if t["employee_id"] in team_ids]
+        payslips = []
+    elif role_key == "system_admin":
+        payslips = []
 
     setting_row = db.query(SystemSetting).filter(SystemSetting.key == "attendance_config").first()
     att_settings = json.loads(setting_row.value_json) if setting_row else {}
+    all_notifs = get_json_setting(db, "notifications", [])
+    scoped_notifs = [
+        n for n in all_notifs
+        if role_key in n.get("target_roles", []) or (n.get("employee_id") and n.get("employee_id") == emp_id)
+    ]
+    corrections = get_json_setting(db, "attendance_corrections", [])
+    if role_key == "employee":
+        corrections = [c for c in corrections if c.get("employee_id") == emp_id]
+
     return {
         "companies": companies,
         "departments": [to_dict(d) for d in db.query(HrDepartment).all()],
@@ -238,6 +335,7 @@ def bootstrap(country: str = "ALL", db: Session = Depends(get_db)):
         "employees": employees,
         "devices": [to_dict(d) for d in db.query(BiometricDevice).all()],
         "attendances": attendances,
+        "attendance_corrections": corrections,
         "leave_types": [to_dict(lt) for lt in db.query(HrLeaveType).all()],
         "leave_allocations": [to_dict(la) for la in db.query(HrLeaveAllocation).all()],
         "leaves": leaves,
@@ -245,12 +343,16 @@ def bootstrap(country: str = "ALL", db: Session = Depends(get_db)):
         "work_entries": [to_dict(w) for w in db.query(HrWorkEntry).all()],
         "payslips": payslips,
         "applicants": applicants,
-        "expenses": [to_dict(x) for x in db.query(HrExpense).all()],
-        "timesheets": [to_dict(t) for t in db.query(HrTimesheet).all()],
+        "expenses": expenses,
+        "timesheets": timesheets,
         "fleet": [to_dict(f) for f in db.query(HrFleetVehicle).all()],
         "separations": [to_dict(s) for s in db.query(HrSeparation).all()],
         "users": [to_dict(u) for u in db.query(SysUser).all()],
         "settings": att_settings,
+        "rbac_config": get_rbac_config(db),
+        "approval_workflows": get_approval_workflows(db),
+        "notifications": scoped_notifs[:25],
+        "audit_logs": get_json_setting(db, "audit_logs", [])[:50] if role_key in ("system_admin", "hr_admin") else [],
         "country_templates": COUNTRY_TEMPLATES,
         "kpis": {
             "total_employees": len(employees),
@@ -427,7 +529,8 @@ def sync_device(device_id: int, db: Session = Depends(get_db)):
 
 
 @app.post("/api/v1/leaves")
-def create_leave(req: LeaveCreate, db: Session = Depends(get_db)):
+def create_leave(req: LeaveCreate, current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    require_permission(db, current_user, "timeoff", "create")
     emp = db.query(HrEmployee).filter(HrEmployee.id == req.employee_id).first()
     if not emp:
         raise HTTPException(404, "Employee not found")
@@ -441,23 +544,35 @@ def create_leave(req: LeaveCreate, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(lv)
     add_chatter(db, "hr.leave", lv.id, emp.name, f"Requested {lv.number_of_days} day(s) of {lv.leave_type_name}: {lv.reason}")
+    push_notification(db, ["manager", "hr_admin"], "Leave Submitted", f"{emp.name} requested {lv.number_of_days}d {lv.leave_type_name}.", "timeoff", emp.id)
+    log_audit(db, current_user, "CREATE_LEAVE", "timeoff", record_id=str(lv.id), new_val=f"{lv.leave_type_name} ({lv.number_of_days}d)")
     return to_dict(lv)
 
 
 @app.patch("/api/v1/leaves/{leave_id}/action")
-def action_leave(leave_id: int, req: LeaveAction, db: Session = Depends(get_db)):
+def action_leave(leave_id: int, req: LeaveAction, current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
     lv = db.query(HrLeave).filter(HrLeave.id == leave_id).first()
     if not lv:
         raise HTTPException(404, "Leave not found")
     if req.action not in ("validate1", "validate", "refuse", "cancel"):
         raise HTTPException(400, "Invalid state transition")
+    if req.action == "cancel":
+        if current_user.get("role_key") == "employee" and lv.employee_id != current_user.get("employee_id"):
+            raise HTTPException(403, "Cannot cancel another employee's leave")
+    else:
+        require_permission(db, current_user, "timeoff", "approve" if req.action in ("validate1", "validate") else "reject")
+        if lv.employee_id == current_user.get("employee_id") and current_user.get("role_key") in ("employee", "manager"):
+            raise HTTPException(403, "You cannot approve or reject your own leave request")
+    prev_state = lv.state
     lv.state = req.action
     if req.remark:
         lv.manager_remark = req.remark
     if req.action == "validate":
         db.add(HrWorkEntry(employee_id=lv.employee_id, employee_name=lv.employee_name, name=lv.leave_type_name, work_entry_type="LEAVE100", date_start=lv.date_from, date_stop=lv.date_to, duration_hours=lv.number_of_days * 8, state="validated"))
     db.commit()
-    add_chatter(db, "hr.leave", lv.id, "HR Manager", f"Leave state changed to {lv.state}. {req.remark}")
+    add_chatter(db, "hr.leave", lv.id, current_user.get("name", "Approver"), f"Leave state changed to {lv.state}. {req.remark}")
+    push_notification(db, ["employee", "manager", "hr_admin"], f"Leave {lv.state.upper()}", f"{lv.employee_name}'s {lv.leave_type_name} moved to {lv.state}.", "timeoff", lv.employee_id)
+    log_audit(db, current_user, f"LEAVE_{lv.state.upper()}", "timeoff", record_id=str(lv.id), prev_val=prev_state, new_val=lv.state, reason=req.remark)
     return to_dict(lv)
 
 
@@ -537,12 +652,18 @@ def create_expense(req: ExpenseCreate, db: Session = Depends(get_db)):
 
 
 @app.patch("/api/v1/expenses/{exp_id}/state")
-def update_expense_state(exp_id: int, state: str, db: Session = Depends(get_db)):
+def update_expense_state(exp_id: int, state: str, current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    require_permission(db, current_user, "expenses", "approve" if state != "refused" else "reject")
     exp = db.query(HrExpense).filter(HrExpense.id == exp_id).first()
     if not exp:
         raise HTTPException(404, "Expense not found")
+    if exp.employee_id == current_user.get("employee_id") and current_user.get("role_key") in ("employee", "manager"):
+        raise HTTPException(403, "You cannot approve your own expense claim")
+    prev = exp.state
     exp.state = state
     db.commit()
+    push_notification(db, ["employee", "hr_admin"], "Expense Updated", f"{exp.employee_name}'s expense ({exp.name}) is now {state}.", "expenses", exp.employee_id)
+    log_audit(db, current_user, "EXPENSE_STATE", "expenses", record_id=str(exp.id), prev_val=prev, new_val=state)
     return to_dict(exp)
 
 
@@ -802,10 +923,111 @@ def duplicate_employee(emp_id: int, db: Session = Depends(get_db)):
 
 
 @app.delete("/api/v1/employees/{emp_id}")
-def delete_employee(emp_id: int, db: Session = Depends(get_db)):
+def delete_employee(emp_id: int, current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    require_permission(db, current_user, "employees", "delete")
     emp = db.query(HrEmployee).filter(HrEmployee.id == emp_id).first()
     if not emp:
         raise HTTPException(404, "Employee not found")
+    name = emp.name
     db.delete(emp)
     db.commit()
+    log_audit(db, current_user, "DELETE_EMPLOYEE", "employees", record_id=str(emp_id), prev_val=name)
     return {"deleted": emp_id}
+
+
+# --- RBAC, Configurable Workflows, Attendance Corrections, Audit Logs & Notifications ---
+@app.get("/api/v1/rbac/config")
+def get_rbac(current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    return get_rbac_config(db)
+
+
+@app.put("/api/v1/rbac/config")
+def update_rbac(payload: dict, current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    require_permission(db, current_user, "settings", "configure")
+    saved = set_json_setting(db, "rbac_config", payload)
+    log_audit(db, current_user, "UPDATE_RBAC_MATRIX", "settings", record_id="rbac_config", new_val="Updated role permissions")
+    return saved
+
+
+@app.get("/api/v1/workflows/config")
+def get_workflows(current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    return get_approval_workflows(db)
+
+
+@app.put("/api/v1/workflows/config")
+def update_workflows(payload: dict, current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    require_permission(db, current_user, "settings", "configure")
+    saved = set_json_setting(db, "approval_workflows", payload)
+    log_audit(db, current_user, "UPDATE_APPROVAL_WORKFLOWS", "settings", record_id="approval_workflows", new_val="Updated workflow stages")
+    return saved
+
+
+@app.get("/api/v1/attendance-corrections")
+def list_attendance_corrections(current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    items = get_json_setting(db, "attendance_corrections", [])
+    if current_user.get("role_key") == "employee":
+        return [c for c in items if c.get("employee_id") == current_user.get("employee_id")]
+    return items
+
+
+@app.post("/api/v1/attendance-corrections")
+def create_attendance_correction(payload: dict, current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    require_permission(db, current_user, "attendance", "create")
+    emp_id = int(payload.get("employee_id") or current_user.get("employee_id") or 1)
+    emp = db.query(HrEmployee).filter(HrEmployee.id == emp_id).first()
+    items = get_json_setting(db, "attendance_corrections", [])
+    rec = {
+        "id": (max([c.get("id", 0) for c in items], default=0) + 1),
+        "employee_id": emp_id,
+        "employee_name": emp.name if emp else current_user.get("name", "Employee"),
+        "date": payload.get("date", datetime.utcnow().strftime("%Y-%m-%d")),
+        "requested_check_in": payload.get("requested_check_in", "09:00"),
+        "requested_check_out": payload.get("requested_check_out", "18:00"),
+        "reason": payload.get("reason", ""),
+        "state": "manager_pending",
+        "created_at": datetime.utcnow().strftime("%Y-%m-%d %H:%M"),
+    }
+    items.insert(0, rec)
+    set_json_setting(db, "attendance_corrections", items)
+    push_notification(db, ["manager", "hr_admin"], "Attendance Correction", f"{rec['employee_name']} requested attendance correction for {rec['date']}.", "attendance", emp_id)
+    log_audit(db, current_user, "CREATE_ATT_CORRECTION", "attendance", record_id=str(rec["id"]), new_val=rec["date"], reason=rec["reason"])
+    return rec
+
+
+@app.patch("/api/v1/attendance-corrections/{corr_id}/action")
+def action_attendance_correction(corr_id: int, payload: dict, current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    require_permission(db, current_user, "attendance", "approve")
+    action = payload.get("action", "approve")
+    items = get_json_setting(db, "attendance_corrections", [])
+    target = next((c for c in items if c.get("id") == corr_id), None)
+    if not target:
+        raise HTTPException(404, "Correction request not found")
+    if target.get("employee_id") == current_user.get("employee_id") and current_user.get("role_key") in ("employee", "manager"):
+        raise HTTPException(403, "Cannot approve your own attendance correction")
+    prev = target["state"]
+    if action == "reject":
+        target["state"] = "rejected"
+    elif current_user.get("role_key") == "manager" and prev == "manager_pending":
+        target["state"] = "hr_pending"
+    else:
+        target["state"] = "approved"
+    set_json_setting(db, "attendance_corrections", items)
+    push_notification(db, ["employee", "manager", "hr_admin"], "Attendance Correction Updated", f"{target['employee_name']}'s correction ({target['date']}) is {target['state']}.", "attendance", target["employee_id"])
+    log_audit(db, current_user, f"ATT_CORRECTION_{target['state'].upper()}", "attendance", record_id=str(corr_id), prev_val=prev, new_val=target["state"])
+    return target
+
+
+@app.get("/api/v1/audit-logs")
+def get_audit_logs(current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    if current_user.get("role_key") not in ("system_admin", "hr_admin"):
+        raise HTTPException(403, "Audit logs are restricted to Administrators")
+    return get_json_setting(db, "audit_logs", [])
+
+
+@app.post("/api/v1/notifications/read-all")
+def mark_notifications_read(current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    items = get_json_setting(db, "notifications", [])
+    for n in items:
+        n["read"] = True
+    set_json_setting(db, "notifications", items)
+    return {"ok": True}

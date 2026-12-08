@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Settings, Users, Shield, Globe, Check, Building2, Plus, Trash2 } from 'lucide-react';
+import { Settings, Users, Shield, Globe, Check, Building2, Plus, Trash2, GitBranch, Activity } from 'lucide-react';
 import { api } from '../api';
 
 const DEFAULT_ACCESS_RULES = [
@@ -16,10 +16,15 @@ export default function SettingsModule({ data, refresh, notify }) {
   const [inviteEmail, setInviteEmail] = useState('');
   const [selectedUser, setSelectedUser] = useState(null);
   const [newRule, setNewRule] = useState({ name: '', model: 'Employee Directory', r: true, w: false, c: false, d: false });
+  const [rbacConfig, setRbacConfig] = useState(data?.rbac_config || {});
+  const [workflows, setWorkflows] = useState(data?.approval_workflows || {});
+  const [selectedRoleKey, setSelectedRoleKey] = useState('employee');
 
   useEffect(() => {
     if (data?.settings) setCfg(data.settings);
-  }, [data?.settings]);
+    if (data?.rbac_config) setRbacConfig(data.rbac_config);
+    if (data?.approval_workflows) setWorkflows(data.approval_workflows);
+  }, [data?.settings, data?.rbac_config, data?.approval_workflows]);
 
   const accessRules = Array.isArray(cfg.access_rules) && cfg.access_rules.length > 0
     ? cfg.access_rules
@@ -86,6 +91,9 @@ export default function SettingsModule({ data, refresh, notify }) {
           { id: 'users', label: 'Users & Companies', icon: Users },
           { id: 'portal', label: 'Portal Access Management', icon: Globe },
           { id: 'access', label: 'Access Rights Matrix', icon: Shield },
+          { id: 'rbac', label: 'Role Permissions (4 Roles)', icon: Shield },
+          { id: 'workflows', label: 'Approval Workflows', icon: GitBranch },
+          { id: 'audit', label: 'System Audit Logs', icon: Activity },
         ].map((item) => (
           <button
             key={item.id}
@@ -337,6 +345,178 @@ export default function SettingsModule({ data, refresh, notify }) {
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {section === 'rbac' && (
+          <div className="o_form_sheet p-6 max-w-5xl space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+              <div>
+                <h3 className="font-bold text-lg text-gray-900">Role-Based Permission Engine</h3>
+                <p className="text-xs text-gray-500">Configure module permissions and data scope for Employee, Manager, HR Administrator, and System Administrator.</p>
+              </div>
+              <button
+                onClick={async () => {
+                  try {
+                    await api.updateRbacConfig(rbacConfig);
+                    notify('Role permissions saved');
+                    refresh();
+                  } catch (err) {
+                    notify(`Error: ${err?.message}`);
+                  }
+                }}
+                className="o_btn_primary px-4 py-2 text-xs uppercase cursor-pointer"
+              >
+                Save Role Permissions
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {[
+                { key: 'employee', label: 'Employee' },
+                { key: 'manager', label: 'Manager' },
+                { key: 'hr_admin', label: 'HR Administrator' },
+                { key: 'system_admin', label: 'System Administrator' },
+              ].map((rk) => (
+                <button
+                  key={rk.key}
+                  type="button"
+                  onClick={() => setSelectedRoleKey(rk.key)}
+                  className={`px-3.5 py-1.5 rounded text-xs font-bold cursor-pointer ${
+                    selectedRoleKey === rk.key ? 'bg-[#1B3A57] text-white' : 'bg-slate-100 text-slate-700'
+                  }`}
+                >
+                  {rk.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-gray-50 border-b uppercase text-gray-600">
+                  <tr>
+                    <th className="p-3">Module</th>
+                    <th className="p-3">Scope</th>
+                    <th className="p-3 text-center">View</th>
+                    <th className="p-3 text-center">Create</th>
+                    <th className="p-3 text-center">Edit</th>
+                    <th className="p-3 text-center">Approve</th>
+                    <th className="p-3 text-center">Delete</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {Object.entries(rbacConfig?.[selectedRoleKey]?.modules || {}).map(([mod, perms]) => (
+                    <tr key={mod}>
+                      <td className="p-3 font-mono font-bold">{mod}</td>
+                      <td className="p-3 uppercase font-semibold text-[#2C5A82]">{perms.scope || 'none'}</td>
+                      {['view', 'create', 'edit', 'approve', 'delete'].map((act) => (
+                        <td key={act} className="p-3 text-center">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(perms[act])}
+                            onChange={(e) => {
+                              const next = structuredClone(rbacConfig);
+                              next[selectedRoleKey].modules[mod][act] = e.target.checked;
+                              setRbacConfig(next);
+                            }}
+                            className="w-4 h-4 accent-[#1B3A57] cursor-pointer"
+                          />
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {section === 'workflows' && (
+          <div className="o_form_sheet p-6 max-w-5xl space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+              <div>
+                <h3 className="font-bold text-lg text-gray-900">Configurable Approval Workflows</h3>
+                <p className="text-xs text-gray-500">Toggle Manager and HR approval stages without modifying application code.</p>
+              </div>
+              <button
+                onClick={async () => {
+                  try {
+                    await api.updateWorkflowsConfig(workflows);
+                    notify('Approval workflows saved');
+                    refresh();
+                  } catch (err) {
+                    notify(`Error: ${err?.message}`);
+                  }
+                }}
+                className="o_btn_primary px-4 py-2 text-xs uppercase cursor-pointer"
+              >
+                Save Workflows
+              </button>
+            </div>
+            <div className="grid md:grid-cols-2 gap-4 text-sm">
+              {Object.entries(workflows || {}).map(([wfKey, wf]) => (
+                <div key={wfKey} className="border border-slate-200 p-4 rounded space-y-3 bg-slate-50/50">
+                  <div className="font-bold text-slate-900">{wf.name}</div>
+                  <div className="flex flex-wrap gap-1.5 text-[11px]">
+                    {(wf.steps || []).map((s, i) => (
+                      <span key={s} className="px-2 py-0.5 bg-[#E3ECF5] text-[#1B3A57] font-semibold rounded">
+                        {i + 1}. {s}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="flex gap-4 text-xs pt-1">
+                    <label className="flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(wf.require_manager)}
+                        onChange={(e) => setWorkflows({ ...workflows, [wfKey]: { ...wf, require_manager: e.target.checked } })}
+                      />
+                      Require Manager Approval
+                    </label>
+                    <label className="flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(wf.require_hr)}
+                        onChange={(e) => setWorkflows({ ...workflows, [wfKey]: { ...wf, require_hr: e.target.checked } })}
+                      />
+                      Require HR Verification
+                    </label>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {section === 'audit' && (
+          <div className="o_form_sheet p-6 max-w-5xl space-y-4">
+            <h3 className="font-bold text-lg text-gray-900">System Audit Logs (Immutable)</h3>
+            <div className="overflow-x-auto max-h-[520px]">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-gray-50 border-b uppercase text-gray-600">
+                  <tr>
+                    <th className="p-3">Timestamp</th>
+                    <th className="p-3">User</th>
+                    <th className="p-3">Role</th>
+                    <th className="p-3">Action</th>
+                    <th className="p-3">Module</th>
+                    <th className="p-3">Change</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {(data?.audit_logs || []).map((log, i) => (
+                    <tr key={i}>
+                      <td className="p-3 font-mono whitespace-nowrap">{log.timestamp}</td>
+                      <td className="p-3 font-semibold">{log.user_name}</td>
+                      <td className="p-3 uppercase text-[#2C5A82] font-bold">{log.role_key}</td>
+                      <td className="p-3 font-mono font-bold">{log.action}</td>
+                      <td className="p-3">{log.module}</td>
+                      <td className="p-3 text-gray-600">{log.prev_value ? `${log.prev_value} → ` : ''}{log.new_value}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -7,12 +7,12 @@ import {
 import { api } from '../api';
 
 const PERSONAS = [
-  { label: 'Group HR Director (All Countries)', email: 'admin@nexushrms.com' },
+  { label: 'Employee (My Workspace)', email: 'employee@nexushrms.com' },
+  { label: 'Manager (Team Workspace)', email: 'manager@nexushrms.com' },
+  { label: 'HR Administrator (HR Workspace)', email: 'admin@nexushrms.com' },
+  { label: 'System Administrator (Sys Admin)', email: 'sysadmin@nexushrms.com' },
   { label: 'India HR Manager (IN)', email: 'india@nexushrms.com' },
-  { label: 'Oman HR Manager (OM)', email: 'oman@nexushrms.com' },
-  { label: 'Saudi HR Manager (SA)', email: 'saudi@nexushrms.com' },
   { label: 'UAE HR Manager (AE)', email: 'uae@nexushrms.com' },
-  { label: 'Employee Self-Service (ESS)', email: 'ess@nexushrms.com' },
 ];
 
 const ORG_MODULES = [
