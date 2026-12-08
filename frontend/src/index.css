@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
 :root {
-  --nx-primary: #4F46E5;
-  --nx-primary-hover: #4338CA;
-  --nx-primary-soft: #EEF2FF;
-  --nx-bg: #F8FAFC;
+  --nx-primary: #1B3A57;
+  --nx-primary-hover: #2C5A82;
+  --nx-primary-soft: #E3ECF5;
+  --nx-bg: #F5F8FB;
   --nx-surface: #FFFFFF;
-  --nx-border: #E2E8F0;
-  --nx-text: #0F172A;
-  --nx-muted: #64748B;
+  --nx-border: #D3DDE8;
+  --nx-text: #13263A;
+  --nx-muted: #56697C;
 }
 
 @layer base {
@@ -91,32 +91,33 @@
   border-color: var(--nx-primary);
 }
 
-/* True Neutral Dark Black Theme (#09090B Workspace, #0C0D10 Sidebar/Header, #141519 Cards, #22242A Borders) */
+/* Hashcode Architectural Dark Navy Theme (#0C1E30 Workspace, #12283D Sidebar/Header, #1B3A57 Cards, #2F4B69 Borders) */
 .theme-dark {
-  --nx-bg: #09090B;
-  --nx-surface: #141519;
-  --nx-border: #22242A;
-  --nx-text: #F4F4F5;
-  --nx-muted: #A1A1AA;
+  --nx-bg: #0C1E30;
+  --nx-surface: #12283D;
+  --nx-border: #2F4B69;
+  --nx-text: #FFFFFF;
+  --nx-muted: #93AECB;
   color-scheme: dark;
 }
 .theme-dark body,
 .theme-dark .bg-\[\#F8FAFC\],
 .theme-dark .bg-\[\#F9FAFB\],
-.theme-dark .bg-\[\#F8F9FA\] {
-  background-color: #09090B !important;
-  color: #F4F4F5 !important;
+.theme-dark .bg-\[\#F8F9FA\],
+.theme-dark .bg-\[\#F5F8FB\] {
+  background-color: #0C1E30 !important;
+  color: #FFFFFF !important;
 }
 .theme-dark aside,
 .theme-dark header {
-  background-color: #0C0D10 !important;
-  border-color: #1F2026 !important;
+  background-color: #12283D !important;
+  border-color: #2F4B69 !important;
 }
 .theme-dark .bg-white,
 .theme-dark .o_form_sheet {
-  background-color: #141519 !important;
-  color: #F4F4F5 !important;
-  border-color: #22242A !important;
+  background-color: #12283D !important;
+  color: #FFFFFF !important;
+  border-color: #2F4B69 !important;
 }
 .theme-dark .bg-slate-50,
 .theme-dark .bg-slate-50\/70,
@@ -126,55 +127,59 @@
 .theme-dark .bg-slate-100\/80,
 .theme-dark .bg-gray-100,
 .theme-dark .bg-gray-100\/80 {
-  background-color: #1A1B20 !important;
-  color: #E4E4E7 !important;
-  border-color: #272930 !important;
+  background-color: #1B3A57 !important;
+  color: #E3ECF5 !important;
+  border-color: #2F4B69 !important;
 }
 .theme-dark .border-slate-200,
 .theme-dark .border-slate-100,
 .theme-dark .border-gray-200,
 .theme-dark .border-gray-100,
 .theme-dark .border-slate-300,
-.theme-dark .border-gray-300 {
-  border-color: #22242A !important;
+.theme-dark .border-gray-300,
+.theme-dark .border-\[\#D3DDE8\] {
+  border-color: #2F4B69 !important;
 }
 .theme-dark .text-slate-900,
 .theme-dark .text-gray-900,
 .theme-dark .text-slate-800,
 .theme-dark .text-gray-800,
 .theme-dark .text-slate-700,
-.theme-dark .text-gray-700 {
-  color: #F4F4F5 !important;
+.theme-dark .text-gray-700,
+.theme-dark .text-\[\#13263A\] {
+  color: #FFFFFF !important;
 }
 .theme-dark .text-slate-600,
 .theme-dark .text-gray-600,
 .theme-dark .text-slate-500,
 .theme-dark .text-gray-500,
 .theme-dark .text-slate-400,
-.theme-dark .text-gray-400 {
-  color: #A1A1AA !important;
+.theme-dark .text-gray-400,
+.theme-dark .text-\[\#3B4D5F\],
+.theme-dark .text-\[\#56697C\] {
+  color: #BFCDDC !important;
 }
 .theme-dark input,
 .theme-dark select,
 .theme-dark textarea {
-  background-color: #111216 !important;
-  color: #F4F4F5 !important;
-  border-color: #272930 !important;
+  background-color: #0C1E30 !important;
+  color: #FFFFFF !important;
+  border-color: #2F4B69 !important;
 }
 .theme-dark .o_btn_secondary {
-  background-color: #18191E !important;
-  color: #F4F4F5 !important;
-  border-color: #2A2C34 !important;
+  background-color: #1B3A57 !important;
+  color: #FFFFFF !important;
+  border-color: #2F4B69 !important;
 }
 .theme-dark .o_btn_secondary:hover {
-  background-color: #22242C !important;
+  background-color: #2C5A82 !important;
 }
 .theme-dark .hover\:bg-slate-100:hover,
 .theme-dark .hover\:bg-slate-50:hover,
 .theme-dark .hover\:bg-gray-50:hover,
 .theme-dark .hover\:bg-indigo-50\/60:hover,
 .theme-dark .hover\:bg-indigo-50\/40:hover {
-  background-color: #1E2028 !important;
+  background-color: #1B3A57 !important;
 }
 .theme-dark .bg-indigo-50 {
   background-color: #2563EB !important;

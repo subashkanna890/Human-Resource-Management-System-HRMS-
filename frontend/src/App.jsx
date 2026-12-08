@@ -205,13 +205,12 @@ export default function App() {
       {sidebarOpen ? (
         <aside className="w-64 bg-white border-r border-slate-200 shrink-0 hidden md:flex flex-col">
           <div className="h-16 px-5 flex items-center justify-between border-b border-slate-200">
-            <button onClick={() => navigateTo('home')} className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-600 to-violet-600 text-white font-extrabold flex items-center justify-center text-sm shadow-xs">
-                N
-              </div>
-              <span className="font-bold text-base tracking-tight text-slate-900">NexusHRMS</span>
+            <button onClick={() => navigateTo('home')} className="flex items-center gap-1.5 font-extrabold text-lg tracking-tight text-slate-900">
+              <span>NEXUS</span>
+              <span className="text-[#FFCA01]">//</span>
+              <span>HRMS</span>
             </button>
-            <button onClick={() => setSidebarOpen(false)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500" title="Collapse sidebar">
+            <button onClick={() => setSidebarOpen(false)} className="p-1.5 rounded hover:bg-slate-100 text-slate-500" title="Collapse sidebar">
               <ChevronLeft className="w-4 h-4" />
             </button>
           </div>
@@ -495,43 +494,64 @@ export default function App() {
         <main className="flex-1 pb-6 min-w-0">
           {activeApp === 'home' && (
             <div className="w-full px-4 sm:px-6 py-5 space-y-6">
-              {/* Welcome Header */}
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <h1 className="text-2xl font-bold text-slate-900">{t.welcome}, {user.name}</h1>
-                  <p className="text-sm text-slate-500 mt-0.5">{t.subtitle}</p>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <button onClick={() => refresh()} className="o_btn_secondary">
-                    <RefreshCw className="w-3.5 h-3.5" /> {t.refresh}
-                  </button>
-                  <button onClick={() => navigateTo('employees')} className="o_btn_primary">
-                    <Plus className="w-4 h-4" /> {t.manageEmployees}
-                  </button>
+              {/* Architectural Hero Banner (#12283D + Blueprint Grid + 4-color Brand Bar) */}
+              <div className="relative bg-[#12283D] text-white border border-[#2F4B69] p-6 sm:p-7 overflow-hidden">
+                <div className="absolute inset-0 hc-grid-dark opacity-70 pointer-events-none" />
+                <div
+                  className="absolute -top-16 right-1/4 w-72 h-72 rounded-full pointer-events-none blur-3xl opacity-30"
+                  style={{ background: 'radial-gradient(circle, #4D87C6 0%, transparent 70%)' }}
+                />
+                <div className="relative z-10 flex flex-wrap items-center justify-between gap-5">
+                  <div className="space-y-2">
+                    <div className="grid grid-cols-4 w-28 h-1">
+                      <span className="bg-[#FFCA01]" />
+                      <span className="bg-[#64BE69]" />
+                      <span className="bg-[#4D87C6]" />
+                      <span className="bg-[#EF4945]" />
+                    </div>
+                    <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+                      {t.welcome}, {user.name}
+                    </h1>
+                    <p className="text-sm text-[#BFCDDC]">{t.subtitle}</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      onClick={() => refresh()}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[4px] border border-white/30 bg-transparent hover:bg-white/10 text-white text-xs font-bold transition cursor-pointer"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" /> {t.refresh}
+                    </button>
+                    <button
+                      onClick={() => navigateTo('employees')}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[4px] bg-white hover:bg-[#E3ECF5] text-[#1B3A57] text-xs font-bold transition cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" /> {t.manageEmployees}
+                    </button>
+                  </div>
                 </div>
               </div>
 
-              {/* 4 KPI Cards */}
+              {/* 4 Architectural KPI Cards */}
               {data?.kpis && (
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                   {[
-                    { label: t.totalEmployees, val: data.kpis.total_employees, sub: 'Active workforce', icon: Users, bg: 'bg-indigo-50 text-indigo-600', go: 'employees' },
-                    { label: t.presentToday, val: data.kpis.present_today, sub: 'Checked in now', icon: Clock, bg: 'bg-emerald-50 text-emerald-600', go: 'attendance' },
-                    { label: t.pendingLeaves, val: data.kpis.pending_leaves, sub: 'Awaiting approval', icon: CalendarDays, bg: 'bg-amber-50 text-amber-600', go: 'timeoff' },
-                    { label: t.payslipsGenerated, val: data.kpis.total_payslips, sub: '4-country payroll', icon: Wallet, bg: 'bg-violet-50 text-violet-600', go: 'payroll' },
+                    { label: t.totalEmployees, val: data.kpis.total_employees, sub: 'Active workforce', icon: Users, accent: 'border-t-[#FFCA01]', go: 'employees' },
+                    { label: t.presentToday, val: data.kpis.present_today, sub: 'Checked in now', icon: Clock, accent: 'border-t-[#64BE69]', go: 'attendance' },
+                    { label: t.pendingLeaves, val: data.kpis.pending_leaves, sub: 'Awaiting approval', icon: CalendarDays, accent: 'border-t-[#4D87C6]', go: 'timeoff' },
+                    { label: t.payslipsGenerated, val: data.kpis.total_payslips, sub: '4-country payroll', icon: Wallet, accent: 'border-t-[#2C5A82]', go: 'payroll' },
                   ].map((k) => (
                     <button
                       key={k.label}
                       onClick={() => navigateTo(k.go)}
-                      className="bg-white border border-slate-200 rounded-xl p-5 text-left hover:border-indigo-300 hover:shadow-sm transition flex items-start justify-between"
+                      className={`bg-white border border-[#D3DDE8] border-t-4 ${k.accent} p-5 text-left hover:border-[#4D87C6] transition flex items-start justify-between cursor-pointer`}
                     >
                       <div>
-                        <div className="text-xs font-semibold text-slate-500">{k.label}</div>
-                        <div className="text-3xl font-extrabold text-slate-900 mt-1.5">{k.val}</div>
-                        <div className="text-xs text-slate-400 mt-1">{k.sub}</div>
+                        <div className="text-xs font-bold uppercase tracking-wider text-[#56697C]">{k.label}</div>
+                        <div className="text-3xl font-extrabold text-[#13263A] mt-2 tabular-nums leading-none">{k.val}</div>
+                        <div className="text-xs text-[#56697C] mt-2">{k.sub}</div>
                       </div>
-                      <div className={`w-10 h-10 rounded-xl ${k.bg} flex items-center justify-center`}>
-                        <k.icon className="w-5 h-5" />
+                      <div className="w-9 h-9 bg-[#E3ECF5] text-[#1B3A57] flex items-center justify-center shrink-0">
+                        <k.icon className="w-4 h-4" />
                       </div>
                     </button>
                   ))}
@@ -539,36 +559,36 @@ export default function App() {
               )}
 
               {/* Regional Breakdown & Quick Actions */}
-              <div className="grid lg:grid-cols-3 gap-6">
-                <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h2 className="font-bold text-base text-slate-900">{t.regionalDist}</h2>
-                    <button onClick={() => navigateTo('companies')} className="text-xs font-semibold text-indigo-600 hover:underline">
+              <div className="grid lg:grid-cols-3 gap-5">
+                <div className="lg:col-span-2 bg-white border border-[#D3DDE8] border-l-4 border-l-[#FFCA01] p-6 space-y-4">
+                  <div className="flex items-center justify-between border-b border-[#D3DDE8] pb-3">
+                    <h2 className="font-bold text-base text-[#13263A]">{t.regionalDist}</h2>
+                    <button onClick={() => navigateTo('companies')} className="text-xs font-bold text-[#2C5A82] hover:underline cursor-pointer">
                       Company Setup →
                     </button>
                   </div>
-                  <div className="space-y-3.5">
+                  <div className="space-y-4">
                     {[
-                      { code: 'IN', name: 'India (INR)', count: allEmps.filter((e) => e.country_code === 'IN').length, color: 'bg-indigo-600' },
-                      { code: 'OM', name: 'Oman (OMR)', count: allEmps.filter((e) => e.country_code === 'OM').length, color: 'bg-emerald-600' },
-                      { code: 'SA', name: 'Saudi Arabia (SAR)', count: allEmps.filter((e) => e.country_code === 'SA').length, color: 'bg-sky-600' },
-                      { code: 'AE', name: 'United Arab Emirates (AED)', count: allEmps.filter((e) => e.country_code === 'AE').length, color: 'bg-violet-600' },
+                      { code: 'IN', name: 'India (INR)', count: allEmps.filter((e) => e.country_code === 'IN').length, color: 'bg-[#FFCA01]' },
+                      { code: 'OM', name: 'Oman (OMR)', count: allEmps.filter((e) => e.country_code === 'OM').length, color: 'bg-[#64BE69]' },
+                      { code: 'SA', name: 'Saudi Arabia (SAR)', count: allEmps.filter((e) => e.country_code === 'SA').length, color: 'bg-[#4D87C6]' },
+                      { code: 'AE', name: 'United Arab Emirates (AED)', count: allEmps.filter((e) => e.country_code === 'AE').length, color: 'bg-[#2C5A82]' },
                     ].map((r) => (
                       <div key={r.code} className="space-y-1.5">
                         <div className="flex justify-between text-xs font-semibold">
-                          <span className="text-slate-700">{r.name}</span>
-                          <span className="text-slate-900">{r.count} employees</span>
+                          <span className="text-[#3B4D5F]">{r.name}</span>
+                          <span className="text-[#13263A] tabular-nums font-bold">{r.count} employees</span>
                         </div>
-                        <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                          <div className={`${r.color} h-2 rounded-full`} style={{ width: `${Math.max(8, (r.count / Math.max(1, allEmps.length)) * 100)}%` }} />
+                        <div className="w-full bg-[#E3ECF5] h-2 overflow-hidden">
+                          <div className={`${r.color} h-2`} style={{ width: `${Math.max(8, (r.count / Math.max(1, allEmps.length)) * 100)}%` }} />
                         </div>
                       </div>
                     ))}
                   </div>
                 </div>
 
-                <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
-                  <h2 className="font-bold text-base text-slate-900 mb-2">{t.quickActions}</h2>
+                <div className="bg-white border border-[#D3DDE8] p-6 space-y-3">
+                  <h2 className="font-bold text-base text-[#13263A] border-b border-[#D3DDE8] pb-3 mb-2">{t.quickActions}</h2>
                   {[
                     { label: 'Review Leave Approvals', sub: `${data?.kpis?.pending_leaves || 0} pending`, go: 'timeoff' },
                     { label: 'Sync Biometric Terminals', sub: `${data?.devices?.length || 0} devices`, go: 'attendance' },
@@ -579,13 +599,13 @@ export default function App() {
                     <button
                       key={qa.label}
                       onClick={() => navigateTo(qa.go)}
-                      className="w-full text-left p-3 rounded-lg border border-slate-100 bg-slate-50/70 hover:bg-indigo-50/60 hover:border-indigo-200 transition flex items-center justify-between"
+                      className="w-full text-left p-3 border border-[#D3DDE8] bg-[#F5F8FB] hover:border-[#4D87C6] transition flex items-center justify-between cursor-pointer"
                     >
                       <div>
-                        <div className="font-semibold text-xs text-slate-900">{qa.label}</div>
-                        <div className="text-[11px] text-slate-500">{qa.sub}</div>
+                        <div className="font-bold text-xs text-[#13263A]">{qa.label}</div>
+                        <div className="text-[11px] text-[#56697C]">{qa.sub}</div>
                       </div>
-                      <ChevronRight className="w-4 h-4 text-slate-400" />
+                      <ChevronRight className="w-4 h-4 text-[#4D87C6]" />
                     </button>
                   ))}
                 </div>
