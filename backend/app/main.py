@@ -92,6 +92,9 @@ class CompanyCreate(BaseModel):
     name: str
     country_code: str
     registration_no: Optional[str] = ""
+    currency: Optional[str] = None
+    timezone: Optional[str] = None
+    details: Optional[dict] = None
 
 
 class EmployeeCreate(BaseModel):
@@ -264,20 +267,48 @@ def create_company(req: CompanyCreate, db: Session = Depends(get_db)):
     tpl = COUNTRY_TEMPLATES.get(req.country_code)
     if not tpl:
         raise HTTPException(400, "Unsupported country code")
+    statutory = dict(tpl["statutory_rules"])
+    if req.details:
+        statutory["company_details"] = req.details
     comp = ResCompany(
         name=req.name,
         country_code=req.country_code,
         country_name=tpl["country_name"],
-        currency=tpl["currency"],
-        timezone=tpl["timezone"],
+        currency=req.currency or tpl["currency"],
+        timezone=req.timezone or tpl["timezone"],
         registration_no=req.registration_no or f"{req.country_code}-REG-NEW",
-        statutory_config_json=json.dumps(tpl["statutory_rules"]),
+        statutory_config_json=json.dumps(statutory),
         config_status="draft",  # Per Section 13: subject to administrator review before activation
     )
     db.add(comp)
     db.commit()
     db.refresh(comp)
-    add_chatter(db, "res.company", comp.id, "Auto-Country Engine", f"Draft configuration generated for {tpl['country_name']} ({tpl['currency']}, {tpl['timezone']}). Awaiting admin activation.")
+    add_chatter(db, "res.company", comp.id, "Auto-Country Engine", f"Draft configuration generated for {tpl['country_name']} ({comp.currency}, {comp.timezone}). Awaiting admin activation.")
+    return to_dict(comp)
+
+
+@app.patch("/api/v1/companies/{company_id}")
+def update_company(company_id: int, payload: dict, db: Session = Depends(get_db)):
+    comp = db.query(ResCompany).filter(ResCompany.id == company_id).first()
+    if not comp:
+        raise HTTPException(404, "Company not found")
+    if "name" in payload and payload["name"]:
+        comp.name = payload["name"]
+    if "country_code" in payload and payload["country_code"] in COUNTRY_TEMPLATES:
+        comp.country_code = payload["country_code"]
+        comp.country_name = COUNTRY_TEMPLATES[payload["country_code"]]["country_name"]
+    if "currency" in payload and payload["currency"]:
+        comp.currency = payload["currency"]
+    if "timezone" in payload and payload["timezone"]:
+        comp.timezone = payload["timezone"]
+    if "registration_no" in payload:
+        comp.registration_no = payload["registration_no"]
+    if "details" in payload and isinstance(payload["details"], dict):
+        curr_stat = json.loads(comp.statutory_config_json or "{}")
+        curr_stat["company_details"] = payload["details"]
+        comp.statutory_config_json = json.dumps(curr_stat)
+    db.commit()
+    db.refresh(comp)
     return to_dict(comp)
 
 

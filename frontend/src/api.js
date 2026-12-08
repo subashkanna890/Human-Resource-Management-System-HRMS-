@@ -20,6 +20,7 @@ export const api = {
     request('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
   bootstrap: (country = 'ALL') => request(`/bootstrap?country=${encodeURIComponent(country)}`),
   createCompany: (payload) => request('/companies', { method: 'POST', body: JSON.stringify(payload) }),
+  updateCompany: (id, payload) => request(`/companies/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
   activateCompany: (id) => request(`/companies/${id}/activate`, { method: 'PATCH' }),
   createEmployee: (payload) => request('/employees', { method: 'POST', body: JSON.stringify(payload) }),
   updateEmployee: (id, payload) => request(`/employees/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),

@@ -494,43 +494,6 @@ export default function App() {
         <main className="flex-1 pb-6 min-w-0">
           {activeApp === 'home' && (
             <div className="w-full px-4 sm:px-6 py-5 space-y-6">
-              {/* Architectural Hero Banner (#12283D + Blueprint Grid + 4-color Brand Bar) */}
-              <div className="relative bg-[#12283D] text-white border border-[#2F4B69] p-6 sm:p-7 overflow-hidden">
-                <div className="absolute inset-0 hc-grid-dark opacity-70 pointer-events-none" />
-                <div
-                  className="absolute -top-16 right-1/4 w-72 h-72 rounded-full pointer-events-none blur-3xl opacity-30"
-                  style={{ background: 'radial-gradient(circle, #4D87C6 0%, transparent 70%)' }}
-                />
-                <div className="relative z-10 flex flex-wrap items-center justify-between gap-5">
-                  <div className="space-y-2">
-                    <div className="grid grid-cols-4 w-28 h-1">
-                      <span className="bg-[#FFCA01]" />
-                      <span className="bg-[#64BE69]" />
-                      <span className="bg-[#4D87C6]" />
-                      <span className="bg-[#EF4945]" />
-                    </div>
-                    <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-                      {t.welcome}, {user.name}
-                    </h1>
-                    <p className="text-sm text-[#BFCDDC]">{t.subtitle}</p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <button
-                      onClick={() => refresh()}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[4px] border border-white/30 bg-transparent hover:bg-white/10 text-white text-xs font-bold transition cursor-pointer"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" /> {t.refresh}
-                    </button>
-                    <button
-                      onClick={() => navigateTo('employees')}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[4px] bg-white hover:bg-[#E3ECF5] text-[#1B3A57] text-xs font-bold transition cursor-pointer"
-                    >
-                      <Plus className="w-4 h-4" /> {t.manageEmployees}
-                    </button>
-                  </div>
-                </div>
-              </div>
-
               {/* 4 Architectural KPI Cards */}
               {data?.kpis && (
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
