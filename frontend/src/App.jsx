@@ -549,7 +549,7 @@ export default function App() {
           )}
           {activeApp === 'attendance' && <AttendanceDevicesModule data={data} refresh={refresh} notify={notify} currentUser={user} />}
           {activeApp === 'timeoff' && <TimeOffModule data={data} refresh={refresh} notify={notify} currentUser={user} />}
-          {activeApp === 'payroll' && <PayrollWorkEntriesModule data={data} refresh={refresh} notify={notify} />}
+          {activeApp === 'payroll' && <PayrollWorkEntriesModule data={data} refresh={refresh} notify={notify} currentUser={user} />}
           {['recruitment', 'expenses', 'timesheets_fleet', 'separation', 'companies'].includes(activeApp) && (
             <HrOperationsModules activeApp={activeApp} data={data} refresh={refresh} notify={notify} />
           )}

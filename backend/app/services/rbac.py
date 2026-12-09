@@ -1,8 +1,10 @@
 import json
 from datetime import datetime
-from fastapi import HTTPException
+from typing import Optional
+from fastapi import Depends, HTTPException, Header
 from sqlalchemy.orm import Session
-from app.models.models import SystemSetting
+from app.database import get_db
+from app.models.models import HrEmployee, SysUser, SystemSetting
 
 ROLE_LABELS = {
     "employee": "Employee",
@@ -22,7 +24,7 @@ DEFAULT_ROLE_PERMISSIONS = {
             "timeoff": {"view": True, "create": True, "edit": True, "approve": False, "reject": False, "delete": True, "scope": "own"},
             "timesheets_fleet": {"view": True, "create": True, "approve": False, "scope": "own"},
             "expenses": {"view": True, "create": True, "approve": False, "scope": "own"},
-            "payroll": {"view": True, "create": False, "approve": False, "scope": "own"},
+            "payroll": {"view": True, "create": False, "edit": False, "approve": False, "scope": "own"},
             "recruitment": {"view": False, "create": False, "edit": False, "scope": "none"},
             "separation": {"view": False, "create": False, "approve": False, "scope": "none"},
             "companies": {"view": False, "create": False, "edit": False, "scope": "none"},
@@ -31,7 +33,7 @@ DEFAULT_ROLE_PERMISSIONS = {
     },
     "manager": {
         "dashboard_type": "manager",
-        "allowed_modules": ["home", "employees", "attendance", "timeoff", "timesheets_fleet", "expenses", "recruitment"],
+        "allowed_modules": ["home", "employees", "attendance", "timeoff", "timesheets_fleet", "expenses", "payroll", "recruitment"],
         "scope": "assigned_team",
         "modules": {
             "employees": {"view": True, "create": False, "edit": False, "delete": False, "scope": "assigned_team"},
@@ -39,7 +41,7 @@ DEFAULT_ROLE_PERMISSIONS = {
             "timeoff": {"view": True, "create": True, "edit": True, "approve": True, "reject": True, "delete": False, "scope": "assigned_team"},
             "timesheets_fleet": {"view": True, "create": True, "approve": True, "scope": "assigned_team"},
             "expenses": {"view": True, "create": True, "approve": True, "reject": True, "scope": "assigned_team"},
-            "payroll": {"view": False, "create": False, "approve": False, "scope": "none"},
+            "payroll": {"view": True, "create": False, "edit": False, "approve": False, "scope": "assigned_team"},
             "recruitment": {"view": True, "create": False, "edit": True, "scope": "assigned_team"},
             "separation": {"view": False, "create": False, "approve": False, "scope": "none"},
             "companies": {"view": False, "create": False, "edit": False, "scope": "none"},
@@ -59,7 +61,7 @@ DEFAULT_ROLE_PERMISSIONS = {
             "timeoff": {"view": True, "create": True, "edit": True, "approve": True, "reject": True, "configure": True, "scope": "company"},
             "timesheets_fleet": {"view": True, "create": True, "approve": True, "scope": "company"},
             "expenses": {"view": True, "create": True, "approve": True, "reject": True, "scope": "company"},
-            "payroll": {"view": True, "create": True, "approve": True, "configure": True, "scope": "company"},
+            "payroll": {"view": True, "create": True, "edit": True, "submit": True, "approve": False, "lock": False, "configure": False, "scope": "company"},
             "recruitment": {"view": True, "create": True, "edit": True, "scope": "company"},
             "separation": {"view": True, "create": True, "approve": True, "scope": "company"},
             "companies": {"view": True, "create": False, "edit": False, "scope": "company"},
@@ -68,7 +70,7 @@ DEFAULT_ROLE_PERMISSIONS = {
     },
     "system_admin": {
         "dashboard_type": "system_admin",
-        "allowed_modules": ["home", "companies", "settings"],
+        "allowed_modules": ["home", "payroll", "companies", "settings"],
         "scope": "system",
         "modules": {
             "employees": {"view": False, "create": False, "edit": False, "delete": False, "scope": "none"},
@@ -76,7 +78,7 @@ DEFAULT_ROLE_PERMISSIONS = {
             "timeoff": {"view": False, "create": False, "edit": False, "approve": False, "reject": False, "scope": "none"},
             "timesheets_fleet": {"view": False, "create": False, "approve": False, "scope": "none"},
             "expenses": {"view": False, "create": False, "approve": False, "reject": False, "scope": "none"},
-            "payroll": {"view": False, "create": False, "approve": False, "scope": "none"},
+            "payroll": {"view": True, "create": True, "edit": True, "approve": True, "lock": True, "configure": True, "scope": "system"},
             "recruitment": {"view": False, "create": False, "edit": False, "scope": "none"},
             "separation": {"view": False, "create": False, "approve": False, "scope": "none"},
             "companies": {"view": True, "create": True, "edit": True, "scope": "system"},
@@ -192,11 +194,14 @@ def push_notification(
     set_json_setting(db, "notifications", items[:80])
 
 
-def has_permission(db: Session, user: dict, perm_key: str) -> bool:
-    """Centralized permission check using 'module.action' format, e.g. 'timeoff.approve'."""
-    if "." not in perm_key:
+def has_permission(db: Session, user: dict, perm_key: str, action: Optional[str] = None) -> bool:
+    """Centralized permission check supporting both 'module.action' and (module, action)."""
+    if action is not None:
+        module = perm_key
+    elif "." in perm_key:
+        module, action = perm_key.split(".", 1)
+    else:
         return False
-    module, action = perm_key.split(".", 1)
     role_key = user.get("role_key", "employee")
     rbac = get_rbac_config(db)
     role_cfg = rbac.get(role_key, DEFAULT_ROLE_PERMISSIONS.get("employee"))
@@ -239,3 +244,69 @@ def require_permission(db: Session, user: dict, module: str, action: str):
             detail=f"Permission denied: role '{ROLE_LABELS.get(role_key, role_key)}' cannot '{action}' in '{module}'.",
         )
     return mod_cfg
+
+
+PERSONA_DIRECTORY = {
+    "employee01": {"name": "Rohan Verma (employee01)", "role": "Employee", "role_key": "employee", "country_scope": "SA", "employee_id": 5},
+    "employee01@nexushrms.com": {"name": "Rohan Verma (employee01)", "role": "Employee", "role_key": "employee", "country_scope": "SA", "employee_id": 5},
+    "employee@nexushrms.com": {"name": "Rohan Verma", "role": "Employee", "role_key": "employee", "country_scope": "SA", "employee_id": 5},
+    "ess@nexushrms.com": {"name": "Rohan Verma (Employee)", "role": "Employee", "role_key": "employee", "country_scope": "SA", "employee_id": 5},
+    "manager01": {"name": "Arjun Mehta (manager01)", "role": "Manager", "role_key": "manager", "country_scope": "IN", "employee_id": 1},
+    "manager01@nexushrms.com": {"name": "Arjun Mehta (manager01)", "role": "Manager", "role_key": "manager", "country_scope": "IN", "employee_id": 1},
+    "manager@nexushrms.com": {"name": "Arjun Mehta (Manager)", "role": "Manager", "role_key": "manager", "country_scope": "IN", "employee_id": 1},
+    "hradmin01": {"name": "Priya Nair (hradmin01)", "role": "HR Administrator", "role_key": "hr_admin", "country_scope": "ALL", "employee_id": 2},
+    "hradmin01@nexushrms.com": {"name": "Priya Nair (hradmin01)", "role": "HR Administrator", "role_key": "hr_admin", "country_scope": "ALL", "employee_id": 2},
+    "hr@nexushrms.com": {"name": "Priya Nair (HR Admin)", "role": "HR Administrator", "role_key": "hr_admin", "country_scope": "ALL", "employee_id": 2},
+    "admin@nexushrms.com": {"name": "Group HR Director", "role": "HR Administrator", "role_key": "hr_admin", "country_scope": "ALL", "employee_id": 1},
+    "india@nexushrms.com": {"name": "Priya Nair (India HR)", "role": "HR Administrator", "role_key": "hr_admin", "country_scope": "IN", "employee_id": 2},
+    "oman@nexushrms.com": {"name": "Amina Al-Balushi (Oman HR)", "role": "HR Administrator", "role_key": "hr_admin", "country_scope": "OM", "employee_id": 3},
+    "saudi@nexushrms.com": {"name": "Tariq Al-Qahtani (KSA HR)", "role": "HR Administrator", "role_key": "hr_admin", "country_scope": "SA", "employee_id": 4},
+    "uae@nexushrms.com": {"name": "Fatima Al-Mansoori (UAE HR)", "role": "HR Administrator", "role_key": "hr_admin", "country_scope": "AE", "employee_id": 6},
+    "admin01": {"name": "System Administrator (admin01)", "role": "System Administrator", "role_key": "system_admin", "country_scope": "ALL", "employee_id": 0},
+    "admin01@nexushrms.com": {"name": "System Administrator (admin01)", "role": "System Administrator", "role_key": "system_admin", "country_scope": "ALL", "employee_id": 0},
+    "sysadmin@nexushrms.com": {"name": "System Administrator", "role": "System Administrator", "role_key": "system_admin", "country_scope": "ALL", "employee_id": 0},
+}
+
+
+def get_current_user(authorization: Optional[str] = Header(None), db: Session = Depends(get_db)) -> dict:
+    if authorization and authorization.startswith("Bearer hrms-token:"):
+        parts = authorization.split("Bearer hrms-token:", 1)[1].split(":", 2)
+        if len(parts) >= 3:
+            role_key, emp_id_str, email = parts[0], parts[1], parts[2]
+            base = PERSONA_DIRECTORY.get(email.lower(), {
+                "name": email.split("@")[0].title(),
+                "role": ROLE_LABELS.get(role_key, "Employee"),
+                "role_key": role_key if role_key in DEFAULT_ROLE_PERMISSIONS else "employee",
+                "country_scope": "ALL",
+                "employee_id": int(emp_id_str) if emp_id_str.lstrip("-").isdigit() else 0,
+            })
+            return {**base, "email": email}
+    return {**PERSONA_DIRECTORY["admin@nexushrms.com"], "email": "admin@nexushrms.com"}
+
+
+def upgrade_rbac_for_payroll(db: Session):
+    """Ensure stored rbac_config includes payroll module permissions for all 4 roles."""
+    row = db.query(SystemSetting).filter(SystemSetting.key == "rbac_config").first()
+    if not row:
+        return
+    try:
+        cfg = json.loads(row.value_json)
+    except Exception:
+        return
+    changed = False
+    for rk, default_role in DEFAULT_ROLE_PERMISSIONS.items():
+        if rk not in cfg:
+            cfg[rk] = default_role
+            changed = True
+            continue
+        mods = cfg[rk].setdefault("allowed_modules", [])
+        if "payroll" not in mods and "payroll" in default_role["allowed_modules"]:
+            mods.append("payroll")
+            changed = True
+        mod_map = cfg[rk].setdefault("modules", {})
+        if mod_map.get("payroll") != default_role["modules"]["payroll"]:
+            mod_map["payroll"] = default_role["modules"]["payroll"]
+            changed = True
+    if changed:
+        row.value_json = json.dumps(cfg)
+        db.commit()

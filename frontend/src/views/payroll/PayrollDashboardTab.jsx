@@ -1,0 +1,154 @@
+import React, { useState, useEffect } from 'react';
+import { Users, Wallet, TrendingDown, Building2, AlertTriangle, CheckCircle2, Clock } from 'lucide-react';
+import { api } from '../../api';
+
+export default function PayrollDashboardTab({ periods = [], departments = [] }) {
+  const [periodCode, setPeriodCode] = useState('ALL');
+  const [dept, setDept] = useState('ALL');
+  const [status, setStatus] = useState('ALL');
+  const [dash, setDash] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  const loadDash = async () => {
+    setLoading(true);
+    try {
+      const q = new URLSearchParams({ period_code: periodCode, department: dept, status }).toString();
+      const res = await api.getPayrollDashboard(q);
+      setDash(res);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { loadDash(); }, [periodCode, dept, status]);
+
+  const kpis = dash?.kpis || {};
+  const maxTrend = Math.max(1, ...(dash?.monthly_trend || []).map((t) => t.gross || 0));
+
+  return (
+    <div className="space-y-5">
+      {/* Filters */}
+      <div className="o_form_sheet p-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+        <div className="font-bold text-slate-800">Payroll Overview &amp; Live Ledger</div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <select value={periodCode} onChange={(e) => setPeriodCode(e.target.value)} className="border border-slate-300 rounded px-3 py-1.5 text-xs">
+            <option value="ALL">All Periods</option>
+            {periods.map((p) => <option key={p.id} value={p.period_code}>{p.name} ({p.period_code})</option>)}
+          </select>
+          <select value={dept} onChange={(e) => setDept(e.target.value)} className="border border-slate-300 rounded px-3 py-1.5 text-xs">
+            <option value="ALL">All Departments</option>
+            {departments.map((d) => <option key={d.id} value={d.name}>{d.name}</option>)}
+          </select>
+          <select value={status} onChange={(e) => setStatus(e.target.value)} className="border border-slate-300 rounded px-3 py-1.5 text-xs">
+            <option value="ALL">All Statuses</option>
+            <option value="calculated">Calculated</option>
+            <option value="submitted">Submitted</option>
+            <option value="approved">Approved</option>
+            <option value="locked">Locked</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Statutory Warnings */}
+      {(dash?.statutory_warnings || []).length > 0 && (
+        <div className="bg-amber-50 border border-amber-200 rounded-lg p-3.5 text-xs text-amber-800 flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          <span>{dash.statutory_warnings.join(' | ')}</span>
+        </div>
+      )}
+
+      {/* KPI Grid */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {[
+          { label: 'Eligible Employees', val: `${kpis.eligible_employees || 0} / ${kpis.total_employees || 0}`, icon: Users, sub: `${kpis.payslips_count || 0} payslip(s) generated` },
+          { label: 'Total Gross Salary', val: `₹${Number(kpis.total_gross || 0).toLocaleString()}`, icon: Wallet, sub: 'Prorated period earnings' },
+          { label: 'Employee Deductions', val: `₹${Number(kpis.total_deductions || 0).toLocaleString()}`, icon: TrendingDown, sub: 'PF, ESI, PT, TDS, Recoveries' },
+          { label: 'Total Net Payroll', val: `₹${Number(kpis.total_net || 0).toLocaleString()}`, icon: CheckCircle2, sub: `Employer Cost: ₹${Number(kpis.total_employer_contributions || 0).toLocaleString()}` },
+        ].map((card) => (
+          <div key={card.label} className="o_form_sheet p-4 flex items-start justify-between gap-2">
+            <div>
+              <div className="text-xs font-semibold text-slate-500 uppercase">{card.label}</div>
+              <div className="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">{loading ? '…' : card.val}</div>
+              <div className="text-[11px] text-slate-500 mt-1">{card.sub}</div>
+            </div>
+            <div className="w-9 h-9 rounded-lg bg-[#E3ECF5] text-[#1B3A57] flex items-center justify-center shrink-0">
+              <card.icon className="w-4 h-4" />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Runs Status + Trend + Department Breakdown */}
+      <div className="grid lg:grid-cols-3 gap-5">
+        <div className="o_form_sheet p-5 space-y-4">
+          <div className="flex items-center justify-between border-b pb-2">
+            <h3 className="font-bold text-sm text-slate-800">Payroll Run Status</h3>
+            <Clock className="w-4 h-4 text-[#2C5A82]" />
+          </div>
+          <div className="grid grid-cols-3 gap-2 text-center text-xs">
+            <div className="p-3 bg-slate-50 rounded border">
+              <div className="text-lg font-bold text-amber-700">{kpis.pending_payroll_runs || 0}</div>
+              <div className="text-slate-500">Pending</div>
+            </div>
+            <div className="p-3 bg-slate-50 rounded border">
+              <div className="text-lg font-bold text-emerald-700">{kpis.approved_payroll_runs || 0}</div>
+              <div className="text-slate-500">Approved/Locked</div>
+            </div>
+            <div className="p-3 bg-slate-50 rounded border">
+              <div className="text-lg font-bold text-[#1B3A57]">{kpis.paid_payroll_runs || 0}</div>
+              <div className="text-slate-500">Paid</div>
+            </div>
+          </div>
+
+          <div className="pt-2 space-y-2.5">
+            <div className="text-xs font-bold uppercase text-slate-500">Monthly Gross vs Net Trend</div>
+            {(dash?.monthly_trend || []).map((t) => (
+              <div key={t.period_code} className="space-y-1 text-xs">
+                <div className="flex justify-between">
+                  <span className="font-semibold text-slate-700">{t.name}</span>
+                  <span className="font-mono text-slate-900">₹{t.net.toLocaleString()} / ₹{t.gross.toLocaleString()}</span>
+                </div>
+                <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div className="h-full bg-[#2C5A82]" style={{ width: `${Math.min(100, (t.gross / maxTrend) * 100)}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="lg:col-span-2 o_form_sheet p-5 space-y-3 overflow-x-auto">
+          <div className="flex items-center justify-between border-b pb-2">
+            <h3 className="font-bold text-sm text-slate-800 flex items-center gap-2"><Building2 className="w-4 h-4 text-[#2C5A82]" /> Department-Wise Payroll Cost</h3>
+          </div>
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-50 border-b text-slate-600 uppercase">
+              <tr>
+                <th className="p-2.5">Department</th>
+                <th className="p-2.5 text-right">Headcount</th>
+                <th className="p-2.5 text-right">Gross</th>
+                <th className="p-2.5 text-right">Deductions</th>
+                <th className="p-2.5 text-right">Employer Cost</th>
+                <th className="p-2.5 text-right">Net Payable</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {(dash?.department_breakdown || []).map((d) => (
+                <tr key={d.department}>
+                  <td className="p-2.5 font-semibold text-slate-900">{d.department}</td>
+                  <td className="p-2.5 text-right">{d.headcount}</td>
+                  <td className="p-2.5 text-right font-mono">₹{d.gross.toLocaleString()}</td>
+                  <td className="p-2.5 text-right font-mono text-rose-700">-₹{d.deductions.toLocaleString()}</td>
+                  <td className="p-2.5 text-right font-mono text-slate-600">₹{d.employer.toLocaleString()}</td>
+                  <td className="p-2.5 text-right font-mono font-bold text-emerald-700">₹{d.net.toLocaleString()}</td>
+                </tr>
+              ))}
+              {(dash?.department_breakdown || []).length === 0 && (
+                <tr><td colSpan={6} className="p-6 text-center text-slate-500">Calculate a payroll run under Payroll Processing to populate live payroll analytics.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}

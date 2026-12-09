@@ -78,4 +78,55 @@ export const api = {
   getMyInbox: () => request('/approvals/my-inbox'),
   actionApproval: (module, recordId, action, comments = '') =>
     request(`/approvals/${module}/${recordId}/action`, { method: 'POST', body: JSON.stringify({ action, comments }) }),
+
+  // --- Salary Rules & Payroll Engine ---
+  downloadPayrollFile: async (path, filename) => {
+    const token = localStorage.getItem('nx_token');
+    const res = await fetch(`${API_BASE}${path}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) throw new Error(await res.text() || `HTTP ${res.status}`);
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  },
+  getPayrollDashboard: (params = '') => request(`/payroll/dashboard${params ? `?${params}` : ''}`),
+  listSalaryComponents: (params = '') => request(`/payroll/components${params ? `?${params}` : ''}`),
+  createSalaryComponent: (payload) => request('/payroll/components', { method: 'POST', body: JSON.stringify(payload) }),
+  updateSalaryComponent: (id, payload) => request(`/payroll/components/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  deleteSalaryComponent: (id, archiveOnly = false) => request(`/payroll/components/${id}?archive_only=${archiveOnly}`, { method: 'DELETE' }),
+  listSalaryStructures: () => request('/payroll/structures'),
+  createSalaryStructure: (payload) => request('/payroll/structures', { method: 'POST', body: JSON.stringify(payload) }),
+  updateSalaryStructure: (id, payload) => request(`/payroll/structures/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  duplicateSalaryStructure: (id) => request(`/payroll/structures/${id}/duplicate`, { method: 'POST' }),
+  listSalaryRules: () => request('/payroll/rules'),
+  createSalaryRule: (payload) => request('/payroll/rules', { method: 'POST', body: JSON.stringify(payload) }),
+  updateSalaryRule: (id, payload) => request(`/payroll/rules/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  deleteSalaryRule: (id) => request(`/payroll/rules/${id}`, { method: 'DELETE' }),
+  validateSalaryFormula: (payload) => request('/payroll/rules/validate', { method: 'POST', body: JSON.stringify(payload) }),
+  previewSalaryRules: (payload) => request('/payroll/rules/preview', { method: 'POST', body: JSON.stringify(payload) }),
+  listEmployeeSalaries: () => request('/payroll/employee-salaries'),
+  getEmployeeSalary: (empId) => request(`/payroll/employee-salaries/${empId}`),
+  assignEmployeeSalary: (payload) => request('/payroll/employee-salaries', { method: 'POST', body: JSON.stringify(payload) }),
+  reviseEmployeeSalary: (empId, payload) => request(`/payroll/employee-salaries/${empId}/revision`, { method: 'POST', body: JSON.stringify(payload) }),
+  createPayrollAdjustment: (payload) => request('/payroll/adjustments', { method: 'POST', body: JSON.stringify(payload) }),
+  listStatutoryConfigs: () => request('/payroll/statutory'),
+  createStatutoryConfig: (payload) => request('/payroll/statutory', { method: 'POST', body: JSON.stringify(payload) }),
+  updateStatutoryConfig: (id, payload) => request(`/payroll/statutory/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  listPayrollPeriods: () => request('/payroll/periods'),
+  createPayrollPeriod: (payload) => request('/payroll/periods', { method: 'POST', body: JSON.stringify(payload) }),
+  listPayrollRuns: () => request('/payroll/runs'),
+  createPayrollRun: (payload) => request('/payroll/runs', { method: 'POST', body: JSON.stringify(payload) }),
+  calculatePayrollRun: (id) => request(`/payroll/runs/${id}/calculate`, { method: 'POST' }),
+  previewPayrollRun: (id) => request(`/payroll/runs/${id}/preview`),
+  submitPayrollRun: (id, comments = '') => request(`/payroll/runs/${id}/submit`, { method: 'POST', body: JSON.stringify({ comments }) }),
+  approvePayrollRun: (id, comments = '') => request(`/payroll/runs/${id}/approve`, { method: 'POST', body: JSON.stringify({ comments }) }),
+  lockPayrollRun: (id, comments = '') => request(`/payroll/runs/${id}/lock`, { method: 'POST', body: JSON.stringify({ comments }) }),
+  listPayrollPayslips: (period = 'ALL') => request(`/payroll/payslips?period_code=${encodeURIComponent(period)}`),
+  getPayrollReport: (key, params = '') => request(`/payroll/reports/${key}${params ? `?${params}` : ''}`),
+  getPayrollAuditLogs: () => request('/payroll/audit-logs'),
 };

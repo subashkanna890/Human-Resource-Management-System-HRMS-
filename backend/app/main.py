@@ -16,11 +16,17 @@ from app.models.models import (
     HrSeparation, ChatterMessage, SystemSetting, SysUser,
 )
 from app.services.seed import seed_database
+from app.services.payroll_seed import seed_payroll_engine
+from app.models import payroll_models  # noqa: F401
+from app.routers.payroll_router import router as payroll_router
 from app.services.statutory import COUNTRY_TEMPLATES, compute_country_payroll, compute_eosb
 from app.services.rbac import (
     ROLE_LABELS,
     DEFAULT_ROLE_PERMISSIONS,
     DEFAULT_APPROVAL_WORKFLOWS,
+    PERSONA_DIRECTORY,
+    get_current_user,
+    upgrade_rbac_for_payroll,
     get_json_setting,
     set_json_setting,
     get_rbac_config,
@@ -66,6 +72,8 @@ async def lifespan(app: FastAPI):
                 SysUser(name="Rohan Verma", email="rohan@riyadh-digital.sa", role="User", company_name="Riyadh Digital Systems Co.", self_attendance_edit=False, portal_access=False),
             ])
         db.commit()
+        seed_payroll_engine(db)
+        upgrade_rbac_for_payroll(db)
     finally:
         db.close()
     yield
@@ -85,6 +93,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(payroll_router, prefix="/api/v1/payroll")
+app.include_router(payroll_router, prefix="/api/payroll")
 
 
 def to_dict(obj):
@@ -206,45 +217,6 @@ class ChatterCreate(BaseModel):
 @app.get("/api/v1/health")
 def health():
     return {"status": "ok", "service": "enterprise-hrms-api", "version": "1.0.0"}
-
-
-PERSONA_DIRECTORY = {
-    "employee01": {"name": "Rohan Verma (employee01)", "role": "Employee", "role_key": "employee", "country_scope": "SA", "employee_id": 5},
-    "employee01@nexushrms.com": {"name": "Rohan Verma (employee01)", "role": "Employee", "role_key": "employee", "country_scope": "SA", "employee_id": 5},
-    "employee@nexushrms.com": {"name": "Rohan Verma", "role": "Employee", "role_key": "employee", "country_scope": "SA", "employee_id": 5},
-    "ess@nexushrms.com": {"name": "Rohan Verma (Employee)", "role": "Employee", "role_key": "employee", "country_scope": "SA", "employee_id": 5},
-    "manager01": {"name": "Arjun Mehta (manager01)", "role": "Manager", "role_key": "manager", "country_scope": "IN", "employee_id": 1},
-    "manager01@nexushrms.com": {"name": "Arjun Mehta (manager01)", "role": "Manager", "role_key": "manager", "country_scope": "IN", "employee_id": 1},
-    "manager@nexushrms.com": {"name": "Arjun Mehta (Manager)", "role": "Manager", "role_key": "manager", "country_scope": "IN", "employee_id": 1},
-    "hradmin01": {"name": "Priya Nair (hradmin01)", "role": "HR Administrator", "role_key": "hr_admin", "country_scope": "ALL", "employee_id": 2},
-    "hradmin01@nexushrms.com": {"name": "Priya Nair (hradmin01)", "role": "HR Administrator", "role_key": "hr_admin", "country_scope": "ALL", "employee_id": 2},
-    "hr@nexushrms.com": {"name": "Priya Nair (HR Admin)", "role": "HR Administrator", "role_key": "hr_admin", "country_scope": "ALL", "employee_id": 2},
-    "admin@nexushrms.com": {"name": "Group HR Director", "role": "HR Administrator", "role_key": "hr_admin", "country_scope": "ALL", "employee_id": 1},
-    "india@nexushrms.com": {"name": "Priya Nair (India HR)", "role": "HR Administrator", "role_key": "hr_admin", "country_scope": "IN", "employee_id": 2},
-    "oman@nexushrms.com": {"name": "Amina Al-Balushi (Oman HR)", "role": "HR Administrator", "role_key": "hr_admin", "country_scope": "OM", "employee_id": 3},
-    "saudi@nexushrms.com": {"name": "Tariq Al-Qahtani (KSA HR)", "role": "HR Administrator", "role_key": "hr_admin", "country_scope": "SA", "employee_id": 4},
-    "uae@nexushrms.com": {"name": "Fatima Al-Mansoori (UAE HR)", "role": "HR Administrator", "role_key": "hr_admin", "country_scope": "AE", "employee_id": 6},
-    "admin01": {"name": "System Administrator (admin01)", "role": "System Administrator", "role_key": "system_admin", "country_scope": "ALL", "employee_id": 0},
-    "admin01@nexushrms.com": {"name": "System Administrator (admin01)", "role": "System Administrator", "role_key": "system_admin", "country_scope": "ALL", "employee_id": 0},
-    "sysadmin@nexushrms.com": {"name": "System Administrator", "role": "System Administrator", "role_key": "system_admin", "country_scope": "ALL", "employee_id": 0},
-}
-
-
-def get_current_user(authorization: Optional[str] = Header(None), db: Session = Depends(get_db)) -> dict:
-    if authorization and authorization.startswith("Bearer hrms-token:"):
-        parts = authorization.split("Bearer hrms-token:", 1)[1].split(":", 2)
-        if len(parts) >= 3:
-            role_key, emp_id_str, email = parts[0], parts[1], parts[2]
-            base = PERSONA_DIRECTORY.get(email.lower(), {
-                "name": email.split("@")[0].title(),
-                "role": ROLE_LABELS.get(role_key, "Employee"),
-                "role_key": role_key if role_key in DEFAULT_ROLE_PERMISSIONS else "employee",
-                "country_scope": "ALL",
-                "employee_id": int(emp_id_str) if emp_id_str.lstrip("-").isdigit() else 0,
-            })
-            return {**base, "email": email}
-    # Default fallback for direct unauthenticated API calls
-    return {**PERSONA_DIRECTORY["admin@nexushrms.com"], "email": "admin@nexushrms.com"}
 
 
 @app.post("/api/v1/auth/login")
