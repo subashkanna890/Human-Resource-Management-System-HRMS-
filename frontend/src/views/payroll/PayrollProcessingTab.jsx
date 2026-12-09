@@ -273,6 +273,7 @@ export default function PayrollProcessingTab({
   const eligiblePreviewCount = useMemo(() => {
     return employees.filter((e) => {
       if (e.active === false) return false;
+      if (Number(e.company_id || 1) !== 1) return false;
       if (runScope.department_filter !== 'ALL' && e.department_name !== runScope.department_filter) return false;
       if (runScope.location_filter !== 'ALL' && (e.branch || '') !== runScope.location_filter) return false;
       if (runScope.category_filter !== 'ALL' && (e.employee_type || '') !== runScope.category_filter) return false;
@@ -553,20 +554,16 @@ export default function PayrollProcessingTab({
   };
 
   const renderPrimaryActions = (r) => {
+    const secBtn = 'px-2 py-1 rounded border border-slate-200 text-[11px] font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap cursor-pointer inline-flex items-center gap-1';
+    const priBtn = 'inline-flex items-center gap-1 px-2 py-1 rounded bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-[11px] font-semibold whitespace-nowrap cursor-pointer';
     if (r.status === 'draft') {
       return (
         <>
-          <button
-            onClick={() => openRunDrawer(r)}
-            className="px-2.5 py-1 rounded border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
-          >
+          <button onClick={() => openRunDrawer(r)} className={secBtn}>
             View
           </button>
           {canCreate && (
-            <button
-              onClick={() => executeWorkflowCall('calculate', r)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-semibold cursor-pointer"
-            >
+            <button onClick={() => executeWorkflowCall('calculate', r)} className={priBtn}>
               <Play className="w-3 h-3" /> Calculate
             </button>
           )}
@@ -576,24 +573,15 @@ export default function PayrollProcessingTab({
     if (r.status === 'calculated') {
       return (
         <>
-          <button
-            onClick={() => openRunDrawer(r)}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
-          >
+          <button onClick={() => openRunDrawer(r)} className={secBtn}>
             <Eye className="w-3 h-3" /> Preview
           </button>
           {canCreate && (
             <>
-              <button
-                onClick={() => executeWorkflowCall('calculate', r)}
-                className="px-2.5 py-1 rounded border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
-              >
+              <button onClick={() => executeWorkflowCall('calculate', r)} className={secBtn}>
                 Recalculate
               </button>
-              <button
-                onClick={() => executeWorkflowCall('submit', r)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-semibold cursor-pointer"
-              >
+              <button onClick={() => executeWorkflowCall('submit', r)} className={priBtn}>
                 <Send className="w-3 h-3" /> Submit
               </button>
             </>
@@ -604,24 +592,18 @@ export default function PayrollProcessingTab({
     if (r.status === 'under_review') {
       return (
         <>
-          <button
-            onClick={() => openRunDrawer(r)}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
-          >
+          <button onClick={() => openRunDrawer(r)} className={secBtn}>
             <Eye className="w-3 h-3" /> View
           </button>
           {canCreate && (
-            <button
-              onClick={() => executeWorkflowCall('submit', r)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-semibold cursor-pointer"
-            >
+            <button onClick={() => executeWorkflowCall('submit', r)} className={priBtn}>
               <Send className="w-3 h-3" /> Submit
             </button>
           )}
           {canApprove && (
             <button
               onClick={() => handleWorkflowRequest('reject', r)}
-              className="px-2.5 py-1 rounded border border-red-200 text-xs font-semibold text-red-700 hover:bg-red-50 cursor-pointer"
+              className="px-2 py-1 rounded border border-red-200 text-[11px] font-semibold text-red-700 hover:bg-red-50 whitespace-nowrap cursor-pointer"
             >
               Reject
             </button>
@@ -632,23 +614,20 @@ export default function PayrollProcessingTab({
     if (r.status === 'submitted') {
       return (
         <>
-          <button
-            onClick={() => openRunDrawer(r)}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
-          >
+          <button onClick={() => openRunDrawer(r)} className={secBtn}>
             <Eye className="w-3 h-3" /> View
           </button>
           {canApprove && (
             <>
               <button
                 onClick={() => executeWorkflowCall('approve', r)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold whitespace-nowrap cursor-pointer"
               >
                 <UserCheck className="w-3 h-3" /> Approve
               </button>
               <button
                 onClick={() => handleWorkflowRequest('reject', r)}
-                className="px-2.5 py-1 rounded border border-red-200 text-xs font-semibold text-red-700 hover:bg-red-50 cursor-pointer"
+                className="px-2 py-1 rounded border border-red-200 text-[11px] font-semibold text-red-700 hover:bg-red-50 whitespace-nowrap cursor-pointer"
               >
                 Reject
               </button>
@@ -660,17 +639,11 @@ export default function PayrollProcessingTab({
     if (r.status === 'approved') {
       return (
         <>
-          <button
-            onClick={() => openRunDrawer(r)}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
-          >
+          <button onClick={() => openRunDrawer(r)} className={secBtn}>
             <Eye className="w-3 h-3" /> View
           </button>
           {canApprove && (
-            <button
-              onClick={() => handleWorkflowRequest('lock', r)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-semibold cursor-pointer"
-            >
+            <button onClick={() => handleWorkflowRequest('lock', r)} className={priBtn}>
               <Lock className="w-3 h-3" /> Lock Payroll
             </button>
           )}
@@ -682,15 +655,12 @@ export default function PayrollProcessingTab({
         <>
           <button
             onClick={() => onSwitchTab?.('payslips')}
-            className="px-2.5 py-1 rounded border border-slate-200 text-xs font-semibold text-[#1D4ED8] hover:bg-blue-50 cursor-pointer"
+            className="px-2 py-1 rounded border border-slate-200 text-[11px] font-semibold text-[#1D4ED8] hover:bg-blue-50 whitespace-nowrap cursor-pointer"
           >
             View Payslips
           </button>
-          <button
-            onClick={() => downloadPeriodRegister(r, 'csv')}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
-          >
-            <Download className="w-3 h-3" /> Download Reports
+          <button onClick={() => downloadPeriodRegister(r, 'csv')} className={secBtn}>
+            <Download className="w-3 h-3" /> Reports
           </button>
         </>
       );
@@ -698,26 +668,20 @@ export default function PayrollProcessingTab({
     if (r.status === 'paid') {
       return (
         <>
-          <button
-            onClick={() => openRunDrawer(r)}
-            className="px-2.5 py-1 rounded border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
-          >
-            View Summary
+          <button onClick={() => openRunDrawer(r)} className={secBtn}>
+            Summary
           </button>
           <button
             onClick={() => onSwitchTab?.('payslips')}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-blue-200 bg-blue-50 text-xs font-semibold text-[#1D4ED8] hover:bg-blue-100 cursor-pointer"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded border border-blue-200 bg-blue-50 text-[11px] font-semibold text-[#1D4ED8] hover:bg-blue-100 whitespace-nowrap cursor-pointer"
           >
-            Download Payslips
+            Payslips
           </button>
         </>
       );
     }
     return (
-      <button
-        onClick={() => openRunDrawer(r)}
-        className="px-2.5 py-1 rounded border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
-      >
+      <button onClick={() => openRunDrawer(r)} className={secBtn}>
         View
       </button>
     );
@@ -794,10 +758,10 @@ export default function PayrollProcessingTab({
       </div>
 
       {/* 2. Payroll Period Control Panel */}
-      <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-xs flex flex-col xl:flex-row xl:items-end justify-between gap-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 flex-1">
+      <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-xs space-y-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
+            <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1 whitespace-nowrap">
               Payroll Period
             </label>
             <select
@@ -814,7 +778,7 @@ export default function PayrollProcessingTab({
             </select>
           </div>
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
+            <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1 whitespace-nowrap">
               Department
             </label>
             <select
@@ -829,7 +793,7 @@ export default function PayrollProcessingTab({
             </select>
           </div>
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
+            <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1 whitespace-nowrap">
               Location
             </label>
             <select
@@ -844,7 +808,7 @@ export default function PayrollProcessingTab({
             </select>
           </div>
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
+            <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1 whitespace-nowrap">
               Employee Category
             </label>
             <select
@@ -860,49 +824,54 @@ export default function PayrollProcessingTab({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {canCreate && (
-            <>
-              <button
-                onClick={() => {
-                  setRunScope({
-                    period_id: periodFilter !== 'ALL' ? String(periodFilter) : String(periods[0]?.id || ''),
-                    department_filter: deptFilter,
-                    location_filter: locationFilter,
-                    category_filter: categoryFilter,
-                    notes: '',
-                    autoCalculate: true,
-                  });
-                  setShowRunModal(true);
-                }}
-                disabled={periods.length === 0}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-50 text-white text-xs font-semibold shadow-xs transition cursor-pointer"
-              >
-                <Calculator className="w-3.5 h-3.5" /> Create Payroll Run
-              </button>
-              <button
-                onClick={() => { setAdjError(''); setShowAdjModal(true); }}
-                disabled={periods.length === 0}
-                className="o_btn_secondary px-3 py-2 text-xs disabled:opacity-50 cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" /> Add Adjustment / Bonus
-              </button>
-              <button
-                onClick={() => { setPeriodError(''); setShowPeriodModal(true); }}
-                className="o_btn_secondary px-3 py-2 text-xs cursor-pointer"
-              >
-                <CalendarPlus className="w-3.5 h-3.5" /> New Period
-              </button>
-            </>
-          )}
-          <button
-            onClick={() => reloadAll?.()}
-            className="o_btn_secondary p-2 text-xs cursor-pointer"
-            title="Refresh payroll runs and metrics"
-            aria-label="Refresh payroll data"
-          >
-            <RefreshCw className={`w-4 h-4 ${loading || busyMessage ? 'animate-spin text-[#1D4ED8]' : ''}`} />
-          </button>
+        <div className="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[11px] text-slate-500">
+            Scope filters apply to KPI totals, run list, and new payroll runs
+          </span>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {canCreate && (
+              <>
+                <button
+                  onClick={() => {
+                    setRunScope({
+                      period_id: periodFilter !== 'ALL' ? String(periodFilter) : String(periods[0]?.id || ''),
+                      department_filter: deptFilter,
+                      location_filter: locationFilter,
+                      category_filter: categoryFilter,
+                      notes: '',
+                      autoCalculate: true,
+                    });
+                    setShowRunModal(true);
+                  }}
+                  disabled={periods.length === 0}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-50 text-white text-xs font-semibold shadow-xs transition cursor-pointer whitespace-nowrap"
+                >
+                  <Calculator className="w-3.5 h-3.5" /> Create Payroll Run
+                </button>
+                <button
+                  onClick={() => { setAdjError(''); setShowAdjModal(true); }}
+                  disabled={periods.length === 0}
+                  className="o_btn_secondary px-3 py-2 text-xs disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add Adjustment / Bonus
+                </button>
+                <button
+                  onClick={() => { setPeriodError(''); setShowPeriodModal(true); }}
+                  className="o_btn_secondary px-3 py-2 text-xs cursor-pointer whitespace-nowrap"
+                >
+                  <CalendarPlus className="w-3.5 h-3.5" /> New Period
+                </button>
+              </>
+            )}
+            <button
+              onClick={() => reloadAll?.()}
+              className="o_btn_secondary p-2 text-xs cursor-pointer"
+              title="Refresh payroll runs and metrics"
+              aria-label="Refresh payroll data"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading || busyMessage ? 'animate-spin text-[#1D4ED8]' : ''}`} />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1129,19 +1098,19 @@ export default function PayrollProcessingTab({
               {/* Desktop / Tablet Full Enterprise Table */}
               <div className="hidden md:block overflow-x-auto" ref={menuContainerRef}>
                 <table className="w-full text-xs text-left">
-                  <thead className="bg-slate-50 text-slate-600 border-b border-slate-200 uppercase tracking-wider text-[11px]">
+                  <thead className="bg-slate-50 text-slate-600 border-b border-slate-200 uppercase tracking-wider text-[10px]">
                     <tr>
-                      <th className="px-4 py-3 font-semibold">Run Number</th>
-                      <th className="px-4 py-3 font-semibold">Payroll Period</th>
-                      <th className="px-4 py-3 font-semibold">Department</th>
-                      <th className="px-4 py-3 font-semibold text-center">Employees</th>
-                      <th className="px-4 py-3 font-semibold text-right">Gross Earnings</th>
-                      <th className="px-4 py-3 font-semibold text-right">Employee Deductions</th>
-                      <th className="px-4 py-3 font-semibold text-right">Employer Cost</th>
-                      <th className="px-4 py-3 font-semibold text-right">Net Payable</th>
-                      <th className="px-4 py-3 font-semibold">Status</th>
-                      <th className="px-4 py-3 font-semibold">Created Date</th>
-                      <th className="px-4 py-3 font-semibold text-right">Actions</th>
+                      <th className="pl-4 pr-2.5 py-2.5 font-semibold whitespace-nowrap">Run Number</th>
+                      <th className="px-2.5 py-2.5 font-semibold whitespace-nowrap">Payroll Period</th>
+                      <th className="px-2.5 py-2.5 font-semibold whitespace-nowrap">Department</th>
+                      <th className="px-2.5 py-2.5 font-semibold text-center whitespace-nowrap">Employees</th>
+                      <th className="px-2.5 py-2.5 font-semibold text-right whitespace-nowrap">Gross Earnings</th>
+                      <th className="px-2.5 py-2.5 font-semibold text-right whitespace-nowrap">Deductions</th>
+                      <th className="px-2.5 py-2.5 font-semibold text-right whitespace-nowrap">Employer Cost</th>
+                      <th className="px-2.5 py-2.5 font-semibold text-right whitespace-nowrap">Net Payable</th>
+                      <th className="px-2.5 py-2.5 font-semibold whitespace-nowrap">Status</th>
+                      <th className="px-2.5 py-2.5 font-semibold whitespace-nowrap">Created</th>
+                      <th className="pl-2.5 pr-4 py-2.5 font-semibold text-right whitespace-nowrap">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -1156,7 +1125,7 @@ export default function PayrollProcessingTab({
                             isFocused ? 'bg-blue-50/40' : 'hover:bg-slate-50/80'
                           }`}
                         >
-                          <td className="px-4 py-3">
+                          <td className="pl-4 pr-2.5 py-2.5 whitespace-nowrap">
                             <button
                               onClick={(e) => { e.stopPropagation(); openRunDrawer(r); }}
                               className="font-mono font-bold text-[#1D4ED8] hover:underline cursor-pointer text-left"
@@ -1169,13 +1138,13 @@ export default function PayrollProcessingTab({
                               </div>
                             )}
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="px-2.5 py-2.5 whitespace-nowrap">
                             <div className="font-semibold text-slate-900">{r.period_name || '—'}</div>
                             <div className="text-[11px] font-mono text-slate-400">{r.period_code}</div>
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="px-2.5 py-2.5 whitespace-nowrap">
                             <span className="font-medium text-slate-800">
-                              {r.department_filter === 'ALL' ? 'All Departments' : r.department_filter}
+                              {r.department_filter === 'ALL' ? 'All Depts' : r.department_filter}
                             </span>
                             {((r.location_filter && r.location_filter !== 'ALL') ||
                               (r.category_filter && r.category_filter !== 'ALL')) && (
@@ -1186,41 +1155,41 @@ export default function PayrollProcessingTab({
                               </div>
                             )}
                           </td>
-                          <td className="px-4 py-3 text-center">
+                          <td className="px-2.5 py-2.5 text-center whitespace-nowrap">
                             <button
                               onClick={(e) => { e.stopPropagation(); openRunDrawer(r); }}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-blue-50 text-slate-800 hover:text-[#1D4ED8] font-semibold tabular-nums cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 hover:bg-blue-50 text-slate-800 hover:text-[#1D4ED8] font-semibold tabular-nums cursor-pointer"
                               title="Click to inspect included employees"
                             >
                               <Users className="w-3 h-3" /> {r.employee_count ?? 0}
                             </button>
                           </td>
-                          <td className="px-4 py-3 text-right tabular-nums font-medium text-slate-900">
+                          <td className="px-2.5 py-2.5 text-right tabular-nums font-medium text-slate-900 whitespace-nowrap">
                             {formatInr(r.total_gross)}
                           </td>
-                          <td className="px-4 py-3 text-right tabular-nums text-slate-600">
+                          <td className="px-2.5 py-2.5 text-right tabular-nums text-slate-600 whitespace-nowrap">
                             {formatInr(r.total_employee_deductions)}
                           </td>
-                          <td className="px-4 py-3 text-right tabular-nums text-slate-600">
+                          <td className="px-2.5 py-2.5 text-right tabular-nums text-slate-600 whitespace-nowrap">
                             {formatInr(r.total_employer_contributions)}
                           </td>
-                          <td className="px-4 py-3 text-right tabular-nums font-bold text-[#1D4ED8]">
+                          <td className="px-2.5 py-2.5 text-right tabular-nums font-bold text-[#1D4ED8] whitespace-nowrap">
                             {formatInr(r.total_net_payable)}
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="px-2.5 py-2.5 whitespace-nowrap">
                             <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${statusMeta.cls}`}>
                               {statusMeta.label}
                             </span>
                           </td>
-                          <td className="px-4 py-3 font-mono text-[11px] text-slate-500 whitespace-nowrap">
+                          <td className="px-2.5 py-2.5 font-mono text-[11px] text-slate-500 whitespace-nowrap">
                             {r.created_at ? String(r.created_at).slice(0, 10) : '—'}
                           </td>
-                          <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
-                            <div className="flex items-center justify-end gap-1.5 relative">
+                          <td className="pl-2.5 pr-4 py-2.5 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                            <div className="flex items-center justify-end gap-1 relative whitespace-nowrap">
                               {renderPrimaryActions(r)}
                               <button
                                 onClick={() => setOpenMenuRunId(openMenuRunId === r.id ? null : r.id)}
-                                className="p-1.5 rounded border border-slate-200 text-slate-500 hover:text-slate-900 hover:bg-slate-50 cursor-pointer"
+                                className="p-1 rounded border border-slate-200 text-slate-500 hover:text-slate-900 hover:bg-slate-50 cursor-pointer"
                                 title="More workflow options"
                               >
                                 <MoreVertical className="w-3.5 h-3.5" />
