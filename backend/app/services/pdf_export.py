@@ -2,9 +2,12 @@
 Pure-Python Vector PDF (%PDF-1.4), Excel SpreadsheetML (.xls), and CSV export generators.
 Generates corporate Salary Slip PDF matching the structured side-by-side Earnings/Deductions layout.
 """
+import base64
 import csv
 import io
 import json
+import struct
+import zlib
 from datetime import datetime
 from html import escape
 from typing import Any, Dict, List, Optional, Tuple
@@ -139,8 +142,203 @@ def _draw_text(
         ops.append(f"q {rgb[0]:.3f} {rgb[1]:.3f} {rgb[2]:.3f} RG 0.6 w {tx:.2f} {y - 2.0:.2f} m {tx + approx_w:.2f} {y - 2.0:.2f} l S Q")
 
 
-def _assemble_pdf_pages(page_streams: List[str], page_w: float, page_h: float) -> bytes:
-    """Assemble multi-page %PDF-1.4 document with F1 Regular, F2 Bold, F3 Italic, F4 Courier."""
+def _paeth_predictor(a: int, b: int, c: int) -> int:
+    p = a + b - c
+    pa = abs(p - a)
+    pb = abs(p - b)
+    pc = abs(p - c)
+    if pa <= pb and pa <= pc:
+        return a
+    if pb <= pc:
+        return b
+    return c
+
+
+def _parse_png_to_pdf_image(raw_bytes: bytes) -> Optional[Dict[str, Any]]:
+    """Decode non-interlaced 8-bit PNG into an RGB FlateDecode PDF Image XObject composited over white."""
+    if not raw_bytes.startswith(b"\x89PNG\r\n\x1a\n"):
+        return None
+    pos = 8
+    ihdr: Optional[Tuple[int, int, int, int, int, int, int]] = None
+    plte = b""
+    trns = b""
+    idat_chunks: List[bytes] = []
+    while pos + 8 <= len(raw_bytes):
+        length, ctype = struct.unpack(">I4s", raw_bytes[pos : pos + 8])
+        pos += 8
+        cdata = raw_bytes[pos : pos + length]
+        pos += length + 4  # skip chunk data + CRC
+        if ctype == b"IHDR" and len(cdata) >= 13:
+            ihdr = struct.unpack(">IIBBBBB", cdata[:13])
+        elif ctype == b"PLTE":
+            plte = cdata
+        elif ctype == b"tRNS":
+            trns = cdata
+        elif ctype == b"IDAT":
+            idat_chunks.append(cdata)
+        elif ctype == b"IEND":
+            break
+    if not ihdr or not idat_chunks:
+        return None
+    width, height, bit_depth, color_type, _cm, _fm, interlace = ihdr
+    if bit_depth != 8 or interlace != 0 or width <= 0 or height <= 0 or width > 3000 or height > 3000:
+        return None
+    bpp_map = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}
+    bpp = bpp_map.get(color_type)
+    if not bpp:
+        return None
+    raw_scan = zlib.decompress(b"".join(idat_chunks))
+    stride = width * bpp
+    if len(raw_scan) < height * (1 + stride):
+        return None
+
+    rgb_out = bytearray()
+    prev = bytearray(stride)
+    idx_in = 0
+    for _y in range(height):
+        ftype = raw_scan[idx_in]
+        idx_in += 1
+        scan = raw_scan[idx_in : idx_in + stride]
+        idx_in += stride
+        recon = bytearray(stride)
+        if ftype == 0:
+            recon[:] = scan
+        elif ftype == 1:
+            for i in range(stride):
+                left = recon[i - bpp] if i >= bpp else 0
+                recon[i] = (scan[i] + left) & 0xFF
+        elif ftype == 2:
+            for i in range(stride):
+                recon[i] = (scan[i] + prev[i]) & 0xFF
+        elif ftype == 3:
+            for i in range(stride):
+                left = recon[i - bpp] if i >= bpp else 0
+                recon[i] = (scan[i] + ((left + prev[i]) >> 1)) & 0xFF
+        elif ftype == 4:
+            for i in range(stride):
+                left = recon[i - bpp] if i >= bpp else 0
+                up = prev[i]
+                up_left = prev[i - bpp] if i >= bpp else 0
+                recon[i] = (scan[i] + _paeth_predictor(left, up, up_left)) & 0xFF
+        else:
+            return None
+
+        if color_type == 2:
+            rgb_out.extend(recon)
+        elif color_type == 0:
+            for px in range(0, stride):
+                g = recon[px]
+                rgb_out.extend((g, g, g))
+        elif color_type == 3:
+            for px in range(0, stride):
+                pi = recon[px]
+                r, g, b = plte[pi * 3 : pi * 3 + 3] if pi * 3 + 3 <= len(plte) else (255, 255, 255)
+                a = trns[pi] if pi < len(trns) else 255
+                if a == 255:
+                    rgb_out.extend((r, g, b))
+                else:
+                    inv = 255 - a
+                    rgb_out.extend((
+                        (r * a + 255 * inv + 127) // 255,
+                        (g * a + 255 * inv + 127) // 255,
+                        (b * a + 255 * inv + 127) // 255,
+                    ))
+        elif color_type == 4:
+            for px in range(0, stride, 2):
+                g, a = recon[px], recon[px + 1]
+                v = g if a == 255 else (g * a + 255 * (255 - a) + 127) // 255
+                rgb_out.extend((v, v, v))
+        elif color_type == 6:
+            for px in range(0, stride, 4):
+                r, g, b, a = recon[px], recon[px + 1], recon[px + 2], recon[px + 3]
+                if a == 255:
+                    rgb_out.extend((r, g, b))
+                else:
+                    inv = 255 - a
+                    rgb_out.extend((
+                        (r * a + 255 * inv + 127) // 255,
+                        (g * a + 255 * inv + 127) // 255,
+                        (b * a + 255 * inv + 127) // 255,
+                    ))
+        prev = recon
+
+    return {
+        "width": width,
+        "height": height,
+        "color_space": "/DeviceRGB",
+        "filter": "/FlateDecode",
+        "data": zlib.compress(bytes(rgb_out)),
+    }
+
+
+def _parse_jpeg_to_pdf_image(raw_bytes: bytes) -> Optional[Dict[str, Any]]:
+    """Inspect JPEG SOF marker to build a /DCTDecode PDF Image XObject."""
+    if not raw_bytes.startswith(b"\xff\xd8"):
+        return None
+    pos = 2
+    n = len(raw_bytes)
+    while pos + 4 <= n:
+        if raw_bytes[pos] != 0xFF:
+            pos += 1
+            continue
+        while pos < n and raw_bytes[pos] == 0xFF:
+            pos += 1
+        if pos >= n:
+            break
+        marker = raw_bytes[pos]
+        pos += 1
+        if marker in (0xD8, 0xD9, 0x01) or (0xD0 <= marker <= 0xD7):
+            continue
+        if pos + 2 > n:
+            break
+        seg_len = struct.unpack(">H", raw_bytes[pos : pos + 2])[0]
+        if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
+            if pos + 8 <= n:
+                _prec, height, width, comps = struct.unpack(">BHHB", raw_bytes[pos + 2 : pos + 8])
+                if width > 0 and height > 0:
+                    cs = "/DeviceGray" if comps == 1 else ("/DeviceCMYK" if comps == 4 else "/DeviceRGB")
+                    return {
+                        "width": width,
+                        "height": height,
+                        "color_space": cs,
+                        "filter": "/DCTDecode",
+                        "data": raw_bytes,
+                    }
+            break
+        pos += seg_len
+    return None
+
+
+def _parse_data_url_to_pdf_image(data_url: str) -> Optional[Dict[str, Any]]:
+    """Parse data:image/(png|jpeg|jpg);base64,... string into a PDF Image XObject dict."""
+    s = (data_url or "").strip()
+    if not s.startswith("data:image/") or ";base64," not in s:
+        return None
+    try:
+        header, b64 = s.split(",", 1)
+        raw_bytes = base64.b64decode(b64)
+        hl = header.lower()
+        if "jpeg" in hl or "jpg" in hl:
+            return _parse_jpeg_to_pdf_image(raw_bytes)
+        if "png" in hl:
+            return _parse_png_to_pdf_image(raw_bytes)
+    except Exception:
+        return None
+    return None
+
+
+def _fit_box(w: float, h: float, max_w: float, max_h: float) -> Tuple[float, float]:
+    scale = min(max_w / max(1.0, float(w)), max_h / max(1.0, float(h)))
+    return (float(w) * scale, float(h) * scale)
+
+
+def _assemble_pdf_pages(
+    page_streams: List[str],
+    page_w: float,
+    page_h: float,
+    images: Optional[Dict[str, Dict[str, Any]]] = None,
+) -> bytes:
+    """Assemble multi-page %PDF-1.4 document with F1..F4 fonts and optional Image XObjects."""
     objects: List[bytes] = [
         b"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
         b"",  # 2: Pages placeholder
@@ -149,8 +347,23 @@ def _assemble_pdf_pages(page_streams: List[str], page_w: float, page_h: float) -
         b"5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique >>\nendobj\n",
         b"6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>\nendobj\n",
     ]
-    page_ids: List[int] = []
     next_id = 7
+    xobj_entries: List[str] = []
+    for img_name, img_info in sorted((images or {}).items()):
+        img_id = next_id
+        next_id += 1
+        img_data = img_info["data"]
+        img_hdr = (
+            f"{img_id} 0 obj\n"
+            f"<< /Type /XObject /Subtype /Image /Width {int(img_info['width'])} /Height {int(img_info['height'])} "
+            f"/ColorSpace {img_info['color_space']} /BitsPerComponent 8 "
+            f"/Filter {img_info['filter']} /Length {len(img_data)} >>\nstream\n"
+        ).encode("ascii")
+        objects.append(img_hdr + img_data + b"\nendstream\nendobj\n")
+        xobj_entries.append(f"/{img_name} {img_id} 0 R")
+
+    xobj_clause = f" /XObject << {' '.join(xobj_entries)} >>" if xobj_entries else ""
+    page_ids: List[int] = []
     for stream in page_streams:
         sbytes = stream.encode("latin-1", errors="replace")
         cid = next_id
@@ -164,7 +377,7 @@ def _assemble_pdf_pages(page_streams: List[str], page_w: float, page_h: float) -
         )
         objects.append(
             f"{pid} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {int(page_w)} {int(page_h)}] "
-            f"/Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> >> /Contents {cid} 0 R >>\nendobj\n".encode("ascii")
+            f"/Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >>{xobj_clause} >> /Contents {cid} 0 R >>\nendobj\n".encode("ascii")
         )
     kids = " ".join(f"{pid} 0 R" for pid in page_ids)
     objects[1] = f"2 0 obj\n<< /Type /Pages /Kids [{kids}] /Count {len(page_ids)} >>\nendobj\n".encode("ascii")
@@ -277,16 +490,36 @@ def generate_payslip_pdf(
     SLATE = (0.278, 0.333, 0.412)         # #475569
     DIVIDER = (0.886, 0.910, 0.941)       # #E2E8F0
 
+    logo_url = (cfg.get("company_logo_data_url") or "").strip() or det.get("logo_data_url", "")
+    sig_url = (cfg.get("signature_data_url") or "").strip() or det.get("signature_data_url", "")
+    logo_img = _parse_data_url_to_pdf_image(logo_url)
+    sig_img = _parse_data_url_to_pdf_image(sig_url)
+    pdf_images: Dict[str, Dict[str, Any]] = {}
+    if logo_img:
+        pdf_images["ImLogo"] = logo_img
+    if sig_img:
+        pdf_images["ImSig"] = sig_img
+
     ops: List[str] = []
     # Page white canvas
     ops.append(f"0.984 0.990 1.000 rg 0 0 {W:.0f} {H:.0f} re f")
 
     # 1. Header Band (3 columns)
-    # Geometric two-tone 'A' emblem
-    ops.append(f"q {BLUE_DARK[0]:.3f} {BLUE_DARK[1]:.3f} {BLUE_DARK[2]:.3f} rg 38 516 m 54 552 l 59 542 l 48 516 l h f Q")
-    ops.append(f"q {BLUE_HEADER[0]:.3f} {BLUE_HEADER[1]:.3f} {BLUE_HEADER[2]:.3f} rg 54 552 m 72 516 l 62 516 l 54 534 l h f Q")
-    ops.append(f"q {BLUE_HEADER[0]:.3f} {BLUE_HEADER[1]:.3f} {BLUE_HEADER[2]:.3f} rg 49 524 m 63 524 l 60 530 l 51 530 l h f Q")
-    _draw_text(ops, 80, 526, comp_name[:26], font="/F2", size=17.5, rgb=BLUE_DARK)
+    if logo_img:
+        draw_w, draw_h = _fit_box(logo_img["width"], logo_img["height"], 78.0, 38.0)
+        draw_y = 533.0 - (draw_h / 2.0)
+        ops.append(f"q {draw_w:.2f} 0 0 {draw_h:.2f} 38.00 {draw_y:.2f} cm /ImLogo Do Q")
+        name_x = 38.0 + draw_w + 10.0
+    else:
+        # Geometric two-tone 'A' emblem
+        ops.append(f"q {BLUE_DARK[0]:.3f} {BLUE_DARK[1]:.3f} {BLUE_DARK[2]:.3f} rg 38 516 m 54 552 l 59 542 l 48 516 l h f Q")
+        ops.append(f"q {BLUE_HEADER[0]:.3f} {BLUE_HEADER[1]:.3f} {BLUE_HEADER[2]:.3f} rg 54 552 m 72 516 l 62 516 l 54 534 l h f Q")
+        ops.append(f"q {BLUE_HEADER[0]:.3f} {BLUE_HEADER[1]:.3f} {BLUE_HEADER[2]:.3f} rg 49 524 m 63 524 l 60 530 l 51 530 l h f Q")
+        name_x = 80.0
+
+    name_len = len(comp_name)
+    name_size = 17.5 if name_len <= 20 and name_x <= 95 else (14.5 if name_len <= 26 else (12.5 if name_len <= 32 else 11.0))
+    _draw_text(ops, name_x, 526, comp_name[:34], font="/F2", size=name_size, rgb=BLUE_DARK)
 
     # Center title + rounded period pill
     _draw_text(ops, 421, 531, "Salary Slip", font="/F2", size=20.0, rgb=NAVY, align="center")
@@ -433,16 +666,21 @@ def generate_payslip_pdf(
         _draw_text(ops, 42, ny, f"-  {str(nline)}", font="/F1", size=8.3, rgb=SLATE)
         ny -= 12.0
 
-    # Vector cursive signature curve + Authorized Signatory block
-    ops.append(
-        f"q {NAVY[0]:.3f} {NAVY[1]:.3f} {NAVY[2]:.3f} RG 1.2 w "
-        f"668 50 m 678 72 686 44 696 62 c 702 72 706 48 716 58 c 724 66 734 52 752 60 c S Q"
-    )
+    # Uploaded Signature Image OR Vector cursive signature curve + Authorized Signatory block
+    if sig_img:
+        s_w, s_h = _fit_box(sig_img["width"], sig_img["height"], 124.0, 34.0)
+        s_x = 720.0 - (s_w / 2.0)
+        ops.append(f"q {s_w:.2f} 0 0 {s_h:.2f} {s_x:.2f} 44.00 cm /ImSig Do Q")
+    else:
+        ops.append(
+            f"q {NAVY[0]:.3f} {NAVY[1]:.3f} {NAVY[2]:.3f} RG 1.2 w "
+            f"668 50 m 678 72 686 44 696 62 c 702 72 706 48 716 58 c 724 66 734 52 752 60 c S Q"
+        )
     ops.append(f"q {SLATE[0]:.3f} {SLATE[1]:.3f} {SLATE[2]:.3f} RG 0.8 w 648 42 m 792 42 l S Q")
     _draw_text(ops, 720, 30, signatory_title, font="/F2", size=9.5, rgb=NAVY, align="center")
     _draw_text(ops, 720, 18, signatory_subtitle, font="/F1", size=8.5, rgb=SLATE, align="center")
 
-    return _assemble_pdf_pages(["\n".join(ops)], W, H)
+    return _assemble_pdf_pages(["\n".join(ops)], W, H, images=pdf_images)
 
 
 def generate_report_pdf(title: str, headers: List[str], rows: List[List[Any]]) -> bytes:

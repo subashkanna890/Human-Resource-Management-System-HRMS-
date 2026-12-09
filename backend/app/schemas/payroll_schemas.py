@@ -224,17 +224,40 @@ class RulesSettingsIn(BaseModel):
     strict_sequence_dependency: bool = True
     show_zero_lines_on_pdf: bool = True
     company_display_name: str = ""
+    company_logo_data_url: str = ""
     company_address: str = ""
     hr_email: str = "hr@nexushrms.com"
     company_website: str = "www.nexushrms.com"
     default_payment_mode: str = "Bank Transfer"
     signatory_title: str = "Authorized Signatory"
     signatory_subtitle: str = "HR Department"
+    signature_data_url: str = ""
     slip_notes: List[str] = [
         "This is a computer-generated salary slip and does not require a signature.",
         "All amounts are in Indian Rupees (INR).",
         "For any queries, please contact the HR department.",
     ]
+    sync_company_master: bool = True
+
+
+class BrandingSettingsIn(BaseModel):
+    company_id: int = 1
+    company_display_name: str = ""
+    company_logo_data_url: str = ""
+    company_address: str = ""
+    hr_email: str = "hr@nexushrms.com"
+    company_website: str = "www.nexushrms.com"
+    default_payment_mode: str = "Bank Transfer"
+    signatory_title: str = "Authorized Signatory"
+    signatory_subtitle: str = "HR Department"
+    signature_data_url: str = ""
+    slip_notes: List[str] = [
+        "This is a computer-generated salary slip and does not require a signature.",
+        "All amounts are in Indian Rupees (INR).",
+        "For any queries, please contact the HR department.",
+    ]
+    show_zero_lines_on_pdf: bool = True
+    sync_company_master: bool = True
 
 
 class RulePreviewIn(BaseModel):

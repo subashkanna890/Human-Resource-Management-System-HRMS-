@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Settings, Users, Shield, Globe, Check, Building2, Plus, Trash2, GitBranch, Activity } from 'lucide-react';
 import { api } from '../api';
+import CompanyBrandingSettingsPanel from './payroll/CompanyBrandingSettingsPanel';
 
 const DEFAULT_ACCESS_RULES = [
   { name: 'hr.employee.user', model: 'Employee Directory', r: true, w: false, c: false, d: false },
@@ -88,6 +89,7 @@ export default function SettingsModule({ data, refresh, notify }) {
       <aside className="w-60 bg-white border-r border-slate-200 text-slate-700 shrink-0 py-4 px-3 space-y-1 text-sm">
         {[
           { id: 'attendances', label: 'Attendance & General', icon: Settings },
+          { id: 'branding', label: 'Company Logo & Signature', icon: Building2 },
           { id: 'users', label: 'Users & Companies', icon: Users },
           { id: 'portal', label: 'Portal Access Management', icon: Globe },
           { id: 'access', label: 'Access Rights Matrix', icon: Shield },
@@ -149,6 +151,12 @@ export default function SettingsModule({ data, refresh, notify }) {
                 </label>
               ))}
             </div>
+          </div>
+        )}
+
+        {section === 'branding' && (
+          <div className="max-w-5xl">
+            <CompanyBrandingSettingsPanel notify={notify} refresh={refresh} />
           </div>
         )}
 

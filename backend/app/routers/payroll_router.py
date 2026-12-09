@@ -21,10 +21,10 @@ from app.models.payroll_models import (
     StatutoryConfiguration, StatutorySlab,
 )
 from app.schemas.payroll_schemas import (
-    AdjustmentIn, ComponentIn, EmployeeRuleInputIn, EmployeeSalaryIn,
-    FormulaValidateIn, PeriodIn, RuleCategoryIn, RuleImportIn, RuleIn,
-    RuleParameterIn, RulePreviewIn, RuleTestIn, RulesSettingsIn, RunActionIn,
-    RunCreateIn, SalaryInputTypeIn, SalaryRevisionIn, StatutoryIn,
+    AdjustmentIn, BrandingSettingsIn, ComponentIn, EmployeeRuleInputIn,
+    EmployeeSalaryIn, FormulaValidateIn, PeriodIn, RuleCategoryIn, RuleImportIn,
+    RuleIn, RuleParameterIn, RulePreviewIn, RuleTestIn, RulesSettingsIn,
+    RunActionIn, RunCreateIn, SalaryInputTypeIn, SalaryRevisionIn, StatutoryIn,
     StructureIn, StructureRuleAssignIn, StructureRuleSequenceIn,
 )
 from app.services.payroll_seed import DEFAULT_SALARY_RULES_SETTINGS
@@ -493,6 +493,60 @@ def _get_rules_settings(db: Session) -> Dict[str, Any]:
     return {**DEFAULT_SALARY_RULES_SETTINGS, **(stored if isinstance(stored, dict) else {})}
 
 
+def _sync_company_branding_to_master(db: Session, company_id: int, data: Dict[str, Any], sync_name: bool = True) -> None:
+    """Mirror payslip logo, signature, and optional company name into ResCompany statutory_config_json."""
+    comp = db.query(ResCompany).filter(ResCompany.id == company_id).first()
+    if not comp:
+        return
+    try:
+        curr_stat = json.loads(comp.statutory_config_json or "{}")
+    except Exception:
+        curr_stat = {}
+    det = dict(curr_stat.get("company_details") or {})
+    det["logo_data_url"] = (data.get("company_logo_data_url") or "").strip()
+    det["signature_data_url"] = (data.get("signature_data_url") or "").strip()
+    if (data.get("hr_email") or "").strip():
+        det["email"] = (data.get("hr_email") or "").strip()
+    if (data.get("company_website") or "").strip():
+        det["website"] = (data.get("company_website") or "").strip()
+    curr_stat["company_details"] = det
+    comp.statutory_config_json = json.dumps(curr_stat)
+    display_name = (data.get("company_display_name") or "").strip()
+    if sync_name and display_name:
+        comp.name = display_name
+    db.commit()
+
+
+def _resolve_branding_payload(db: Session, company_id: int = 1) -> Dict[str, Any]:
+    """Build consolidated branding + signature settings with fallback to ResCompany."""
+    settings = _get_rules_settings(db)
+    comp = db.query(ResCompany).filter(ResCompany.id == company_id).first()
+    det: Dict[str, Any] = {}
+    if comp:
+        try:
+            det = json.loads(getattr(comp, "statutory_config_json", "{}") or "{}").get("company_details", {})
+        except Exception:
+            det = {}
+    addr_auto = ", ".join(
+        [p for p in [det.get("street", ""), det.get("city", ""), det.get("state", ""), det.get("zip", "")] if p]
+    ) or (getattr(comp, "country_name", "India") if comp else "India")
+    return {
+        "company_id": company_id,
+        "company_display_name": (settings.get("company_display_name") or "").strip() or (comp.name if comp else "Nexus Tech India Pvt Ltd"),
+        "company_logo_data_url": (settings.get("company_logo_data_url") or "").strip() or det.get("logo_data_url", ""),
+        "company_address": (settings.get("company_address") or "").strip() or addr_auto,
+        "hr_email": (settings.get("hr_email") or "").strip() or det.get("email", "") or "hr@nexushrms.com",
+        "company_website": (settings.get("company_website") or "").strip() or det.get("website", "") or "www.nexushrms.com",
+        "default_payment_mode": (settings.get("default_payment_mode") or "").strip() or "Bank Transfer",
+        "signatory_title": (settings.get("signatory_title") or "").strip() or "Authorized Signatory",
+        "signatory_subtitle": (settings.get("signatory_subtitle") or "").strip() or "HR Department",
+        "signature_data_url": (settings.get("signature_data_url") or "").strip() or det.get("signature_data_url", ""),
+        "slip_notes": settings.get("slip_notes") or DEFAULT_SALARY_RULES_SETTINGS["slip_notes"],
+        "show_zero_lines_on_pdf": bool(settings.get("show_zero_lines_on_pdf", True)),
+        "sync_company_master": bool(settings.get("sync_company_master", True)),
+    }
+
+
 @router.get("/rules-settings")
 def get_salary_rules_settings(current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
     _require_hr_rules_settings(current_user)
@@ -505,8 +559,58 @@ def update_salary_rules_settings(req: RulesSettingsIn, current_user: dict = Depe
     before = _get_rules_settings(db)
     data = req.model_dump()
     set_json_setting(db, "salary_rules_settings", data)
-    _payroll_audit(db, current_user, 1, "salary_rules_settings", "config", "UPDATE", before=before, after=data)
+    if req.sync_company_master:
+        _sync_company_branding_to_master(db, 1, data, sync_name=bool((req.company_display_name or "").strip()))
+    _payroll_audit(db, current_user, 1, "salary_rules_settings", "config", "UPDATE", before=before, after={**data, "company_logo_data_url": "<omitted>" if data.get("company_logo_data_url") else "", "signature_data_url": "<omitted>" if data.get("signature_data_url") else ""})
     return data
+
+
+@router.get("/branding-settings")
+def get_branding_settings(company_id: int = 1, current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    if current_user.get("role_key") not in ("hr_admin", "system_admin"):
+        raise HTTPException(403, "Company branding & signature settings require HR or System Admin authorization.")
+    return _resolve_branding_payload(db, company_id)
+
+
+@router.put("/branding-settings")
+def update_branding_settings(req: BrandingSettingsIn, current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    if current_user.get("role_key") not in ("hr_admin", "system_admin"):
+        raise HTTPException(403, "Company branding & signature settings require HR or System Admin authorization.")
+    before = _get_rules_settings(db)
+    payload = req.model_dump()
+    merged = {
+        **before,
+        "company_display_name": payload.get("company_display_name", ""),
+        "company_logo_data_url": payload.get("company_logo_data_url", ""),
+        "company_address": payload.get("company_address", ""),
+        "hr_email": payload.get("hr_email", "hr@nexushrms.com"),
+        "company_website": payload.get("company_website", "www.nexushrms.com"),
+        "default_payment_mode": payload.get("default_payment_mode", "Bank Transfer"),
+        "signatory_title": payload.get("signatory_title", "Authorized Signatory"),
+        "signatory_subtitle": payload.get("signatory_subtitle", "HR Department"),
+        "signature_data_url": payload.get("signature_data_url", ""),
+        "slip_notes": payload.get("slip_notes") or DEFAULT_SALARY_RULES_SETTINGS["slip_notes"],
+        "show_zero_lines_on_pdf": bool(payload.get("show_zero_lines_on_pdf", True)),
+        "sync_company_master": bool(payload.get("sync_company_master", True)),
+    }
+    set_json_setting(db, "salary_rules_settings", merged)
+    _sync_company_branding_to_master(
+        db,
+        req.company_id or 1,
+        merged,
+        sync_name=bool(req.sync_company_master and (req.company_display_name or "").strip()),
+    )
+    _payroll_audit(
+        db,
+        current_user,
+        req.company_id or 1,
+        "branding_settings",
+        "company_branding",
+        "UPDATE",
+        before={"company_display_name": before.get("company_display_name", "")},
+        after={"company_display_name": merged.get("company_display_name", ""), "has_logo": bool(merged.get("company_logo_data_url")), "has_signature": bool(merged.get("signature_data_url"))},
+    )
+    return _resolve_branding_payload(db, req.company_id or 1)
 
 
 @router.get("/rule-categories")
@@ -1912,12 +2016,14 @@ def _serialize_payslip(db: Session, ps: PayrollPayslip) -> Dict[str, Any]:
     d["pay_date"] = (per.deadline_date or per.date_end) if per else ""
     d["payslip_branding"] = {
         "company_name": (settings.get("company_display_name") or "").strip() or (comp.name if comp else "NexusHRMS"),
+        "company_logo_data_url": (settings.get("company_logo_data_url") or "").strip() or det.get("logo_data_url", ""),
         "address": addr,
         "hr_email": (settings.get("hr_email") or "").strip() or det.get("email", "") or "hr@nexushrms.com",
         "website": (settings.get("company_website") or "").strip() or det.get("website", "") or "www.nexushrms.com",
         "payment_mode": (settings.get("default_payment_mode") or "").strip() or "Bank Transfer",
         "signatory_title": (settings.get("signatory_title") or "").strip() or "Authorized Signatory",
         "signatory_subtitle": (settings.get("signatory_subtitle") or "").strip() or "HR Department",
+        "signature_data_url": (settings.get("signature_data_url") or "").strip() or det.get("signature_data_url", ""),
         "notes": settings.get("slip_notes") or [],
         "show_zero_lines_on_pdf": bool(settings.get("show_zero_lines_on_pdf", True)),
     }

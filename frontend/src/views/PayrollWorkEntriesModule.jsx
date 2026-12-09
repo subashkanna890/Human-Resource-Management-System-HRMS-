@@ -9,6 +9,7 @@ import {
   Landmark,
   Layers,
   LayoutDashboard,
+  Settings,
   SlidersHorizontal,
   Table2,
   Users,
@@ -21,6 +22,7 @@ import SalaryRulesTab from './payroll/SalaryRulesTab';
 import EmployeeSalaryTab from './payroll/EmployeeSalaryTab';
 import PayrollProcessingTab from './payroll/PayrollProcessingTab';
 import PayslipsAndRegisterTab from './payroll/PayslipsAndRegisterTab';
+import CompanyBrandingSettingsPanel from './payroll/CompanyBrandingSettingsPanel';
 import { StatutorySettingsTab, PayrollReportsTab } from './payroll/StatutoryAndReportsTab';
 
 export default function PayrollWorkEntriesModule({ data, refresh, notify, currentUser }) {
@@ -45,6 +47,7 @@ export default function PayrollWorkEntriesModule({ data, refresh, notify, curren
     { id: 'statutory', label: 'Statutory Settings', icon: Landmark, allow: !isEmployee && !isManager },
     { id: 'reports', label: 'Payroll Reports', icon: BarChart3, allow: !isEmployee },
     { id: 'work_entries', label: 'Work Entries', icon: Clock, allow: !isEmployee && !isManager },
+    { id: 'branding_settings', label: 'Slip & Branding Settings', icon: Settings, allow: !isEmployee && !isManager && canConfigure },
   ];
   const visibleTabs = allTabs.filter((t) => t.allow);
 
@@ -201,6 +204,8 @@ export default function PayrollWorkEntriesModule({ data, refresh, notify, curren
             payslips={payslips}
             mode={activeTab === 'register' ? 'register' : 'payslips'}
             notify={notify}
+            canConfigure={canConfigure}
+            onOpenBrandingSettings={() => setSubMenu('branding_settings')}
           />
         )}
 
@@ -250,6 +255,14 @@ export default function PayrollWorkEntriesModule({ data, refresh, notify, curren
               </tbody>
             </table>
           </div>
+        )}
+
+        {activeTab === 'branding_settings' && (
+          <CompanyBrandingSettingsPanel
+            notify={notify}
+            reloadAll={reloadAll}
+            refresh={refresh}
+          />
         )}
       </div>
     </div>

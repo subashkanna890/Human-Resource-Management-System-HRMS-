@@ -1,6 +1,9 @@
+import base64
 import os
+import struct
 import sys
 import unittest
+import zlib
 from fastapi import HTTPException
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -9,6 +12,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 
 from app.database import Base
 from app.models import models, payroll_models  # noqa: F401
+from app.models.models import ResCompany
 from app.models.payroll_models import (
     PayrollAdjustment,
     PayrollPayslipLine,
@@ -26,14 +30,17 @@ from app.routers.payroll_router import (
     create_rule,
     create_run,
     download_payslip_pdf,
+    get_branding_settings,
     get_salary_rules_settings,
     lock_run,
+    update_branding_settings,
     update_rule,
     update_salary_rules_settings,
     validate_formula,
 )
 from app.schemas.payroll_schemas import (
     AdjustmentIn,
+    BrandingSettingsIn,
     EmployeeSalaryIn,
     FormulaValidateIn,
     PeriodIn,
@@ -373,6 +380,78 @@ class TestOdooSalaryRulesEngine(unittest.TestCase):
         self.assertIn("Net Payable", raw_pdf)
         self.assertIn("Amount in Words", raw_pdf)
         self.assertIn("Authorized Signatory", raw_pdf)
+
+    def test_12_company_branding_signature_settings_and_pdf_image_embedding(self):
+        # Build a valid 2x2 RGBA PNG data URL (filter byte 0 per row)
+        def _chunk(ctype: bytes, data: bytes) -> bytes:
+            return struct.pack(">I", len(data)) + ctype + data + struct.pack(">I", zlib.crc32(ctype + data) & 0xFFFFFFFF)
+
+        ihdr = struct.pack(">IIBBBBB", 2, 2, 8, 6, 0, 0, 0)
+        # 2 scanlines: filter=0 + 2 RGBA pixels per row
+        raw_scanlines = b"\x00\x12\x3c\x73\xff\x1e\x66\xb3\xff\x00\x17\x5e\xa8\xff\x20\x40\x80\x80"
+        png_bytes = b"\x89PNG\r\n\x1a\n" + _chunk(b"IHDR", ihdr) + _chunk(b"IDAT", zlib.compress(raw_scanlines)) + _chunk(b"IEND", b"")
+        png_data_url = "data:image/png;base64," + base64.b64encode(png_bytes).decode("ascii")
+
+        # Build a minimal JPEG header with SOF0 (Baseline DCT 4x2 RGB) data URL
+        jpeg_bytes = b"\xff\xd8\xff\xc0\x00\x0b\x08\x00\x02\x00\x04\x03\x01\x11\x00\xff\xd9"
+        jpeg_data_url = "data:image/jpeg;base64," + base64.b64encode(jpeg_bytes).decode("ascii")
+
+        # Employee & Manager cannot access /branding-settings
+        for blocked in (self.emp_user, self.mgr_user):
+            with self.assertRaises(HTTPException) as ctx:
+                get_branding_settings(1, blocked, self.db)
+            self.assertEqual(ctx.exception.status_code, 403)
+
+        # HR & System Admin can read and edit company name, logo, and signature
+        saved = update_branding_settings(
+            BrandingSettingsIn(
+                company_id=1,
+                company_display_name="Orion Global Systems Pvt Ltd",
+                company_logo_data_url=png_data_url,
+                signature_data_url=jpeg_data_url,
+                signatory_title="Director HR",
+                signatory_subtitle="Corporate Payroll",
+                sync_company_master=True,
+            ),
+            self.admin_user,
+            self.db,
+        )
+        self.assertEqual(saved["company_display_name"], "Orion Global Systems Pvt Ltd")
+        self.assertEqual(saved["company_logo_data_url"], png_data_url)
+        self.assertEqual(saved["signature_data_url"], jpeg_data_url)
+
+        # Verify Company Master was synchronized
+        comp = self.db.query(ResCompany).filter(ResCompany.id == 1).first()
+        self.assertEqual(comp.name, "Orion Global Systems Pvt Ltd")
+
+        # Create simple rule & calculate payslip, then check generated PDF embeds both XObject images
+        create_rule(
+            RuleIn(
+                company_id=1, name="Basic Salary", code="BR_BASIC",
+                category_code="BASIC", structure_ids=[self.struct_id], sequence=10,
+                amount_select="fix", amount_fix=40000,
+            ),
+            self.hr_user,
+            self.db,
+        )
+        run = create_run(RunCreateIn(company_id=1, period_id=self.per["id"]), self.hr_user, self.db)
+        prev = calculate_run(run["id"], self.hr_user, self.db)
+        slip = next(p for p in prev["payslips"] if p["employee_id"] == 2)
+
+        self.assertEqual(slip["payslip_branding"]["company_name"], "Orion Global Systems Pvt Ltd")
+        self.assertEqual(slip["payslip_branding"]["company_logo_data_url"], png_data_url)
+        self.assertEqual(slip["payslip_branding"]["signature_data_url"], jpeg_data_url)
+
+        pdf_resp = download_payslip_pdf(slip["id"], self.hr_user, self.db)
+        raw_pdf = pdf_resp.body.decode("latin-1", errors="ignore")
+        self.assertTrue(pdf_resp.body.startswith(b"%PDF-1.4"))
+        self.assertIn("Orion Global Systems Pvt Ltd", raw_pdf)
+        self.assertIn("Director HR", raw_pdf)
+        self.assertIn("/Subtype /Image", raw_pdf)
+        self.assertIn("/FlateDecode", raw_pdf)
+        self.assertIn("/DCTDecode", raw_pdf)
+        self.assertIn("/ImLogo Do", raw_pdf)
+        self.assertIn("/ImSig Do", raw_pdf)
 
 
 if __name__ == "__main__":

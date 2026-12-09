@@ -395,6 +395,18 @@ def update_company(company_id: int, payload: dict, db: Session = Depends(get_db)
         comp.statutory_config_json = json.dumps(curr_stat)
     db.commit()
     db.refresh(comp)
+    if company_id == 1:
+        rules_cfg = get_json_setting(db, "salary_rules_settings", {})
+        if isinstance(rules_cfg, dict) and rules_cfg.get("sync_company_master", True):
+            if "name" in payload and payload["name"]:
+                rules_cfg["company_display_name"] = payload["name"]
+            if "details" in payload and isinstance(payload["details"], dict):
+                det_p = payload["details"]
+                if "logo_data_url" in det_p:
+                    rules_cfg["company_logo_data_url"] = det_p.get("logo_data_url") or ""
+                if "signature_data_url" in det_p:
+                    rules_cfg["signature_data_url"] = det_p.get("signature_data_url") or ""
+            set_json_setting(db, "salary_rules_settings", rules_cfg)
     return to_dict(comp)
 
 

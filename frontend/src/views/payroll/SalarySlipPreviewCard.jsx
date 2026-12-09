@@ -128,13 +128,21 @@ export default function SalarySlipPreviewCard({ payslip, onDownloadPdf }) {
       <div className="p-5 sm:p-7 bg-[#FAFBFD] space-y-5">
         {/* 3-Column Header */}
         <div className="grid grid-cols-1 md:grid-cols-12 items-center gap-4">
-          <div className="md:col-span-4 flex items-center gap-2.5">
-            <svg viewBox="0 0 40 36" className="w-8 h-8 shrink-0" aria-hidden="true">
-              <path d="M4 33 L18 3 L23 12 L13 33 Z" fill="#123C73" />
-              <path d="M18 3 L36 33 L26 33 L18 17 Z" fill="#1E66B3" />
-              <path d="M13 24 L27 24 L24 18 L15 18 Z" fill="#175EA8" />
-            </svg>
-            <span className="text-lg font-extrabold tracking-tight text-[#123C73]">
+          <div className="md:col-span-4 flex items-center gap-2.5 min-w-0">
+            {branding.company_logo_data_url ? (
+              <img
+                src={branding.company_logo_data_url}
+                alt={branding.company_name || 'Company Logo'}
+                className="h-9 max-w-[100px] object-contain shrink-0 rounded-xs"
+              />
+            ) : (
+              <svg viewBox="0 0 40 36" className="w-8 h-8 shrink-0" aria-hidden="true">
+                <path d="M4 33 L18 3 L23 12 L13 33 Z" fill="#123C73" />
+                <path d="M18 3 L36 33 L26 33 L18 17 Z" fill="#1E66B3" />
+                <path d="M13 24 L27 24 L24 18 L15 18 Z" fill="#175EA8" />
+              </svg>
+            )}
+            <span className="text-lg font-extrabold tracking-tight text-[#123C73] leading-snug break-words">
               {branding.company_name}
             </span>
           </div>
@@ -278,14 +286,22 @@ export default function SalarySlipPreviewCard({ payslip, onDownloadPdf }) {
             </ul>
           </div>
           <div className="text-center sm:min-w-[180px] shrink-0">
-            <svg viewBox="0 0 120 32" className="w-28 h-8 mx-auto text-slate-800" fill="none" aria-hidden="true">
-              <path
-                d="M14 24 C22 4, 28 28, 38 14 C46 2, 52 24, 64 16 C74 8, 86 22, 106 14"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
+            {branding.signature_data_url ? (
+              <img
+                src={branding.signature_data_url}
+                alt={branding.signatory_title || 'Authorized Signature'}
+                className="h-9 max-w-[140px] object-contain mx-auto mb-1"
               />
-            </svg>
+            ) : (
+              <svg viewBox="0 0 120 32" className="w-28 h-8 mx-auto text-slate-800" fill="none" aria-hidden="true">
+                <path
+                  d="M14 24 C22 4, 28 28, 38 14 C46 2, 52 24, 64 16 C74 8, 86 22, 106 14"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                />
+              </svg>
+            )}
             <div className="border-t border-slate-500 pt-1 text-xs font-bold text-slate-900">
               {branding.signatory_title}
             </div>

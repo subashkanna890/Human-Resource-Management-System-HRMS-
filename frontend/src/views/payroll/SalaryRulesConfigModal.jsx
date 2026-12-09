@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Building2,
   FileText,
   FolderTree,
   Layers,
@@ -11,10 +12,12 @@ import {
   X,
 } from 'lucide-react';
 import { api } from '../../api';
+import CompanyBrandingSettingsPanel from './CompanyBrandingSettingsPanel';
 
 export default function SalaryRulesConfigModal({
   open,
   onClose,
+  initialTab = 'categories',
   ruleCategories = [],
   ruleParameters = [],
   inputTypes = [],
@@ -23,7 +26,7 @@ export default function SalaryRulesConfigModal({
   reloadAll,
   notify,
 }) {
-  const [tab, setTab] = useState('categories');
+  const [tab, setTab] = useState(initialTab);
   const [settings, setSettings] = useState({
     default_rounding_mode: 'nearest_rupee',
     enable_python_sandbox: true,
@@ -31,17 +34,20 @@ export default function SalaryRulesConfigModal({
     strict_sequence_dependency: true,
     show_zero_lines_on_pdf: true,
     company_display_name: '',
+    company_logo_data_url: '',
     company_address: '',
     hr_email: 'hr@nexushrms.com',
     company_website: 'www.nexushrms.com',
     default_payment_mode: 'Bank Transfer',
     signatory_title: 'Authorized Signatory',
     signatory_subtitle: 'HR Department',
+    signature_data_url: '',
     slip_notes: [
       'This is a computer-generated salary slip and does not require a signature.',
       'All amounts are in Indian Rupees (INR).',
       'For any queries, please contact the HR department.',
     ],
+    sync_company_master: true,
   });
   const [empInputs, setEmpInputs] = useState([]);
   const [errMsg, setErrMsg] = useState('');
@@ -67,6 +73,7 @@ export default function SalaryRulesConfigModal({
 
   useEffect(() => {
     if (!open) return;
+    setTab(initialTab || 'categories');
     setErrMsg('');
     api.getSalaryRulesSettings()
       .then((res) => {
@@ -76,7 +83,7 @@ export default function SalaryRulesConfigModal({
     api.listEmployeeRuleInputs()
       .then((list) => setEmpInputs(list || []))
       .catch(() => {});
-  }, [open]);
+  }, [open, initialTab]);
 
   if (!open) return null;
 
@@ -122,10 +129,11 @@ export default function SalaryRulesConfigModal({
         {/* Sub-Tabs */}
         <div className="px-5 py-2 border-b border-slate-200 bg-slate-50 flex flex-wrap gap-1.5 text-xs">
           {[
+            { id: 'branding', label: 'Company Logo, Name & Signature', icon: Building2 },
             { id: 'categories', label: 'Rule Categories', icon: FolderTree },
             { id: 'parameters', label: 'Rule Parameters', icon: Layers },
             { id: 'inputs', label: 'Salary Inputs & Contract Inputs', icon: Plus },
-            { id: 'engine', label: 'Engine & Salary Slip PDF', icon: FileText },
+            { id: 'engine', label: 'Engine & Salary Slip Policies', icon: FileText },
           ].map((t) => {
             const Icon = t.icon;
             const active = tab === t.id;
@@ -148,6 +156,14 @@ export default function SalaryRulesConfigModal({
             <div className="bg-red-50 border border-red-200 text-red-700 px-3.5 py-2.5 rounded-lg font-medium">
               {errMsg}
             </div>
+          )}
+
+          {/* TAB 0: COMPANY LOGO, NAME & SIGNATURE */}
+          {tab === 'branding' && (
+            <CompanyBrandingSettingsPanel
+              notify={notify}
+              reloadAll={reloadAll}
+            />
           )}
 
           {/* TAB 1: RULE CATEGORIES */}

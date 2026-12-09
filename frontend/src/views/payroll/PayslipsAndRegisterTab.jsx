@@ -1,9 +1,15 @@
 import React, { useState } from 'react';
-import { Download, FileText } from 'lucide-react';
+import { Download, Edit3, FileText } from 'lucide-react';
 import { api } from '../../api';
 import SalarySlipPreviewCard from './SalarySlipPreviewCard';
 
-export default function PayslipsAndRegisterTab({ payslips = [], mode = 'payslips', notify }) {
+export default function PayslipsAndRegisterTab({
+  payslips = [],
+  mode = 'payslips',
+  notify,
+  canConfigure = false,
+  onOpenBrandingSettings,
+}) {
   const [selected, setSelected] = useState(payslips[0] || null);
   const current = payslips.find((p) => p.id === selected?.id) || payslips[0] || null;
 
@@ -88,7 +94,21 @@ export default function PayslipsAndRegisterTab({ payslips = [], mode = 'payslips
         </table>
       </div>
 
-      <div className="xl:col-span-7">
+      <div className="xl:col-span-7 space-y-3">
+        {canConfigure && onOpenBrandingSettings && (
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-lg px-4 py-2 text-xs">
+            <span className="text-slate-600">
+              Need to change the Company Logo, Name, or Authorized Signature on Salary Slips?
+            </span>
+            <button
+              type="button"
+              onClick={onOpenBrandingSettings}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#BFDBFE] bg-[#EFF6FF] hover:bg-blue-100 text-[#1D4ED8] font-semibold cursor-pointer"
+            >
+              <Edit3 className="w-3.5 h-3.5" /> Edit Logo, Name &amp; Signature
+            </button>
+          </div>
+        )}
         {current ? (
           <SalarySlipPreviewCard payslip={current} onDownloadPdf={handleDownloadPdf} />
         ) : (

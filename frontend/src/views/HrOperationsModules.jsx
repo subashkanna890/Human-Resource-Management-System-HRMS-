@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { Briefcase, Receipt, Timer, Car, UserMinus, Building2, Plus, CheckCircle2, GripVertical, ChevronLeft, ChevronRight } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { Briefcase, Receipt, Timer, Car, UserMinus, Building2, Plus, CheckCircle2, GripVertical, ChevronLeft, ChevronRight, Upload, RotateCcw } from 'lucide-react';
 import { api } from '../api';
+import { fileToNormalizedJpegDataUrl } from '../utils/imageNormalize';
 
 const STAGES = ['New', 'Initial Qualification', 'First Interview', 'Contract Proposal', 'Contract Signed'];
 const COUNTRY_DEFAULTS = {
@@ -31,6 +32,8 @@ const EMPTY_COMPANY = {
   twitter: '',
   instagram: '',
   facebook: '',
+  logo_data_url: '',
+  signature_data_url: '',
   config_status: 'draft',
 };
 
@@ -39,6 +42,7 @@ export default function HrOperationsModules({ activeApp, data, refresh, notify }
   const [companyTab, setCompanyTab] = useState('general'); // general | statutory | social
   const [companyForm, setCompanyForm] = useState(EMPTY_COMPANY);
   const [savingCompany, setSavingCompany] = useState(false);
+  const companyLogoInputRef = useRef(null);
   const [sepEmpId, setSepEmpId] = useState(5);
   const [sepYears, setSepYears] = useState(3);
   const [expName, setExpName] = useState('');
@@ -369,6 +373,8 @@ export default function HrOperationsModules({ activeApp, data, refresh, notify }
         twitter: companyForm.twitter,
         instagram: companyForm.instagram,
         facebook: companyForm.facebook,
+        logo_data_url: companyForm.logo_data_url || '',
+        signature_data_url: companyForm.signature_data_url || '',
       };
       if (!companyForm.id) {
         await api.createCompany({
@@ -465,9 +471,58 @@ export default function HrOperationsModules({ activeApp, data, refresh, notify }
               />
             </div>
 
-            <div className="w-24 h-24 border border-slate-200 bg-slate-50 flex flex-col items-center justify-center text-slate-500 shrink-0">
-              <Building2 className="w-8 h-8 text-[#2C5A82]" />
-              <span className="text-[10px] font-bold uppercase mt-1">{companyForm.country_code}</span>
+            <div className="flex flex-col items-end gap-1.5 shrink-0">
+              <div
+                onClick={() => companyLogoInputRef.current?.click()}
+                title="Upload or change company logo"
+                className="w-28 h-24 border border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100 rounded-lg flex flex-col items-center justify-center text-slate-500 cursor-pointer overflow-hidden p-1.5"
+              >
+                {companyForm.logo_data_url ? (
+                  <img src={companyForm.logo_data_url} alt={companyForm.name || 'Company Logo'} className="max-h-20 max-w-full object-contain" />
+                ) : (
+                  <>
+                    <Building2 className="w-7 h-7 text-[#2C5A82]" />
+                    <span className="text-[10px] font-bold uppercase mt-1">{companyForm.country_code}</span>
+                  </>
+                )}
+              </div>
+              <input
+                ref={companyLogoInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/jpg,image/webp,image/svg+xml"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!file) return;
+                  try {
+                    const dataUrl = await fileToNormalizedJpegDataUrl(file, 320, 120);
+                    setCompanyForm((prev) => ({ ...prev, logo_data_url: dataUrl }));
+                    notify('Company logo loaded — click Save to persist');
+                  } catch (err) {
+                    notify(err?.message || 'Invalid logo file');
+                  }
+                }}
+                className="hidden"
+              />
+              <div className="flex items-center gap-1.5 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => companyLogoInputRef.current?.click()}
+                  className="text-indigo-600 hover:underline font-semibold flex items-center gap-1 cursor-pointer"
+                >
+                  <Upload className="w-3 h-3" /> {companyForm.logo_data_url ? 'Edit Logo' : 'Upload Logo'}
+                </button>
+                {companyForm.logo_data_url && (
+                  <button
+                    type="button"
+                    onClick={() => setCompanyForm((prev) => ({ ...prev, logo_data_url: '' }))}
+                    className="text-slate-500 hover:text-red-600 flex items-center gap-0.5 cursor-pointer"
+                    title="Clear logo"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
@@ -642,14 +697,22 @@ export default function HrOperationsModules({ activeApp, data, refresh, notify }
       </div>
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {(data?.companies || []).map((c) => (
+        {(data?.companies || []).map((c) => {
+          let compLogo = '';
+          try { compLogo = JSON.parse(c.statutory_config_json || '{}')?.company_details?.logo_data_url || ''; } catch { compLogo = ''; }
+          return (
           <div
             key={c.id}
             onClick={() => openEditCompany(c)}
             className="o_form_sheet p-5 text-sm space-y-2.5 cursor-pointer hover:border-[#4D87C6] transition"
           >
             <div className="flex justify-between items-center gap-2">
-              <span className="font-bold text-base text-gray-900 truncate">{c.name}</span>
+              <div className="flex items-center gap-2 min-w-0">
+                {compLogo && (
+                  <img src={compLogo} alt={c.name} className="w-7 h-7 rounded object-contain border border-slate-200 bg-white shrink-0" />
+                )}
+                <span className="font-bold text-base text-gray-900 truncate">{c.name}</span>
+              </div>
               <span className={`px-2.5 py-0.5 rounded-full font-semibold uppercase text-xs shrink-0 ${
                 c.config_status === 'active' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
               }`}>{c.config_status}</span>
@@ -671,7 +734,8 @@ export default function HrOperationsModules({ activeApp, data, refresh, notify }
               </button>
             )}
           </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

@@ -80,23 +80,23 @@ export default function PayrollDashboardTab({ periods = [], departments = [] }) 
 
       {/* Runs Status + Trend + Department Breakdown */}
       <div className="grid lg:grid-cols-3 gap-5">
-        <div className="o_form_sheet p-5 space-y-4">
+        <div className="o_form_sheet p-5 space-y-4 min-w-0 overflow-hidden">
           <div className="flex items-center justify-between border-b pb-2">
             <h3 className="font-bold text-sm text-slate-800">Payroll Run Status</h3>
             <Clock className="w-4 h-4 text-[#2C5A82]" />
           </div>
-          <div className="grid grid-cols-3 gap-2 text-center text-xs">
-            <div className="p-3 bg-slate-50 rounded border">
-              <div className="text-lg font-bold text-amber-700">{kpis.pending_payroll_runs || 0}</div>
-              <div className="text-slate-500">Pending</div>
+          <div className="grid grid-cols-3 gap-2.5 text-center">
+            <div className="min-w-0 overflow-hidden px-2 py-2.5 bg-slate-50 rounded-lg border border-slate-200 flex flex-col items-center justify-center min-h-[72px]">
+              <div className="text-lg font-bold leading-tight text-amber-700 tabular-nums">{kpis.pending_payroll_runs || 0}</div>
+              <div className="mt-1 text-[11px] font-medium leading-tight text-slate-600 break-words w-full">Pending</div>
             </div>
-            <div className="p-3 bg-slate-50 rounded border">
-              <div className="text-lg font-bold text-emerald-700">{kpis.approved_payroll_runs || 0}</div>
-              <div className="text-slate-500">Approved/Locked</div>
+            <div className="min-w-0 overflow-hidden px-2 py-2.5 bg-slate-50 rounded-lg border border-slate-200 flex flex-col items-center justify-center min-h-[72px]">
+              <div className="text-lg font-bold leading-tight text-emerald-700 tabular-nums">{kpis.approved_payroll_runs || 0}</div>
+              <div className="mt-1 text-[11px] font-medium leading-tight text-slate-600 break-words w-full">Approved / Locked</div>
             </div>
-            <div className="p-3 bg-slate-50 rounded border">
-              <div className="text-lg font-bold text-[#1B3A57]">{kpis.paid_payroll_runs || 0}</div>
-              <div className="text-slate-500">Paid</div>
+            <div className="min-w-0 overflow-hidden px-2 py-2.5 bg-slate-50 rounded-lg border border-slate-200 flex flex-col items-center justify-center min-h-[72px]">
+              <div className="text-lg font-bold leading-tight text-[#1B3A57] tabular-nums">{kpis.paid_payroll_runs || 0}</div>
+              <div className="mt-1 text-[11px] font-medium leading-tight text-slate-600 break-words w-full">Paid</div>
             </div>
           </div>
 
