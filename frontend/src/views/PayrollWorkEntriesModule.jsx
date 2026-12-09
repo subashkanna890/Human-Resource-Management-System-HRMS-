@@ -27,7 +27,8 @@ export default function PayrollWorkEntriesModule({ data, refresh, notify, curren
   const roleKey = currentUser?.role_key || 'hr_admin';
   const perms = currentUser?.permissions?.payroll || {};
   const canEdit = Boolean(perms.create || perms.edit || perms.configure || roleKey === 'hr_admin' || roleKey === 'system_admin');
-  const canConfigure = Boolean(perms.configure || roleKey === 'system_admin');
+  const isHrUser = roleKey === 'hr_admin';
+  const canConfigure = Boolean(isHrUser || perms.configure || roleKey === 'system_admin');
   const canApprove = Boolean(perms.approve || perms.lock || roleKey === 'system_admin');
   const isEmployee = roleKey === 'employee';
   const isManager = roleKey === 'manager';
@@ -51,6 +52,9 @@ export default function PayrollWorkEntriesModule({ data, refresh, notify, curren
   const [components, setComponents] = useState([]);
   const [structures, setStructures] = useState([]);
   const [rules, setRules] = useState([]);
+  const [ruleCategories, setRuleCategories] = useState([]);
+  const [ruleParameters, setRuleParameters] = useState([]);
+  const [inputTypes, setInputTypes] = useState([]);
   const [contracts, setContracts] = useState([]);
   const [statutory, setStatutory] = useState([]);
   const [periods, setPeriods] = useState([]);
@@ -74,10 +78,13 @@ export default function PayrollWorkEntriesModule({ data, refresh, notify, curren
         setContracts(conts);
       }
       if (!isEmployee && !isManager) {
-        const [cmp, st, rl, stat, rn, adj] = await Promise.all([
+        const [cmp, st, rl, rc, rp, it, stat, rn, adj] = await Promise.all([
           api.listSalaryComponents().catch(() => []),
           api.listSalaryStructures().catch(() => []),
           api.listSalaryRules().catch(() => []),
+          api.listRuleCategories().catch(() => []),
+          api.listRuleParameters().catch(() => []),
+          api.listSalaryInputTypes().catch(() => []),
           api.listStatutoryConfigs().catch(() => []),
           api.listPayrollRuns().catch(() => []),
           api.listPayrollAdjustments().catch(() => []),
@@ -85,6 +92,9 @@ export default function PayrollWorkEntriesModule({ data, refresh, notify, curren
         setComponents(cmp);
         setStructures(st);
         setRules(rl);
+        setRuleCategories(rc);
+        setRuleParameters(rp);
+        setInputTypes(it);
         setStatutory(stat);
         setRuns(rn);
         setAdjustments(adj);
@@ -139,14 +149,26 @@ export default function PayrollWorkEntriesModule({ data, refresh, notify, curren
         {activeTab === 'structures' && (
           <SalaryStructuresTab
             structures={structures} components={components} rules={rules}
-            reloadAll={reloadAll} notify={notify} canEdit={canEdit}
+            ruleCategories={ruleCategories}
+            reloadAll={reloadAll} notify={notify} canEdit={canEdit} canConfigure={canConfigure}
           />
         )}
 
         {activeTab === 'rules' && (
           <SalaryRulesTab
-            rules={rules} components={components} structures={structures}
-            reloadAll={reloadAll} notify={notify} canConfigure={canConfigure}
+            rules={rules}
+            components={components}
+            structures={structures}
+            ruleCategories={ruleCategories}
+            ruleParameters={ruleParameters}
+            inputTypes={inputTypes}
+            employees={data?.employees || []}
+            periods={periods}
+            loading={loading}
+            reloadAll={reloadAll}
+            notify={notify}
+            canConfigure={canConfigure}
+            isHrUser={isHrUser}
           />
         )}
 

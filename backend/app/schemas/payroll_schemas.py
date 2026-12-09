@@ -1,4 +1,4 @@
-from typing import List, Optional
+from typing import Dict, List, Optional
 from pydantic import BaseModel
 
 
@@ -56,9 +56,20 @@ class RuleIn(BaseModel):
     code: str
     description: str = ""
     category: str = "earning"
-    component_id: int
+    category_id: Optional[int] = None
+    category_code: str = ""
+    component_id: Optional[int] = None
+    structure_id: Optional[int] = None
+    structure_ids: Optional[List[int]] = None
+    parent_rule_id: Optional[int] = None
+    country_code: str = "IN"
     sequence: int = 10
     is_active: bool = True
+    appears_on_payslip: bool = True
+    display_policy: str = "always"
+    contributes_to_employer_cost: bool = False
+    view_on_employer_cost_dashboard: bool = False
+    view_on_payroll_reporting: bool = True
     effective_from: str = "2026-04-01"
     effective_to: str = ""
     calc_method: str = "fixed"
@@ -69,13 +80,161 @@ class RuleIn(BaseModel):
     statutory_type: str = ""
     is_prorated: bool = True
     rounding_mode: str = "nearest_rupee"
+    # Odoo Conditions
+    condition_select: str = "none"
+    condition_range: str = "contract.wage"
+    condition_range_min: float = 0.0
+    condition_range_max: float = 0.0
+    condition_other_input_code: str = ""
+    condition_python: str = "result = True"
+    input_usage: str = "payslip"
+    input_section: str = "Inputs"
+    input_unit: str = "monetary"
+    input_description: str = ""
+    input_default_value: float = 0.0
+    input_suffix: str = ""
+    depends_on_rule_id: Optional[int] = None
+    # Odoo Computation
+    amount_select: str = "legacy"
+    quantity_expr: str = "1.0"
+    amount_fix: float = 0.0
+    amount_percentage_base: str = "contract.wage"
+    amount_percentage: float = 100.0
+    amount_other_input_code: str = ""
+    amount_python_compute: str = "result = 0.0\nresult_qty = 1.0\nresult_rate = 100.0"
+    # Company Contribution
+    partner_name: str = ""
+    is_employer_contribution: bool = False
+    contribution_type: str = ""
+    contribution_description: str = ""
+    # Description & Display
+    internal_description: str = ""
+    calculation_explanation: str = ""
+    payslip_description: str = ""
+    internal_notes: str = ""
+    display_color: str = "#0F172A"
+    is_title_only: bool = False
+    is_indented: bool = False
+    space_above: bool = False
+    is_bold: bool = False
+    is_underline: bool = False
+    is_italic: bool = False
+    # Accounting
+    debit_account: str = ""
+    credit_account: str = ""
+    analytic_account: str = ""
+    split_on_names: bool = False
+    exclude_from_net: bool = False
+    set_employee_on_account_line: bool = False
     conditions: Optional[List[RuleConditionIn]] = None
 
 
 class FormulaValidateIn(BaseModel):
     company_id: int = 1
-    formula_expr: str
+    formula_expr: str = ""
     rule_code: str = "CUSTOM"
+    amount_select: str = "legacy"
+    condition_select: str = "none"
+    condition_python: str = ""
+    amount_percentage_base: str = ""
+    quantity_expr: str = "1.0"
+
+
+class RuleCategoryIn(BaseModel):
+    company_id: int = 1
+    name: str
+    code: str
+    parent_id: Optional[int] = None
+    country_code: str = "IN"
+    category_type: str = "earning"
+    sequence: int = 10
+    description: str = ""
+    is_active: bool = True
+
+
+class RuleParameterIn(BaseModel):
+    company_id: int = 1
+    code: str
+    name: str
+    param_value: float = 0.0
+    effective_from: str = "2026-04-01"
+    effective_to: str = ""
+
+
+class SalaryInputTypeIn(BaseModel):
+    company_id: int = 1
+    name: str
+    code: str
+    description: str = ""
+    input_type: str = "earning"
+    unit: str = "monetary"
+    input_usage: str = "payslip"
+    default_amount: float = 0.0
+    suffix: str = ""
+    is_recurring: bool = False
+    is_active: bool = True
+
+
+class EmployeeRuleInputIn(BaseModel):
+    company_id: int = 1
+    employee_id: int
+    contract_id: Optional[int] = None
+    input_type_id: Optional[int] = None
+    input_code: str
+    amount: float = 0.0
+    is_recurring: bool = True
+    period_id: Optional[int] = None
+    description: str = ""
+    is_active: bool = True
+
+
+class StructureRuleAssignIn(BaseModel):
+    rule_id: Optional[int] = None
+    sequence: Optional[int] = None
+
+
+class StructureRuleSequenceItem(BaseModel):
+    rule_id: int
+    sequence: int
+
+
+class StructureRuleSequenceIn(BaseModel):
+    items: List[StructureRuleSequenceItem]
+
+
+class RuleTestIn(BaseModel):
+    company_id: int = 1
+    employee_id: Optional[int] = None
+    period_id: Optional[int] = None
+    structure_id: Optional[int] = None
+    rule_id: Optional[int] = None
+    rule: Optional[RuleIn] = None
+    extra_inputs: Optional[Dict[str, float]] = None
+
+
+class RuleImportIn(BaseModel):
+    company_id: int = 1
+    rules: List[RuleIn]
+
+
+class RulesSettingsIn(BaseModel):
+    default_rounding_mode: str = "nearest_rupee"
+    enable_python_sandbox: bool = True
+    auto_accumulate_categories: bool = True
+    strict_sequence_dependency: bool = True
+    show_zero_lines_on_pdf: bool = True
+    company_display_name: str = ""
+    company_address: str = ""
+    hr_email: str = "hr@nexushrms.com"
+    company_website: str = "www.nexushrms.com"
+    default_payment_mode: str = "Bank Transfer"
+    signatory_title: str = "Authorized Signatory"
+    signatory_subtitle: str = "HR Department"
+    slip_notes: List[str] = [
+        "This is a computer-generated salary slip and does not require a signature.",
+        "All amounts are in Indian Rupees (INR).",
+        "For any queries, please contact the HR department.",
+    ]
 
 
 class RulePreviewIn(BaseModel):

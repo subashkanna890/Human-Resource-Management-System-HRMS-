@@ -487,256 +487,40 @@ def calculate_employee_payroll(
     att_summary: Dict[str, Decimal],
     adjustments: List[Any] = None,
     effective_date: str = "2026-12-01",
+    period: Any = None,
+    company: Any = None,
+    rule_categories: Optional[List[Any]] = None,
+    input_types: Optional[List[Any]] = None,
+    rule_inputs: Optional[List[Any]] = None,
+    work_entries: Optional[List[Any]] = None,
+    extra_inputs: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """
-    Execute configured Salary Rules in dependency order using Decimal precision,
-    prorate according to attendance/leave, compute statutory rules, and return
-    structured Payslip + Line items.
+    Execute configured Salary Rules sequentially using the unified Odoo-compatible
+    calculation engine, accumulating category totals and generating payslip lines.
     """
-    ordered_rules = resolve_rule_order([r for r in rules if r.is_active])
+    from app.services.salary_payslip_line_service import execute_salary_rules_engine
 
-    gross_target = to_dec(getattr(contract, "monthly_gross_target", 0))
-    annual_ctc = to_dec(getattr(contract, "annual_ctc", 0)) or (gross_target * Decimal("12"))
-    proration_policy = getattr(contract, "proration_policy", "working_days") or "working_days"
-    denom = att_summary["calendar_days"] if proration_policy == "calendar_days" else att_summary["scheduled_days"]
-    if denom <= 0:
-        denom = Decimal("1")
-    proration_ratio = min(Decimal("1"), att_summary["payable_days"] / denom)
-
-    # Context for Formula & Condition Engines
-    formula_ctx: Dict[str, Decimal] = {
-        "GROSS_TARGET": gross_target,
-        "CTC": annual_ctc,
-        "MONTHLY_CTC": annual_ctc / Decimal("12"),
-        "CALENDAR_DAYS": att_summary["calendar_days"],
-        "SCHEDULED_DAYS": att_summary["scheduled_days"],
-        "PRESENT_DAYS": att_summary["present_days"],
-        "PAID_LEAVE_DAYS": att_summary["paid_leave_days"],
-        "UNPAID_LEAVE_DAYS": att_summary["unpaid_leave_days"],
-        "PAYABLE_DAYS": att_summary["payable_days"],
-        "OVERTIME_HOURS": att_summary["overtime_hours"],
-        "DAILY_RATE": to_dec(getattr(contract, "daily_rate", 0)),
-        "HOURLY_RATE": to_dec(getattr(contract, "hourly_rate", 0)),
-        "OT_RATE": to_dec(getattr(contract, "overtime_hourly_rate", 0)),
-        "PRORATION_RATIO": proration_ratio,
-        **parameters,
-    }
-
-    cond_ctx: Dict[str, Any] = {
-        "employee": {
-            "pf_applicable": bool(getattr(contract, "pf_applicable", True)),
-            "esi_applicable": bool(getattr(contract, "esi_applicable", True)),
-            "pt_applicable": bool(getattr(contract, "pt_applicable", True)),
-            "tds_applicable": bool(getattr(contract, "tds_applicable", True)),
-            "lwf_applicable": bool(getattr(contract, "lwf_applicable", False)),
-            "department": getattr(emp, "department_name", ""),
-            "designation": getattr(emp, "job_title", ""),
-            "state": getattr(contract, "state_name", "Karnataka"),
-            "tax_regime": getattr(contract, "tax_regime", "new_regime"),
-            "overtime_hours": att_summary["overtime_hours"],
-        },
-        "attendance": {
-            "present_days": att_summary["present_days"],
-            "paid_leave_days": att_summary["paid_leave_days"],
-            "unpaid_leave_days": att_summary["unpaid_leave_days"],
-            "payable_days": att_summary["payable_days"],
-            "overtime_hours": att_summary["overtime_hours"],
-        },
-        "GROSS_TARGET": gross_target,
-        "CTC": annual_ctc,
-    }
-
-    lines: List[Dict[str, Any]] = []
-    full_comp_values: Dict[str, Decimal] = {}
-    prorated_comp_values: Dict[str, Decimal] = {}
-
-    # 1. Execute Earnings & Attendance-based rules first, then Deductions & Employer Contributions
-    earnings_rules = [r for r in ordered_rules if r.category == "earning"]
-    non_earnings_rules = [r for r in ordered_rules if r.category != "earning"]
-
-    prior_earnings_full = Decimal("0")
-    prior_earnings_prorated = Decimal("0")
-
-    def run_rule_group(group: List[Any], is_earning: bool):
-        nonlocal prior_earnings_full, prior_earnings_prorated
-        for r in group:
-            # Effective date check
-            if r.effective_from and effective_date < r.effective_from:
-                continue
-            if r.effective_to and effective_date > r.effective_to:
-                continue
-
-            comp = components_by_id.get(r.component_id)
-            if not comp or not comp.is_active:
-                continue
-
-            # Update dynamic context
-            cond_ctx["BASIC"] = prorated_comp_values.get("BASIC", Decimal("0"))
-            cond_ctx["GROSS"] = prior_earnings_prorated
-            formula_ctx["TOTAL_EARNINGS"] = prior_earnings_prorated
-            formula_ctx["GROSS"] = prior_earnings_prorated
-            formula_ctx["PF_WAGES"] = sum(
-                (val for code, val in prorated_comp_values.items() if any(c.code == code and c.is_pf_wage for c in components_by_id.values())),
-                Decimal("0"),
-            ) or prorated_comp_values.get("BASIC", Decimal("0"))
-
-            if not evaluate_conditions(conditions_by_rule.get(r.id, []), cond_ctx):
-                continue
-
-            trace = ""
-            full_amt = Decimal("0")
-            prorated_amt = Decimal("0")
-
-            # Employee-specific override takes precedence
-            if comp.id in overrides_by_comp_id:
-                full_amt = overrides_by_comp_id[comp.id]
-                prorated_amt = full_amt * proration_ratio if r.is_prorated else full_amt
-                trace = f"Employee override ({full_amt})"
-            else:
-                cm = r.calc_method
-                if cm == "fixed":
-                    full_amt = to_dec(r.fixed_amount)
-                    trace = f"Fixed {full_amt}"
-                elif cm == "pct_gross":
-                    pct = to_dec(r.percentage)
-                    full_amt = (gross_target * pct) / Decimal("100")
-                    trace = f"{pct}% of Gross Target ({gross_target})"
-                elif cm == "pct_ctc":
-                    pct = to_dec(r.percentage)
-                    full_amt = ((annual_ctc / Decimal("12")) * pct) / Decimal("100")
-                    trace = f"{pct}% of Monthly CTC"
-                elif cm == "pct_basic":
-                    pct = to_dec(r.percentage)
-                    base_b = full_comp_values.get("BASIC", Decimal("0"))
-                    full_amt = (base_b * pct) / Decimal("100")
-                    trace = f"{pct}% of BASIC ({base_b})"
-                elif cm == "pct_component":
-                    pct = to_dec(r.percentage)
-                    base_c = full_comp_values.get(r.base_component_code, Decimal("0"))
-                    full_amt = (base_c * pct) / Decimal("100")
-                    trace = f"{pct}% of {r.base_component_code} ({base_c})"
-                elif cm == "balance":
-                    full_amt = max(Decimal("0"), gross_target - prior_earnings_full)
-                    trace = f"Balance: Gross Target ({gross_target}) - Prior Earnings ({prior_earnings_full})"
-                elif cm == "formula":
-                    formula_ctx["TOTAL_EARNINGS"] = prior_earnings_full
-                    formula_ctx["GROSS"] = prior_earnings_full if is_earning else prior_earnings_prorated
-                    full_amt = SafeFormulaEvaluator.evaluate(r.formula_expr, formula_ctx)
-                    trace = f"Formula: {r.formula_expr}"
-                elif cm == "hourly":
-                    rate = to_dec(getattr(contract, "overtime_hourly_rate", 0)) or to_dec(r.fixed_amount)
-                    full_amt = att_summary["overtime_hours"] * rate
-                    prorated_amt = full_amt
-                    trace = f"{att_summary['overtime_hours']} hrs × {rate}"
-                elif cm == "daily":
-                    rate = to_dec(getattr(contract, "daily_rate", 0)) or to_dec(r.fixed_amount)
-                    full_amt = att_summary["payable_days"] * rate
-                    prorated_amt = full_amt
-                    trace = f"{att_summary['payable_days']} days × {rate}"
-                elif cm == "attendance":
-                    full_amt = to_dec(r.fixed_amount)
-                    prorated_amt = full_amt * proration_ratio
-                    trace = f"Attendance prorated ({att_summary['payable_days']}/{denom})"
-                elif cm in ("statutory", "slab"):
-                    st_state = getattr(contract, "state_name", "Karnataka") or "Karnataka"
-                    emp_regime = getattr(contract, "tax_regime", "new_regime") or "new_regime"
-                    matching = [
-                        sc for sc in statutory_configs
-                        if sc.is_active
-                        and sc.statutory_type == r.statutory_type
-                        and (sc.effective_from <= effective_date if sc.effective_from else True)
-                        and (not sc.effective_to or effective_date <= sc.effective_to)
-                        and (sc.state_name in ("ALL", st_state))
-                        and (r.statutory_type != "TDS" or sc.tax_regime == emp_regime)
-                    ]
-                    chosen = sorted(matching, key=lambda s: 0 if s.state_name == st_state else 1)[0] if matching else None
-                    amt = _evaluate_statutory_config(
-                        chosen,
-                        slabs_by_cfg_id.get(chosen.id, []) if chosen else [],
-                        contract,
-                        prorated_comp_values,
-                        prior_earnings_prorated,
-                    )
-                    full_amt = amt
-                    prorated_amt = amt
-                    trace = f"Statutory {r.statutory_type}" + (f" ({chosen.state_name})" if chosen else " (No active config)")
-
-                if cm not in ("hourly", "daily", "attendance", "statutory", "slab"):
-                    prorated_amt = full_amt * proration_ratio if (is_earning and r.is_prorated) else full_amt
-
-            full_amt = apply_rounding(max(Decimal("0"), full_amt), r.rounding_mode)
-            prorated_amt = apply_rounding(max(Decimal("0"), prorated_amt), r.rounding_mode)
-
-            # Avoid adding zero-amount statutory/conditional noise lines except primary earnings
-            if prorated_amt == Decimal("0") and not is_earning:
-                continue
-
-            full_comp_values[comp.code] = full_amt
-            prorated_comp_values[comp.code] = prorated_amt
-            formula_ctx[comp.code] = full_amt if is_earning else prorated_amt
-            if comp.code == "BASIC":
-                formula_ctx["BASIC"] = prorated_amt
-
-            if is_earning:
-                prior_earnings_full += full_amt
-                prior_earnings_prorated += prorated_amt
-
-            lines.append({
-                "component_id": comp.id,
-                "rule_code": r.code,
-                "component_code": comp.code,
-                "component_name": comp.name,
-                "category": comp.category,
-                "sequence": r.sequence,
-                "full_amount": full_amt,
-                "prorated_amount": prorated_amt,
-                "formula_trace": trace,
-            })
-
-    run_rule_group(earnings_rules, is_earning=True)
-
-    # Apply approved period Adjustments (bonuses, arrears, loan/advance recoveries) before statutory deductions
-    for adj in (adjustments or []):
-        if adj.status != "approved":
-            continue
-        amt = apply_rounding(to_dec(adj.amount), "nearest_rupee")
-        is_add = adj.adjustment_type in (
-            "bonus",
-            "incentive",
-            "arrears",
-            "overtime",
-            "salary_correction",
-            "additional_earnings",
-        )
-        cat = "earning" if is_add else "employee_deduction"
-        if is_add:
-            prior_earnings_prorated += amt
-        lines.append({
-            "component_id": None,
-            "rule_code": f"ADJ_{adj.adjustment_type.upper()}",
-            "component_code": adj.component_code or adj.adjustment_type.upper(),
-            "component_name": f"{adj.adjustment_type.replace('_', ' ').title()}: {adj.reason or ''}".strip(": "),
-            "category": cat,
-            "sequence": 45 if is_add else 95,
-            "full_amount": amt,
-            "prorated_amount": amt,
-            "formula_trace": f"Payroll Adjustment ({adj.adjustment_type})",
-        })
-
-    run_rule_group(non_earnings_rules, is_earning=False)
-
-    gross_earnings = sum((l["prorated_amount"] for l in lines if l["category"] == "earning"), Decimal("0"))
-    total_deductions = sum((l["prorated_amount"] for l in lines if l["category"] == "employee_deduction"), Decimal("0"))
-    employer_contributions = sum((l["prorated_amount"] for l in lines if l["category"] == "employer_contribution"), Decimal("0"))
-    net_payable = apply_rounding(max(Decimal("0"), gross_earnings - total_deductions), "nearest_rupee")
-
-    return {
-        "gross_earnings": gross_earnings,
-        "total_deductions": total_deductions,
-        "employer_contributions": employer_contributions,
-        "net_payable": net_payable,
-        "amount_in_words": amount_to_inr_words(net_payable),
-        "lines": sorted(lines, key=lambda x: x["sequence"]),
-        "attendance_summary": att_summary,
-        "proration_ratio": proration_ratio,
-    }
+    return execute_salary_rules_engine(
+        emp=emp,
+        contract=contract,
+        rules=rules,
+        conditions_by_rule=conditions_by_rule,
+        components_by_id=components_by_id,
+        overrides_by_comp_id=overrides_by_comp_id,
+        statutory_configs=statutory_configs,
+        slabs_by_cfg_id=slabs_by_cfg_id,
+        parameters=parameters,
+        att_summary=att_summary,
+        adjustments=adjustments,
+        effective_date=effective_date,
+        period=period,
+        company=company,
+        rule_categories=rule_categories,
+        input_types=input_types,
+        rule_inputs=rule_inputs,
+        work_entries=work_entries,
+        extra_inputs=extra_inputs,
+        eval_statutory_fn=_evaluate_statutory_config,
+        amount_words_fn=amount_to_inr_words,
+    )

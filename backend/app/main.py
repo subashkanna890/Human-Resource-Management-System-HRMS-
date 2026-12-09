@@ -16,7 +16,7 @@ from app.models.models import (
     HrSeparation, ChatterMessage, SystemSetting, SysUser,
 )
 from app.services.seed import seed_database
-from app.services.payroll_seed import seed_payroll_engine, migrate_payroll_columns
+from app.services.payroll_seed import seed_payroll_engine, seed_odoo_payroll_metadata, migrate_payroll_columns
 from app.models import payroll_models  # noqa: F401
 from app.routers.payroll_router import router as payroll_router
 from app.services.statutory import COUNTRY_TEMPLATES, compute_country_payroll, compute_eosb
@@ -74,6 +74,7 @@ async def lifespan(app: FastAPI):
             ])
         db.commit()
         seed_payroll_engine(db)
+        seed_odoo_payroll_metadata(db)
         upgrade_rbac_for_payroll(db)
     finally:
         db.close()

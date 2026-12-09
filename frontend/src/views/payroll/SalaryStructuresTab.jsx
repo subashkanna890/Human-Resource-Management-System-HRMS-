@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
-import { Plus, Copy, Edit2, X, Layers } from 'lucide-react';
+import { Plus, Copy, Edit2, X, Layers, Trash2, Power } from 'lucide-react';
 import { api } from '../../api';
+import SalaryRuleFormModal from './SalaryRuleFormModal';
 
-export default function SalaryStructuresTab({ structures = [], components = [], rules = [], reloadAll, notify, canEdit }) {
+export default function SalaryStructuresTab({ structures = [], components = [], rules = [], ruleCategories = [], reloadAll, notify, canEdit, canConfigure }) {
   const [selected, setSelected] = useState(structures[0] || null);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
+  const [assignRuleId, setAssignRuleId] = useState('');
+  const [createRuleOpen, setCreateRuleOpen] = useState(false);
   const [form, setForm] = useState({
     name: '', code: '', country_code: 'IN', state_name: 'Karnataka',
     pay_frequency: 'monthly', structure_basis: 'gross', effective_from: '2026-04-01',
@@ -13,6 +16,12 @@ export default function SalaryStructuresTab({ structures = [], components = [], 
   });
 
   const activeStruct = structures.find((s) => s.id === selected?.id) || structures[0] || null;
+  const structRules = activeStruct
+    ? rules.filter((r) => (r.structure_ids || []).includes(activeStruct.id) || r.structure_id === activeStruct.id)
+    : [];
+  const availableToAdd = activeStruct
+    ? rules.filter((r) => !structRules.some((sr) => sr.id === r.id))
+    : [];
 
   const openNew = () => {
     setEditingId(null);
@@ -96,7 +105,18 @@ export default function SalaryStructuresTab({ structures = [], components = [], 
                 <p className="text-xs text-slate-500 mt-0.5">{activeStruct.description}</p>
               </div>
               {canEdit && (
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    onClick={async () => {
+                      const nextStatus = activeStruct.status === 'active' ? 'archived' : 'active';
+                      await api.updateSalaryStructure(activeStruct.id, { ...activeStruct, status: nextStatus });
+                      notify(nextStatus === 'active' ? 'Activated structure' : 'Deactivated structure');
+                      reloadAll();
+                    }}
+                    className="o_btn_secondary px-3 py-1.5 text-xs flex items-center gap-1 cursor-pointer"
+                  >
+                    <Power className="w-3.5 h-3.5" /> {activeStruct.status === 'active' ? 'Deactivate' : 'Activate'}
+                  </button>
                   <button onClick={() => openEdit(activeStruct)} className="o_btn_secondary px-3 py-1.5 text-xs flex items-center gap-1 cursor-pointer">
                     <Edit2 className="w-3.5 h-3.5" /> Edit
                   </button>
@@ -108,32 +128,96 @@ export default function SalaryStructuresTab({ structures = [], components = [], 
                     }}
                     className="o_btn_secondary px-3 py-1.5 text-xs flex items-center gap-1 cursor-pointer"
                   >
-                    <Copy className="w-3.5 h-3.5" /> Copy
+                    <Copy className="w-3.5 h-3.5" /> Duplicate
                   </button>
                 </div>
               )}
             </div>
 
+            {/* Assign Existing Rule to Structure Bar */}
+            {(canConfigure || canEdit) && (
+              <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 flex flex-wrap items-center gap-2 text-xs">
+                <span className="font-semibold text-slate-700">Assigned Salary Rules ({structRules.length}):</span>
+                <select
+                  value={assignRuleId}
+                  onChange={(e) => setAssignRuleId(e.target.value)}
+                  className="flex-1 min-w-[200px] px-2.5 py-1.5 bg-white border rounded"
+                >
+                  <option value="">Select an existing salary rule to attach...</option>
+                  {availableToAdd.map((r) => <option key={r.id} value={r.id}>{r.code} — {r.name} (Seq {r.sequence})</option>)}
+                </select>
+                <button
+                  type="button"
+                  disabled={!assignRuleId}
+                  onClick={async () => {
+                    await api.assignStructureRule(activeStruct.id, { rule_id: Number(assignRuleId) });
+                    setAssignRuleId('');
+                    notify('Assigned rule to salary structure');
+                    reloadAll();
+                  }}
+                  className="px-3 py-1.5 rounded bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-40 text-white font-semibold cursor-pointer"
+                >
+                  + Add Existing Rule
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCreateRuleOpen(true)}
+                  className="o_btn_secondary px-3 py-1.5 text-xs cursor-pointer"
+                >
+                  + Create New Rule
+                </button>
+              </div>
+            )}
+
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 border-b text-slate-600 uppercase">
                 <tr>
                   <th className="p-2.5">Seq</th>
-                  <th className="p-2.5">Component</th>
                   <th className="p-2.5">Rule</th>
-                  <th className="p-2.5">Basis</th>
-                  <th className="p-2.5">Value</th>
+                  <th className="p-2.5">Category</th>
+                  <th className="p-2.5">Method</th>
                   <th className="p-2.5">Condition</th>
+                  {(canConfigure || canEdit) && <th className="p-2.5 text-right">Remove</th>}
                 </tr>
               </thead>
               <tbody className="divide-y">
-                {(activeStruct.lines || []).map((ln) => (
-                  <tr key={ln.id}>
-                    <td className="p-2.5 font-mono">{ln.sequence}</td>
-                    <td className="p-2.5 font-semibold">{ln.component_name} <span className="font-mono text-slate-400">({ln.component_code})</span></td>
-                    <td className="p-2.5">{ln.rule_name || '—'}</td>
-                    <td className="p-2.5 capitalize">{ln.calculation_basis}</td>
-                    <td className="p-2.5 font-mono">{ln.percentage > 0 ? `${ln.percentage}%` : ln.fixed_amount > 0 ? `₹${ln.fixed_amount}` : 'Dynamic'}</td>
-                    <td className="p-2.5 text-slate-500">{ln.condition_summary || 'Always'}</td>
+                {structRules.map((sr) => (
+                  <tr key={sr.id} className="hover:bg-slate-50/70">
+                    <td className="p-2.5 font-mono">
+                      <input
+                        type="number"
+                        defaultValue={sr.sequence}
+                        onBlur={async (e) => {
+                          const newSeq = Number(e.target.value);
+                          if (newSeq !== sr.sequence && (canConfigure || canEdit)) {
+                            await api.reorderStructureRules(activeStruct.id, [{ rule_id: sr.id, sequence: newSeq }]);
+                            notify(`Updated ${sr.code} sequence to ${newSeq}`);
+                            reloadAll();
+                          }
+                        }}
+                        className="w-16 px-2 py-1 border rounded font-mono text-xs"
+                      />
+                    </td>
+                    <td className="p-2.5 font-semibold">{sr.name} <span className="font-mono text-[#1D4ED8]">({sr.code})</span></td>
+                    <td className="p-2.5 text-slate-600">{sr.category_name || sr.category_code || sr.category}</td>
+                    <td className="p-2.5 capitalize">{(sr.amount_select && sr.amount_select !== 'legacy') ? sr.amount_select : sr.calc_method}</td>
+                    <td className="p-2.5 text-slate-500">{sr.condition_select || 'Always'}</td>
+                    {(canConfigure || canEdit) && (
+                      <td className="p-2.5 text-right">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await api.removeStructureRule(activeStruct.id, sr.id);
+                            notify(`Removed ${sr.code} from ${activeStruct.code}`);
+                            reloadAll();
+                          }}
+                          className="p-1 text-slate-400 hover:text-rose-600 cursor-pointer"
+                          title="Remove from structure"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -250,6 +334,18 @@ export default function SalaryStructuresTab({ structures = [], components = [], 
           </form>
         </div>
       )}
+
+      <SalaryRuleFormModal
+        open={createRuleOpen}
+        onClose={() => setCreateRuleOpen(false)}
+        initialRule={activeStruct ? { structure_id: activeStruct.id, structure_ids: [activeStruct.id] } : null}
+        rules={rules}
+        components={components}
+        structures={structures}
+        ruleCategories={ruleCategories}
+        reloadAll={reloadAll}
+        notify={notify}
+      />
     </div>
   );
 }

@@ -2,12 +2,14 @@
 Idempotent initial seed for Indian Salary Components, Structures, Rules,
 Statutory Configurations & Slabs, Employee Salary Contracts, and Payroll Periods.
 """
+import json
 from decimal import Decimal
 from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
-from app.models.models import HrEmployee, ResCompany
+from app.models.models import HrEmployee, ResCompany, SystemSetting
 from app.models.payroll_models import (
     SalaryComponent, SalaryStructure, SalaryStructureLine, SalaryRule,
+    SalaryRuleCategory, SalaryRuleStructure, SalaryInputType,
     SalaryRuleCondition, SalaryRuleParameter, StatutoryConfiguration, StatutorySlab,
     EmployeeSalaryContract, PayrollPeriod,
 )
@@ -239,6 +241,147 @@ def seed_payroll_engine(db: Session):
         ))
 
     db.commit()
+    seed_odoo_payroll_metadata(db)
+
+
+DEFAULT_SALARY_RULES_SETTINGS = {
+    "default_rounding_mode": "nearest_rupee",
+    "enable_python_sandbox": True,
+    "auto_accumulate_categories": True,
+    "strict_sequence_dependency": True,
+    "show_zero_lines_on_pdf": True,
+    "company_display_name": "",
+    "company_address": "",
+    "hr_email": "hr@nexushrms.com",
+    "company_website": "www.nexushrms.com",
+    "default_payment_mode": "Bank Transfer",
+    "signatory_title": "Authorized Signatory",
+    "signatory_subtitle": "HR Department",
+    "slip_notes": [
+        "This is a computer-generated salary slip and does not require a signature.",
+        "All amounts are in Indian Rupees (INR).",
+        "For any queries, please contact the HR department.",
+    ],
+}
+
+
+def seed_odoo_payroll_metadata(db: Session):
+    """Idempotently seed Odoo-style rule categories, salary input types, M2M links, and HR settings."""
+    # 1. Seed Salary Rule Categories
+    root_cats = [
+        ("Gross", "GROSS", "subtotal", 50, "Total gross earnings subtotal"),
+        ("Deductions", "DEDUCTION", "subtotal", 100, "Total employee deductions subtotal"),
+        ("Employer Contribution", "EMPLOYER_CONTRIBUTION", "employer_contribution", 200, "Employer statutory and benefit contributions"),
+        ("Net Payable", "NET", "net", 300, "Final take-home net payable salary"),
+    ]
+    cat_by_code = {
+        c.code: c for c in db.query(SalaryRuleCategory).filter(SalaryRuleCategory.company_id == 1).all()
+    }
+    for cname, ccode, ctype, cseq, cdesc in root_cats:
+        if ccode not in cat_by_code:
+            row = SalaryRuleCategory(
+                company_id=1, name=cname, code=ccode, parent_id=None,
+                country_code="IN", category_type=ctype, sequence=cseq, description=cdesc, is_active=True,
+            )
+            db.add(row)
+            db.flush()
+            cat_by_code[ccode] = row
+
+    child_cats = [
+        ("Basic", "BASIC", "GROSS", "earning", 10, "Core fixed basic salary"),
+        ("Allowance", "ALLOWANCE", "GROSS", "earning", 20, "Monthly allowances (HRA, Conveyance, Special, OT)"),
+        ("Bonus & Incentives", "BONUS", "GROSS", "earning", 30, "Performance bonuses and incentives"),
+        ("Reimbursement", "REIMBURSEMENT", "GROSS", "earning", 40, "Expense and medical reimbursements"),
+        ("Employee Deduction", "EMPLOYEE_DEDUCTION", "DEDUCTION", "employee_deduction", 110, "PF, ESI, Loans and Advances deducted from employee"),
+        ("Taxes & Statutory", "TAX", "DEDUCTION", "employee_deduction", 120, "Professional Tax and Income Tax (TDS)"),
+    ]
+    for cname, ccode, pcode, ctype, cseq, cdesc in child_cats:
+        if ccode not in cat_by_code:
+            parent = cat_by_code.get(pcode)
+            row = SalaryRuleCategory(
+                company_id=1, name=cname, code=ccode, parent_id=parent.id if parent else None,
+                country_code="IN", category_type=ctype, sequence=cseq, description=cdesc, is_active=True,
+            )
+            db.add(row)
+            db.flush()
+            cat_by_code[ccode] = row
+
+    # 2. Seed Salary Input Types
+    input_defs = [
+        ("Bonus", "BONUS", "earning", "monetary", "payslip", Decimal("0"), "Festival or performance bonus"),
+        ("Incentive", "INCENTIVE", "earning", "monetary", "payslip", Decimal("0"), "Sales / performance incentive"),
+        ("Overtime", "OVERTIME", "earning", "monetary", "payslip", Decimal("0"), "Manual overtime input"),
+        ("Loan Recovery", "LOAN", "deduction", "monetary", "both", Decimal("0"), "Monthly loan installment deduction"),
+        ("Salary Advance Recovery", "ADVANCE", "deduction", "monetary", "both", Decimal("0"), "Salary advance EMI recovery"),
+        ("Reimbursement", "REIMBURSEMENT", "reimbursement", "monetary", "payslip", Decimal("0"), "Approved reimbursement payout"),
+        ("Arrears", "ARREARS", "earning", "monetary", "payslip", Decimal("0"), "Backdated salary revision arrears"),
+        ("Other Deduction", "DEDUCTION", "deduction", "monetary", "payslip", Decimal("0"), "Miscellaneous employee deduction"),
+    ]
+    existing_inputs = {
+        it.code for it in db.query(SalaryInputType).filter(SalaryInputType.company_id == 1).all()
+    }
+    for iname, icode, itype, iunit, iusage, idef, idesc in input_defs:
+        if icode not in existing_inputs:
+            db.add(SalaryInputType(
+                company_id=1, name=iname, code=icode, input_type=itype,
+                unit=iunit, input_usage=iusage, default_amount=idef, description=idesc, is_active=True,
+            ))
+
+    # 3. Backfill Odoo Category & Structure M2M links on existing SalaryRule rows
+    code_to_cat = {
+        "BASIC": "BASIC",
+        "HRA": "ALLOWANCE",
+        "CONVEYANCE": "ALLOWANCE",
+        "SPECIAL": "ALLOWANCE",
+        "OT": "ALLOWANCE",
+        "PF_EMP": "EMPLOYEE_DEDUCTION",
+        "ESI_EMP": "EMPLOYEE_DEDUCTION",
+        "PT": "TAX",
+        "TDS": "TAX",
+        "PF_EMPLR": "EMPLOYER_CONTRIBUTION",
+        "ESI_EMPLR": "EMPLOYER_CONTRIBUTION",
+        "GRATUITY": "EMPLOYER_CONTRIBUTION",
+    }
+    std_struct = db.query(SalaryStructure).filter(SalaryStructure.company_id == 1).order_by(SalaryStructure.id.asc()).first()
+    existing_links = {(l.rule_id, l.structure_id) for l in db.query(SalaryRuleStructure).all()}
+    for sl in db.query(SalaryStructureLine).all():
+        if sl.rule_id and (sl.rule_id, sl.structure_id) not in existing_links:
+            db.add(SalaryRuleStructure(rule_id=sl.rule_id, structure_id=sl.structure_id, sequence=sl.sequence or 10))
+            existing_links.add((sl.rule_id, sl.structure_id))
+
+    for r in db.query(SalaryRule).filter(SalaryRule.company_id == 1).all():
+        target_cat_code = code_to_cat.get(r.code)
+        if not target_cat_code:
+            if r.category == "employee_deduction":
+                target_cat_code = "EMPLOYEE_DEDUCTION"
+            elif r.category == "employer_contribution":
+                target_cat_code = "EMPLOYER_CONTRIBUTION"
+            else:
+                target_cat_code = "ALLOWANCE"
+        cat_obj = cat_by_code.get(target_cat_code)
+        if not r.category_id and cat_obj:
+            r.category_id = cat_obj.id
+            r.category_code = cat_obj.code
+        if not r.structure_id and std_struct:
+            r.structure_id = std_struct.id
+        if std_struct and (r.id, std_struct.id) not in existing_links and r.company_id == std_struct.company_id:
+            db.add(SalaryRuleStructure(rule_id=r.id, structure_id=std_struct.id, sequence=r.sequence or 10))
+            existing_links.add((r.id, std_struct.id))
+        if r.category == "employer_contribution":
+            r.contributes_to_employer_cost = True
+            r.is_employer_contribution = True
+            r.view_on_employer_cost_dashboard = True
+        if not r.condition_select:
+            cond_cnt = db.query(SalaryRuleCondition).filter(SalaryRuleCondition.rule_id == r.id).count()
+            r.condition_select = "domain" if cond_cnt > 0 else "none"
+        if not r.amount_select:
+            r.amount_select = "legacy"
+
+    # 4. Seed Salary Rules Settings (HR-only configurable)
+    if db.query(SystemSetting).filter(SystemSetting.key == "salary_rules_settings").count() == 0:
+        db.add(SystemSetting(key="salary_rules_settings", value_json=json.dumps(DEFAULT_SALARY_RULES_SETTINGS)))
+
+    db.commit()
 
 
 def migrate_payroll_columns(engine):
@@ -265,6 +408,80 @@ def migrate_payroll_columns(engine):
             ("attachment_name", "VARCHAR(255) DEFAULT ''"),
             ("attachment_data", "TEXT DEFAULT ''"),
             ("created_by", "VARCHAR(120) DEFAULT ''"),
+        ],
+        "salary_rules": [
+            ("category_id", "INTEGER NULL"),
+            ("category_code", "VARCHAR(40) DEFAULT 'ALLOWANCE'"),
+            ("structure_id", "INTEGER NULL"),
+            ("parent_rule_id", "INTEGER NULL"),
+            ("country_code", "VARCHAR(4) DEFAULT 'IN'"),
+            ("appears_on_payslip", "BOOLEAN DEFAULT 1"),
+            ("display_policy", "VARCHAR(20) DEFAULT 'always'"),
+            ("contributes_to_employer_cost", "BOOLEAN DEFAULT 0"),
+            ("view_on_employer_cost_dashboard", "BOOLEAN DEFAULT 0"),
+            ("view_on_payroll_reporting", "BOOLEAN DEFAULT 1"),
+            ("condition_select", "VARCHAR(30) DEFAULT 'none'"),
+            ("condition_range", "VARCHAR(120) DEFAULT 'contract.wage'"),
+            ("condition_range_min", "NUMERIC(14,2) DEFAULT 0"),
+            ("condition_range_max", "NUMERIC(14,2) DEFAULT 0"),
+            ("condition_other_input_code", "VARCHAR(40) DEFAULT ''"),
+            ("condition_python", "TEXT DEFAULT 'result = True'"),
+            ("input_usage", "VARCHAR(20) DEFAULT 'payslip'"),
+            ("input_section", "VARCHAR(40) DEFAULT 'Inputs'"),
+            ("input_unit", "VARCHAR(20) DEFAULT 'monetary'"),
+            ("input_description", "VARCHAR(200) DEFAULT ''"),
+            ("input_default_value", "NUMERIC(14,4) DEFAULT 0"),
+            ("input_suffix", "VARCHAR(40) DEFAULT ''"),
+            ("depends_on_rule_id", "INTEGER NULL"),
+            ("amount_select", "VARCHAR(30) DEFAULT 'legacy'"),
+            ("quantity_expr", "TEXT DEFAULT '1.0'"),
+            ("amount_fix", "NUMERIC(14,2) DEFAULT 0"),
+            ("amount_percentage_base", "TEXT DEFAULT 'contract.wage'"),
+            ("amount_percentage", "NUMERIC(10,4) DEFAULT 100"),
+            ("amount_other_input_code", "VARCHAR(40) DEFAULT ''"),
+            ("amount_python_compute", "TEXT DEFAULT ''"),
+            ("partner_name", "VARCHAR(120) DEFAULT ''"),
+            ("is_employer_contribution", "BOOLEAN DEFAULT 0"),
+            ("contribution_type", "VARCHAR(40) DEFAULT ''"),
+            ("contribution_description", "TEXT DEFAULT ''"),
+            ("internal_description", "TEXT DEFAULT ''"),
+            ("calculation_explanation", "TEXT DEFAULT ''"),
+            ("payslip_description", "TEXT DEFAULT ''"),
+            ("internal_notes", "TEXT DEFAULT ''"),
+            ("display_color", "VARCHAR(20) DEFAULT '#0F172A'"),
+            ("is_title_only", "BOOLEAN DEFAULT 0"),
+            ("is_indented", "BOOLEAN DEFAULT 0"),
+            ("space_above", "BOOLEAN DEFAULT 0"),
+            ("is_bold", "BOOLEAN DEFAULT 0"),
+            ("is_underline", "BOOLEAN DEFAULT 0"),
+            ("is_italic", "BOOLEAN DEFAULT 0"),
+            ("debit_account", "VARCHAR(80) DEFAULT ''"),
+            ("credit_account", "VARCHAR(80) DEFAULT ''"),
+            ("analytic_account", "VARCHAR(80) DEFAULT ''"),
+            ("split_on_names", "BOOLEAN DEFAULT 0"),
+            ("exclude_from_net", "BOOLEAN DEFAULT 0"),
+            ("set_employee_on_account_line", "BOOLEAN DEFAULT 0"),
+        ],
+        "payslip_lines": [
+            ("salary_rule_id", "INTEGER NULL"),
+            ("rule_name", "VARCHAR(140) DEFAULT ''"),
+            ("category_code", "VARCHAR(40) DEFAULT 'ALLOWANCE'"),
+            ("amount", "NUMERIC(14,2) DEFAULT 0"),
+            ("quantity", "NUMERIC(10,4) DEFAULT 1"),
+            ("rate", "NUMERIC(8,4) DEFAULT 100"),
+            ("total", "NUMERIC(14,2) DEFAULT 0"),
+            ("description", "TEXT DEFAULT ''"),
+            ("appears_on_payslip", "BOOLEAN DEFAULT 1"),
+            ("display_policy", "VARCHAR(20) DEFAULT 'always'"),
+            ("is_employer_contribution", "BOOLEAN DEFAULT 0"),
+            ("display_color", "VARCHAR(20) DEFAULT '#0F172A'"),
+            ("is_title_only", "BOOLEAN DEFAULT 0"),
+            ("is_indented", "BOOLEAN DEFAULT 0"),
+            ("space_above", "BOOLEAN DEFAULT 0"),
+            ("is_bold", "BOOLEAN DEFAULT 0"),
+            ("is_underline", "BOOLEAN DEFAULT 0"),
+            ("is_italic", "BOOLEAN DEFAULT 0"),
+            ("exclude_from_net", "BOOLEAN DEFAULT 0"),
         ],
     }
     inspector = inspect(engine)

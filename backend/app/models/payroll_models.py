@@ -56,6 +56,27 @@ class SalaryStructure(Base):
     )
 
 
+class SalaryRuleCategory(Base):
+    __tablename__ = "salary_rule_categories"
+    id = Column(Integer, primary_key=True, index=True)
+    company_id = Column(Integer, ForeignKey("res_company.id"), nullable=False, default=1)
+    name = Column(String(120), nullable=False)
+    code = Column(String(40), nullable=False)
+    parent_id = Column(Integer, ForeignKey("salary_rule_categories.id"), nullable=True)
+    country_code = Column(String(4), default="IN")
+    category_type = Column(String(30), default="earning")  # earning | employee_deduction | employer_contribution | net | subtotal
+    sequence = Column(Integer, default=10)
+    description = Column(Text, default="")
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    __table_args__ = (
+        UniqueConstraint("company_id", "code", name="uq_salary_rule_cat_company_code"),
+        Index("ix_salary_rule_categories_company", "company_id", "sequence"),
+    )
+
+
 class SalaryRule(Base):
     __tablename__ = "salary_rules"
     id = Column(Integer, primary_key=True, index=True)
@@ -64,12 +85,23 @@ class SalaryRule(Base):
     code = Column(String(40), nullable=False)
     description = Column(Text, default="")
     category = Column(String(30), default="earning")  # earning | employee_deduction | employer_contribution
-    component_id = Column(Integer, ForeignKey("salary_components.id"), nullable=False)
+    category_id = Column(Integer, ForeignKey("salary_rule_categories.id"), nullable=True)
+    category_code = Column(String(40), default="ALLOWANCE")
+    component_id = Column(Integer, ForeignKey("salary_components.id"), nullable=True)
+    structure_id = Column(Integer, ForeignKey("salary_structures.id"), nullable=True)
+    parent_rule_id = Column(Integer, ForeignKey("salary_rules.id"), nullable=True)
+    country_code = Column(String(4), default="IN")
     sequence = Column(Integer, default=10)
     is_active = Column(Boolean, default=True)
+    appears_on_payslip = Column(Boolean, default=True)
+    display_policy = Column(String(20), default="always")  # always | non_zero | never
+    contributes_to_employer_cost = Column(Boolean, default=False)
+    view_on_employer_cost_dashboard = Column(Boolean, default=False)
+    view_on_payroll_reporting = Column(Boolean, default=True)
     effective_from = Column(String(20), default="2026-04-01")
     effective_to = Column(String(20), default="")
-    calc_method = Column(String(30), default="fixed")  # fixed | pct_ctc | pct_gross | pct_basic | pct_component | balance | formula | slab | attendance | daily | hourly | statutory
+    # Legacy calculation fields (retained for full backward compatibility)
+    calc_method = Column(String(30), default="fixed")  # fixed | pct_ctc | pct_gross | pct_basic | pct_component | balance | formula | slab | attendance | daily | hourly | statutory | code | input
     base_component_code = Column(String(40), default="")
     percentage = Column(Numeric(8, 4), default=0)
     fixed_amount = Column(Numeric(14, 2), default=0)
@@ -77,6 +109,52 @@ class SalaryRule(Base):
     statutory_type = Column(String(30), default="")  # PF_EMP | PF_EMPLR | ESI_EMP | ESI_EMPLR | PT | TDS | GRATUITY | LWF
     is_prorated = Column(Boolean, default=True)
     rounding_mode = Column(String(20), default="nearest_rupee")  # nearest_rupee | two_decimals
+    # Odoo 18/19 Conditions Section
+    condition_select = Column(String(30), default="none")  # none | range | input | salary_input | domain | python
+    condition_range = Column(String(120), default="contract.wage")
+    condition_range_min = Column(Numeric(14, 2), default=0)
+    condition_range_max = Column(Numeric(14, 2), default=0)
+    condition_other_input_code = Column(String(40), default="")
+    condition_python = Column(Text, default="result = True")
+    input_usage = Column(String(20), default="payslip")  # employee | payslip | both
+    input_section = Column(String(40), default="Inputs")
+    input_unit = Column(String(20), default="monetary")  # monetary | quantity | percentage | checkbox
+    input_description = Column(String(200), default="")
+    input_default_value = Column(Numeric(14, 4), default=0)
+    input_suffix = Column(String(40), default="")
+    depends_on_rule_id = Column(Integer, nullable=True)
+    # Odoo 18/19 Computation Section (amount * quantity * (rate / 100))
+    amount_select = Column(String(30), default="legacy")  # legacy | fix | percentage | input | code
+    quantity_expr = Column(Text, default="1.0")
+    amount_fix = Column(Numeric(14, 2), default=0)
+    amount_percentage_base = Column(Text, default="contract.wage")
+    amount_percentage = Column(Numeric(10, 4), default=100)
+    amount_other_input_code = Column(String(40), default="")
+    amount_python_compute = Column(Text, default="result = 0.0\nresult_qty = 1.0\nresult_rate = 100.0")
+    # Odoo Company Contribution Section
+    partner_name = Column(String(120), default="")
+    is_employer_contribution = Column(Boolean, default=False)
+    contribution_type = Column(String(40), default="")
+    contribution_description = Column(Text, default="")
+    # Odoo Description & Display Tab
+    internal_description = Column(Text, default="")
+    calculation_explanation = Column(Text, default="")
+    payslip_description = Column(Text, default="")
+    internal_notes = Column(Text, default="")
+    display_color = Column(String(20), default="#0F172A")
+    is_title_only = Column(Boolean, default=False)
+    is_indented = Column(Boolean, default=False)
+    space_above = Column(Boolean, default=False)
+    is_bold = Column(Boolean, default=False)
+    is_underline = Column(Boolean, default=False)
+    is_italic = Column(Boolean, default=False)
+    # Odoo Accounting Tab
+    debit_account = Column(String(80), default="")
+    credit_account = Column(String(80), default="")
+    analytic_account = Column(String(80), default="")
+    split_on_names = Column(Boolean, default=False)
+    exclude_from_net = Column(Boolean, default=False)
+    set_employee_on_account_line = Column(Boolean, default=False)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     created_by = Column(String(120), default="System")
@@ -86,6 +164,55 @@ class SalaryRule(Base):
         UniqueConstraint("company_id", "code", name="uq_salary_rule_company_code"),
         Index("ix_salary_rules_company_seq", "company_id", "sequence"),
     )
+
+
+class SalaryRuleStructure(Base):
+    __tablename__ = "salary_rule_structures"
+    id = Column(Integer, primary_key=True, index=True)
+    rule_id = Column(Integer, ForeignKey("salary_rules.id"), nullable=False, index=True)
+    structure_id = Column(Integer, ForeignKey("salary_structures.id"), nullable=False, index=True)
+    sequence = Column(Integer, default=10)
+
+    __table_args__ = (
+        UniqueConstraint("rule_id", "structure_id", name="uq_salary_rule_structure"),
+    )
+
+
+class SalaryInputType(Base):
+    __tablename__ = "salary_input_types"
+    id = Column(Integer, primary_key=True, index=True)
+    company_id = Column(Integer, ForeignKey("res_company.id"), nullable=False, default=1)
+    name = Column(String(120), nullable=False)
+    code = Column(String(40), nullable=False)
+    description = Column(Text, default="")
+    input_type = Column(String(30), default="earning")  # earning | deduction | reimbursement | benefit
+    unit = Column(String(20), default="monetary")  # monetary | quantity | percentage | checkbox
+    input_usage = Column(String(20), default="payslip")  # employee | payslip | both
+    default_amount = Column(Numeric(14, 2), default=0)
+    suffix = Column(String(30), default="")
+    is_recurring = Column(Boolean, default=False)
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    __table_args__ = (
+        UniqueConstraint("company_id", "code", name="uq_salary_input_type_company_code"),
+    )
+
+
+class SalaryRuleInput(Base):
+    __tablename__ = "salary_rule_inputs"
+    id = Column(Integer, primary_key=True, index=True)
+    company_id = Column(Integer, ForeignKey("res_company.id"), nullable=False, default=1)
+    employee_id = Column(Integer, ForeignKey("hr_employee.id"), nullable=False, index=True)
+    contract_id = Column(Integer, ForeignKey("employee_salary_contracts.id"), nullable=True)
+    input_type_id = Column(Integer, ForeignKey("salary_input_types.id"), nullable=True)
+    input_code = Column(String(40), nullable=False)
+    amount = Column(Numeric(14, 2), default=0)
+    is_recurring = Column(Boolean, default=True)
+    period_id = Column(Integer, ForeignKey("payroll_periods.id"), nullable=True)
+    description = Column(Text, default="")
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
 
 
 class SalaryStructureLine(Base):
@@ -321,15 +448,79 @@ class PayrollPayslipLine(Base):
     __tablename__ = "payslip_lines"
     id = Column(Integer, primary_key=True, index=True)
     payslip_id = Column(Integer, ForeignKey("payslips.id"), nullable=False, index=True)
+    salary_rule_id = Column(Integer, ForeignKey("salary_rules.id"), nullable=True)
     component_id = Column(Integer, ForeignKey("salary_components.id"), nullable=True)
     rule_code = Column(String(40), nullable=False)
+    rule_name = Column(String(140), default="")
     component_code = Column(String(40), nullable=False)
     component_name = Column(String(120), nullable=False)
     category = Column(String(30), nullable=False)  # earning | employee_deduction | employer_contribution
+    category_code = Column(String(40), default="ALLOWANCE")
     sequence = Column(Integer, default=10)
+    amount = Column(Numeric(14, 2), default=0)
+    quantity = Column(Numeric(10, 4), default=1)
+    rate = Column(Numeric(8, 4), default=100)
+    total = Column(Numeric(14, 2), default=0)
     full_amount = Column(Numeric(14, 2), default=0)
     prorated_amount = Column(Numeric(14, 2), default=0)
     formula_trace = Column(String(250), default="")
+    description = Column(Text, default="")
+    appears_on_payslip = Column(Boolean, default=True)
+    display_policy = Column(String(20), default="always")
+    is_employer_contribution = Column(Boolean, default=False)
+    display_color = Column(String(20), default="#0F172A")
+    is_title_only = Column(Boolean, default=False)
+    is_indented = Column(Boolean, default=False)
+    space_above = Column(Boolean, default=False)
+    is_bold = Column(Boolean, default=False)
+    is_underline = Column(Boolean, default=False)
+    is_italic = Column(Boolean, default=False)
+    exclude_from_net = Column(Boolean, default=False)
+
+
+class PayslipInput(Base):
+    __tablename__ = "payslip_inputs"
+    id = Column(Integer, primary_key=True, index=True)
+    payslip_id = Column(Integer, ForeignKey("payslips.id"), nullable=False, index=True)
+    input_type_id = Column(Integer, ForeignKey("salary_input_types.id"), nullable=True)
+    code = Column(String(40), nullable=False)
+    name = Column(String(120), default="")
+    amount = Column(Numeric(14, 2), default=0)
+    source = Column(String(30), default="adjustment")  # adjustment | contract | manual
+    description = Column(Text, default="")
+
+
+class PayslipWorkedDays(Base):
+    __tablename__ = "payslip_worked_days"
+    id = Column(Integer, primary_key=True, index=True)
+    payslip_id = Column(Integer, ForeignKey("payslips.id"), nullable=False, index=True)
+    work_entry_type = Column(String(60), nullable=False)
+    code = Column(String(40), nullable=False)
+    number_of_days = Column(Numeric(8, 2), default=0)
+    number_of_hours = Column(Numeric(8, 2), default=0)
+    is_paid = Column(Boolean, default=True)
+    amount = Column(Numeric(14, 2), default=0)
+    description = Column(Text, default="")
+
+
+class SalaryRuleExecutionLog(Base):
+    __tablename__ = "salary_rule_execution_logs"
+    id = Column(Integer, primary_key=True, index=True)
+    company_id = Column(Integer, ForeignKey("res_company.id"), nullable=False, default=1)
+    payslip_id = Column(Integer, ForeignKey("payslips.id"), nullable=True, index=True)
+    rule_id = Column(Integer, ForeignKey("salary_rules.id"), nullable=True)
+    rule_code = Column(String(40), nullable=False)
+    employee_id = Column(Integer, nullable=True)
+    condition_passed = Column(Boolean, default=True)
+    amount = Column(Numeric(14, 2), default=0)
+    quantity = Column(Numeric(10, 4), default=1)
+    rate = Column(Numeric(8, 4), default=100)
+    total = Column(Numeric(14, 2), default=0)
+    expression_trace = Column(Text, default="")
+    error_message = Column(Text, default="")
+    execution_ms = Column(Numeric(10, 3), default=0)
+    is_preview = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
 
 
 class PayrollAdjustment(Base):
@@ -346,7 +537,6 @@ class PayrollAdjustment(Base):
     description = Column(Text, default="")
     attachment_name = Column(String(255), default="")
     attachment_data = Column(Text, default="")
-    created_by = Column(String(120), default="")
     status = Column(String(20), default="approved")  # approved | applied
     created_by = Column(String(120), default="HR")
     created_at = Column(DateTime, default=datetime.utcnow)

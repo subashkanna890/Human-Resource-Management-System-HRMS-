@@ -19,6 +19,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { api } from '../../api';
+import SalarySlipPreviewCard from './SalarySlipPreviewCard';
 
 export const RUN_STATUS_META = {
   draft: { label: 'Draft', cls: 'bg-slate-100 text-slate-700 border-slate-200' },
@@ -51,11 +52,13 @@ export default function PayrollRunDrawer({
   const [drawerTab, setDrawerTab] = useState('employees');
   const [empSearch, setEmpSearch] = useState('');
   const [selectedSlip, setSelectedSlip] = useState(null);
+  const [empViewMode, setEmpViewMode] = useState('breakdown');
 
   useEffect(() => {
     setSelectedSlip(null);
     setEmpSearch('');
     setDrawerTab('employees');
+    setEmpViewMode('breakdown');
   }, [run?.id, open]);
 
   const activeRun = previewData?.run || run;
@@ -171,40 +174,63 @@ export default function PayrollRunDrawer({
           {selectedSlip ? (
             /* Separate Employee Breakdown Details View */
             <div className="space-y-4">
-              <div className="bg-white border border-slate-200 rounded-lg p-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                <div>
-                  <div className="text-slate-400">Joining Date</div>
-                  <div className="font-semibold text-slate-800 mt-0.5">{selectedSlip.joining_date || '—'}</div>
-                </div>
-                <div>
-                  <div className="text-slate-400">Bank Account</div>
-                  <div className="font-mono font-semibold text-slate-800 mt-0.5">{selectedSlip.masked_bank || '—'}</div>
-                </div>
-                <div>
-                  <div className="text-slate-400">PAN / UAN</div>
-                  <div className="font-mono font-semibold text-slate-800 mt-0.5">
-                    {selectedSlip.pan_number || '—'} / {selectedSlip.uan_number || '—'}
-                  </div>
-                </div>
-                <div className="flex items-center justify-end">
+              <div className="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-lg px-3.5 py-2">
+                <div className="flex items-center gap-1.5 text-xs">
                   <button
-                    onClick={async () => {
-                      try {
-                        await api.downloadPayrollFile(
-                          `/payroll/payslips/${selectedSlip.id}/pdf`,
-                          `${selectedSlip.payslip_number.replace(/\//g, '_')}.pdf`
-                        );
-                        notify?.(`Downloaded PDF payslip for ${selectedSlip.employee_name}`);
-                      } catch (err) {
-                        notify?.(err.message || 'Failed to download PDF');
-                      }
-                    }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-semibold cursor-pointer"
+                    onClick={() => setEmpViewMode('breakdown')}
+                    className={`px-3 py-1 rounded-md font-semibold cursor-pointer ${
+                      empViewMode === 'breakdown' ? 'bg-[#EFF6FF] text-[#1D4ED8]' : 'text-slate-600 hover:bg-slate-100'
+                    }`}
                   >
-                    <Download className="w-3.5 h-3.5" /> PDF Payslip
+                    Rule Formula Trace &amp; Attendance
+                  </button>
+                  <button
+                    onClick={() => setEmpViewMode('slip')}
+                    className={`px-3 py-1 rounded-md font-semibold cursor-pointer ${
+                      empViewMode === 'slip' ? 'bg-[#EFF6FF] text-[#1D4ED8]' : 'text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    Salary Slip Format Preview
                   </button>
                 </div>
+                <button
+                  onClick={async () => {
+                    try {
+                      await api.downloadPayrollFile(
+                        `/payroll/payslips/${selectedSlip.id}/pdf`,
+                        `${selectedSlip.payslip_number.replace(/\//g, '_')}.pdf`
+                      );
+                      notify?.(`Downloaded PDF payslip for ${selectedSlip.employee_name}`);
+                    } catch (err) {
+                      notify?.(err.message || 'Failed to download PDF');
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-semibold cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" /> PDF Payslip
+                </button>
               </div>
+
+              {empViewMode === 'slip' ? (
+                <SalarySlipPreviewCard payslip={selectedSlip} />
+              ) : (
+                <>
+                  <div className="bg-white border border-slate-200 rounded-lg p-4 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+                    <div>
+                      <div className="text-slate-400">Joining Date</div>
+                      <div className="font-semibold text-slate-800 mt-0.5">{selectedSlip.joining_date || '—'}</div>
+                    </div>
+                    <div>
+                      <div className="text-slate-400">Bank Account</div>
+                      <div className="font-mono font-semibold text-slate-800 mt-0.5">{selectedSlip.masked_bank || '—'}</div>
+                    </div>
+                    <div>
+                      <div className="text-slate-400">PAN / UAN</div>
+                      <div className="font-mono font-semibold text-slate-800 mt-0.5">
+                        {selectedSlip.pan_number || '—'} / {selectedSlip.uan_number || '—'}
+                      </div>
+                    </div>
+                  </div>
 
               {/* Attendance & Proration Strip */}
               <div className="bg-white border border-slate-200 rounded-lg p-4">
@@ -269,6 +295,8 @@ export default function PayrollRunDrawer({
                   </div>
                 </div>
               </div>
+                </>
+              )}
             </div>
           ) : (
             /* Main Payroll Run Overview */
