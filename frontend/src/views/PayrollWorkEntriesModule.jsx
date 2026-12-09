@@ -1,5 +1,18 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { CheckCircle2, RefreshCw } from 'lucide-react';
+import {
+  BarChart3,
+  Calculator,
+  CheckCircle2,
+  Clock,
+  FileText,
+  GitBranch,
+  Landmark,
+  Layers,
+  LayoutDashboard,
+  SlidersHorizontal,
+  Table2,
+  Users,
+} from 'lucide-react';
 import { api } from '../api';
 import PayrollDashboardTab from './payroll/PayrollDashboardTab';
 import SalaryComponentsTab from './payroll/SalaryComponentsTab';
@@ -20,17 +33,17 @@ export default function PayrollWorkEntriesModule({ data, refresh, notify, curren
   const isManager = roleKey === 'manager';
 
   const allTabs = [
-    { id: 'dashboard', label: 'Payroll Dashboard', allow: !isEmployee },
-    { id: 'components', label: 'Salary Components', allow: !isEmployee && !isManager },
-    { id: 'structures', label: 'Salary Structures', allow: !isEmployee && !isManager },
-    { id: 'rules', label: 'Salary Rules', allow: !isEmployee && !isManager },
-    { id: 'employee_salaries', label: isEmployee ? 'My Salary' : 'Employee Salary', allow: !isManager },
-    { id: 'processing', label: 'Payroll Processing', allow: !isEmployee && !isManager },
-    { id: 'payslips', label: 'Payslips', allow: true },
-    { id: 'register', label: 'Salary Register', allow: !isEmployee },
-    { id: 'statutory', label: 'Statutory Settings', allow: !isEmployee && !isManager },
-    { id: 'reports', label: 'Payroll Reports', allow: !isEmployee },
-    { id: 'work_entries', label: 'Work Entries', allow: !isEmployee && !isManager },
+    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, allow: !isEmployee },
+    { id: 'components', label: 'Salary Components', icon: Layers, allow: !isEmployee && !isManager },
+    { id: 'structures', label: 'Salary Structures', icon: GitBranch, allow: !isEmployee && !isManager },
+    { id: 'rules', label: 'Salary Rules', icon: SlidersHorizontal, allow: !isEmployee && !isManager },
+    { id: 'employee_salaries', label: isEmployee ? 'My Salary' : 'Employee Salary', icon: Users, allow: !isManager },
+    { id: 'processing', label: 'Payroll Processing', icon: Calculator, allow: !isEmployee && !isManager },
+    { id: 'payslips', label: 'Payslips', icon: FileText, allow: true },
+    { id: 'register', label: 'Salary Register', icon: Table2, allow: !isEmployee },
+    { id: 'statutory', label: 'Statutory Settings', icon: Landmark, allow: !isEmployee && !isManager },
+    { id: 'reports', label: 'Payroll Reports', icon: BarChart3, allow: !isEmployee },
+    { id: 'work_entries', label: 'Work Entries', icon: Clock, allow: !isEmployee && !isManager },
   ];
   const visibleTabs = allTabs.filter((t) => t.allow);
 
@@ -42,6 +55,7 @@ export default function PayrollWorkEntriesModule({ data, refresh, notify, curren
   const [statutory, setStatutory] = useState([]);
   const [periods, setPeriods] = useState([]);
   const [runs, setRuns] = useState([]);
+  const [adjustments, setAdjustments] = useState([]);
   const [payslips, setPayslips] = useState([]);
   const [loading, setLoading] = useState(false);
 
@@ -60,18 +74,20 @@ export default function PayrollWorkEntriesModule({ data, refresh, notify, curren
         setContracts(conts);
       }
       if (!isEmployee && !isManager) {
-        const [cmp, st, rl, stat, rn] = await Promise.all([
+        const [cmp, st, rl, stat, rn, adj] = await Promise.all([
           api.listSalaryComponents().catch(() => []),
           api.listSalaryStructures().catch(() => []),
           api.listSalaryRules().catch(() => []),
           api.listStatutoryConfigs().catch(() => []),
           api.listPayrollRuns().catch(() => []),
+          api.listPayrollAdjustments().catch(() => []),
         ]);
         setComponents(cmp);
         setStructures(st);
         setRules(rl);
         setStatutory(stat);
         setRuns(rn);
+        setAdjustments(adj);
       }
     } finally {
       setLoading(false);
@@ -87,24 +103,28 @@ export default function PayrollWorkEntriesModule({ data, refresh, notify, curren
 
   return (
     <div className="space-y-4">
-      {/* Sub-Menu Navigation */}
-      <div className="bg-white border-b border-[#D3DDE8] px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {visibleTabs.map((m) => (
-            <button
-              key={m.id}
-              onClick={() => setSubMenu(m.id)}
-              className={`px-3 py-1.5 rounded text-xs sm:text-sm font-semibold transition cursor-pointer ${
-                activeTab === m.id ? 'bg-[#E3ECF5] text-[#1B3A57]' : 'text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
-        <button onClick={reloadAll} className="o_btn_secondary px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer">
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
-        </button>
+      {/* Compact Sticky Single-Row Payroll Navigation */}
+      <div className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-[#E2E8F0] px-4 sm:px-6 py-2">
+        <nav className="flex flex-nowrap items-center gap-1 overflow-x-auto no-scrollbar">
+          {visibleTabs.map((m) => {
+            const Icon = m.icon;
+            const isActive = activeTab === m.id;
+            return (
+              <button
+                key={m.id}
+                onClick={() => setSubMenu(m.id)}
+                className={`shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-medium transition cursor-pointer ${
+                  isActive
+                    ? 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE] font-semibold'
+                    : 'text-slate-600 border-transparent hover:bg-slate-100 hover:text-slate-900'
+                }`}
+              >
+                <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-[#1D4ED8]' : 'text-slate-400'}`} />
+                <span>{m.label}</span>
+              </button>
+            );
+          })}
+        </nav>
       </div>
 
       <div className="w-full px-4 sm:px-6">
@@ -140,9 +160,17 @@ export default function PayrollWorkEntriesModule({ data, refresh, notify, curren
 
         {activeTab === 'processing' && (
           <PayrollProcessingTab
-            periods={periods} runs={runs} departments={data?.departments || []}
-            employees={data?.employees || []} reloadAll={reloadAll} notify={notify}
-            canCreate={canEdit} canApprove={canApprove}
+            periods={periods}
+            runs={runs}
+            adjustments={adjustments}
+            departments={data?.departments || []}
+            employees={data?.employees || []}
+            loading={loading}
+            reloadAll={reloadAll}
+            notify={notify}
+            canCreate={canEdit}
+            canApprove={canApprove}
+            onSwitchTab={setSubMenu}
           />
         )}
 

@@ -700,7 +700,14 @@ def calculate_employee_payroll(
         if adj.status != "approved":
             continue
         amt = apply_rounding(to_dec(adj.amount), "nearest_rupee")
-        is_add = adj.adjustment_type in ("bonus", "arrears")
+        is_add = adj.adjustment_type in (
+            "bonus",
+            "incentive",
+            "arrears",
+            "overtime",
+            "salary_correction",
+            "additional_earnings",
+        )
         cat = "earning" if is_add else "employee_deduction"
         if is_add:
             prior_earnings_prorated += amt

@@ -26,19 +26,26 @@ from app.routers.payroll_router import (
     approve_run,
     assign_employee_salary,
     calculate_run,
+    cancel_run,
+    create_adjustment,
     create_period,
     create_rule,
     create_run,
     delete_or_archive_component,
     download_payslip_pdf,
     get_payslip,
+    list_adjustments,
     list_rules,
     lock_run,
+    pay_run,
     preview_run,
+    reject_run,
+    review_run,
     create_salary_revision,
     submit_run,
 )
 from app.schemas.payroll_schemas import (
+    AdjustmentIn,
     EmployeeSalaryIn,
     PeriodIn,
     RuleConditionIn,
@@ -262,6 +269,89 @@ class TestPayrollEngineAndWorkflow(unittest.TestCase):
                 self.emp_user, self.db,
             )
         self.assertEqual(ctx_emp.exception.status_code, 403)
+
+    def test_07_period_overlap_adjustments_and_extended_workflow(self):
+        """Verify duplicate/overlapping period checks, adjustments history/earnings, review/reject/pay/cancel transitions."""
+        # Duplicate code on default 2026-12 must fail with 400
+        with self.assertRaises(HTTPException) as ctx_dup:
+            create_period(
+                PeriodIn(
+                    company_id=1, name="Duplicate Dec", period_code="2026-12",
+                    year=2026, month=12, date_start="2026-12-01", date_end="2026-12-31",
+                ),
+                self.hr_user, self.db,
+            )
+        self.assertEqual(ctx_dup.exception.status_code, 400)
+
+        # Overlapping date range with different code must also fail with 400
+        with self.assertRaises(HTTPException) as ctx_ov:
+            create_period(
+                PeriodIn(
+                    company_id=1, name="Overlapping Mid-Dec", period_code="2026-12B",
+                    year=2026, month=12, date_start="2026-12-15", date_end="2027-01-05",
+                ),
+                self.hr_user, self.db,
+            )
+        self.assertEqual(ctx_ov.exception.status_code, 400)
+
+        # Valid period creation
+        per = create_period(
+            PeriodIn(
+                company_id=1, name="Apr 2027", period_code="2027-04",
+                year=2027, month=4, date_start="2027-04-01", date_end="2027-04-30",
+                calendar_days=30, scheduled_working_days=22,
+                deadline_date="2027-04-25", applicable_department="ALL", description="FY28 opening",
+            ),
+            self.hr_user, self.db,
+        )
+
+        # Adjustment creation & listing (incentive on Company 1 seeded employee id=2)
+        create_adjustment(
+            AdjustmentIn(
+                company_id=1, employee_id=2, period_id=per["id"],
+                adjustment_type="incentive", component_code="INCENTIVE", amount=3000,
+                reason="Sprint Goal", description="Q1 release bonus", attachment_name="bonus_note.txt",
+            ),
+            self.hr_user, self.db,
+        )
+        adjs = list_adjustments(1, per["id"], self.hr_user, self.db)
+        self.assertEqual(len(adjs), 1)
+        self.assertEqual(adjs[0]["attachment_name"], "bonus_note.txt")
+
+        # Create -> Calculate -> Review -> Reject -> Submit -> Approve -> Lock -> Pay
+        run = create_run(RunCreateIn(company_id=1, period_id=per["id"]), self.hr_user, self.db)
+        self.assertEqual(run["status"], "draft")
+        prev = calculate_run(run["id"], self.hr_user, self.db)
+        self.assertEqual(prev["run"]["status"], "calculated")
+        slip2 = next(p for p in prev["payslips"] if p["employee_id"] == 2)
+        self.assertIn("INCENTIVE", [l["component_code"] for l in slip2["lines"]])
+
+        rev_run = review_run(run["id"], RunActionIn(comments="Checking variances"), self.hr_user, self.db)
+        self.assertEqual(rev_run["status"], "under_review")
+
+        rej_run = reject_run(run["id"], RunActionIn(comments="Recheck overtime"), self.admin_user, self.db)
+        self.assertEqual(rej_run["status"], "calculated")
+        self.assertEqual(rej_run["rejected_reason"], "Recheck overtime")
+
+        sub_run = submit_run(run["id"], RunActionIn(comments="Resubmitted"), self.hr_user, self.db)
+        self.assertEqual(sub_run["status"], "submitted")
+        app_run = approve_run(run["id"], RunActionIn(comments="Approved"), self.admin_user, self.db)
+        self.assertEqual(app_run["status"], "approved")
+        lck_run = lock_run(run["id"], RunActionIn(comments="Locked"), self.admin_user, self.db)
+        self.assertEqual(lck_run["status"], "locked")
+        paid_run = pay_run(run["id"], RunActionIn(payment_reference="NEFT-APR-01", comments="Settled"), self.admin_user, self.db)
+        self.assertEqual(paid_run["status"], "paid")
+        self.assertEqual(paid_run["payment_reference"], "NEFT-APR-01")
+
+        # Cannot cancel a paid run
+        with self.assertRaises(HTTPException) as ctx_can:
+            cancel_run(run["id"], RunActionIn(comments="Too late"), self.admin_user, self.db)
+        self.assertEqual(ctx_can.exception.status_code, 400)
+
+        # Draft run cancellation works
+        draft_run = create_run(RunCreateIn(company_id=1, period_id=per["id"]), self.hr_user, self.db)
+        cancelled = cancel_run(draft_run["id"], RunActionIn(comments="Duplicate batch"), self.hr_user, self.db)
+        self.assertEqual(cancelled["status"], "cancelled")
 
 
 if __name__ == "__main__":

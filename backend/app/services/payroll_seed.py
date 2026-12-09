@@ -3,6 +3,7 @@ Idempotent initial seed for Indian Salary Components, Structures, Rules,
 Statutory Configurations & Slabs, Employee Salary Contracts, and Payroll Periods.
 """
 from decimal import Decimal
+from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
 from app.models.models import HrEmployee, ResCompany
 from app.models.payroll_models import (
@@ -238,3 +239,41 @@ def seed_payroll_engine(db: Session):
         ))
 
     db.commit()
+
+
+def migrate_payroll_columns(engine):
+    """Idempotently add newly introduced payroll columns to existing tables."""
+    migrations = {
+        "payroll_periods": [
+            ("deadline_date", "VARCHAR(20) DEFAULT ''"),
+            ("applicable_department", "VARCHAR(100) DEFAULT 'ALL'"),
+            ("description", "TEXT DEFAULT ''"),
+        ],
+        "payroll_runs": [
+            ("location_filter", "VARCHAR(100) DEFAULT 'ALL'"),
+            ("category_filter", "VARCHAR(100) DEFAULT 'ALL'"),
+            ("reviewed_by", "VARCHAR(120) DEFAULT ''"),
+            ("rejected_by", "VARCHAR(120) DEFAULT ''"),
+            ("rejected_reason", "TEXT DEFAULT ''"),
+            ("paid_by", "VARCHAR(120) DEFAULT ''"),
+            ("paid_at", "TIMESTAMP NULL"),
+            ("payment_reference", "VARCHAR(120) DEFAULT ''"),
+            ("error_message", "TEXT DEFAULT ''"),
+        ],
+        "payroll_adjustments": [
+            ("description", "TEXT DEFAULT ''"),
+            ("attachment_name", "VARCHAR(255) DEFAULT ''"),
+            ("attachment_data", "TEXT DEFAULT ''"),
+            ("created_by", "VARCHAR(120) DEFAULT ''"),
+        ],
+    }
+    inspector = inspect(engine)
+    existing_tables = set(inspector.get_table_names())
+    with engine.begin() as conn:
+        for table_name, cols in migrations.items():
+            if table_name not in existing_tables:
+                continue
+            existing_cols = {c["name"] for c in inspector.get_columns(table_name)}
+            for col_name, col_def in cols:
+                if col_name not in existing_cols:
+                    conn.execute(text(f"ALTER TABLE {table_name} ADD COLUMN {col_name} {col_def}"))

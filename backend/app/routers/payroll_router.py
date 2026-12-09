@@ -755,21 +755,74 @@ def create_salary_revision(employee_id: int, req: SalaryRevisionIn, current_user
     return {"contract": _serialize_contract(db, new_contract), "revision": _serialize(rev)}
 
 
+@router.get("/adjustments")
+def list_adjustments(
+    company_id: int = 1,
+    period_id: Optional[int] = None,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    require_permission(db, current_user, "payroll", "view")
+    if current_user.get("role_key") == "employee":
+        raise HTTPException(403, "Employees cannot view company payroll adjustments")
+    q = db.query(PayrollAdjustment).filter(PayrollAdjustment.company_id == company_id)
+    if period_id is not None:
+        q = q.filter(PayrollAdjustment.period_id == period_id)
+    rows = q.order_by(PayrollAdjustment.id.desc()).all()
+    emp_map = {e.id: e for e in db.query(HrEmployee).filter(HrEmployee.company_id == company_id).all()}
+    per_map = {p.id: p for p in db.query(PayrollPeriod).filter(PayrollPeriod.company_id == company_id).all()}
+    out = []
+    for a in rows:
+        d = _serialize(a)
+        emp = emp_map.get(a.employee_id)
+        per = per_map.get(a.period_id)
+        d["employee_name"] = emp.name if emp else f"Employee #{a.employee_id}"
+        d["employee_code"] = emp.employee_code if emp else f"EMP-{a.employee_id:04d}"
+        d["department_name"] = emp.department_name if emp else ""
+        d["period_name"] = per.name if per else ""
+        d["period_code"] = per.period_code if per else ""
+        out.append(d)
+    return out
+
+
 @router.post("/adjustments")
 def create_adjustment(req: AdjustmentIn, current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
     if not (has_permission(db, current_user, "payroll", "create") or has_permission(db, current_user, "payroll", "edit")):
         raise HTTPException(403, "Not authorized to create payroll adjustments")
+    if req.amount <= 0:
+        raise HTTPException(400, "Adjustment amount must be greater than zero")
+    emp = db.query(HrEmployee).filter(HrEmployee.id == req.employee_id).first()
+    if not emp:
+        raise HTTPException(404, "Employee not found")
+    per = db.query(PayrollPeriod).filter(PayrollPeriod.id == req.period_id).first()
+    if not per:
+        raise HTTPException(404, "Payroll period not found")
     adj = PayrollAdjustment(
-        company_id=req.company_id, employee_id=req.employee_id, period_id=req.period_id,
-        reference_payslip_id=req.reference_payslip_id, adjustment_type=req.adjustment_type,
-        component_code=req.component_code.upper(), amount=to_dec(req.amount),
-        reason=req.reason, status="approved", created_by=current_user.get("name", "HR"),
+        company_id=req.company_id,
+        employee_id=req.employee_id,
+        period_id=req.period_id,
+        reference_payslip_id=req.reference_payslip_id,
+        adjustment_type=req.adjustment_type,
+        component_code=(req.component_code or "BONUS").upper(),
+        amount=to_dec(req.amount),
+        reason=req.reason,
+        description=req.description,
+        attachment_name=req.attachment_name,
+        attachment_data=req.attachment_data,
+        status="approved",
+        created_by=current_user.get("name", "HR"),
     )
     db.add(adj)
     db.commit()
     db.refresh(adj)
-    _payroll_audit(db, current_user, req.company_id, "payroll_adjustment", adj.id, "CREATE", after={"type": adj.adjustment_type, "amount": float(adj.amount)})
-    return _serialize(adj)
+    _payroll_audit(db, current_user, req.company_id, "payroll_adjustment", adj.id, "CREATE", after={"type": adj.adjustment_type, "amount": float(adj.amount), "employee_id": adj.employee_id})
+    res = _serialize(adj)
+    res["employee_name"] = emp.name
+    res["employee_code"] = emp.employee_code
+    res["department_name"] = emp.department_name
+    res["period_name"] = per.name
+    res["period_code"] = per.period_code
+    return res
 
 
 # =====================================================================
@@ -846,13 +899,30 @@ def list_periods(company_id: int = 1, current_user: dict = Depends(get_current_u
 def create_period(req: PeriodIn, current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
     if not (has_permission(db, current_user, "payroll", "create") or has_permission(db, current_user, "payroll", "configure")):
         raise HTTPException(403, "Not authorized to create payroll periods")
-    existing = db.query(PayrollPeriod).filter(PayrollPeriod.company_id == req.company_id, PayrollPeriod.period_code == req.period_code).first()
+    if req.date_start > req.date_end:
+        raise HTTPException(400, "Period start date cannot be after end date")
+    existing = db.query(PayrollPeriod).filter(
+        PayrollPeriod.company_id == req.company_id,
+        PayrollPeriod.period_code == req.period_code,
+    ).first()
     if existing:
-        return _serialize(existing)
+        raise HTTPException(400, f"Payroll period '{req.period_code}' already exists")
+    overlap = db.query(PayrollPeriod).filter(
+        PayrollPeriod.company_id == req.company_id,
+        PayrollPeriod.date_start <= req.date_end,
+        PayrollPeriod.date_end >= req.date_start,
+    ).first()
+    if overlap:
+        raise HTTPException(
+            400,
+            f"Date range overlaps with existing period '{overlap.name}' ({overlap.date_start} to {overlap.date_end})",
+        )
     p = PayrollPeriod(
         company_id=req.company_id, name=req.name, period_code=req.period_code, year=req.year, month=req.month,
         date_start=req.date_start, date_end=req.date_end, calendar_days=req.calendar_days,
-        scheduled_working_days=to_dec(req.scheduled_working_days), proration_policy=req.proration_policy, status="open",
+        scheduled_working_days=to_dec(req.scheduled_working_days), proration_policy=req.proration_policy,
+        deadline_date=req.deadline_date, applicable_department=req.applicable_department or "ALL",
+        description=req.description, status="open",
     )
     db.add(p)
     db.commit()
@@ -888,7 +958,11 @@ def create_run(req: RunCreateIn, current_user: dict = Depends(get_current_user),
     run = PayrollRun(
         company_id=req.company_id, period_id=req.period_id,
         run_number=f"PAY/{per.period_code}/{count:03d}", status="draft",
-        department_filter=req.department_filter or "ALL", notes=req.notes,
+        department_filter=req.department_filter or "ALL",
+        location_filter=req.location_filter or "ALL",
+        category_filter=req.category_filter or "ALL",
+        notes=req.notes,
+        error_message="",
     )
     db.add(run)
     db.commit()
@@ -946,6 +1020,10 @@ def calculate_run(run_id: int, current_user: dict = Depends(get_current_user), d
             continue
         if run.department_filter != "ALL" and emp.department_name != run.department_filter:
             continue
+        if getattr(run, "location_filter", "ALL") != "ALL" and (emp.branch or "") != run.location_filter:
+            continue
+        if getattr(run, "category_filter", "ALL") != "ALL" and (emp.employee_type or "") != run.category_filter:
+            continue
 
         # Filter rules by selected structure lines if configured
         line_rule_ids = {ln.rule_id for ln in db.query(SalaryStructureLine).filter(SalaryStructureLine.structure_id == contract.structure_id).all() if ln.rule_id}
@@ -960,7 +1038,12 @@ def calculate_run(run_id: int, current_user: dict = Depends(get_current_user), d
             )
         except FormulaValidationError as exc:
             db.rollback()
-            raise HTTPException(400, f"Calculation failed for {emp.name}: {exc}")
+            err_msg = f"Calculation failed for {emp.name}: {exc}"
+            failed_run = db.query(PayrollRun).filter(PayrollRun.id == run_id).first()
+            if failed_run:
+                failed_run.error_message = err_msg
+                db.commit()
+            raise HTTPException(400, err_msg)
 
         slip_num = f"{run.run_number}/{emp.employee_code}"
         ps = PayrollPayslip(
@@ -999,10 +1082,18 @@ def calculate_run(run_id: int, current_user: dict = Depends(get_current_user), d
     run.total_employee_deductions = tot_ded
     run.total_employer_contributions = tot_emplr
     run.total_net_payable = tot_net
-    run.status = "calculated"
-    run.calculated_by = current_user.get("name", "HR")
-    run.calculated_at = datetime.utcnow()
-    db.add(PayrollApproval(payroll_run_id=run.id, action="CALCULATE", actor_name=current_user.get("name", "HR"), actor_role=current_user.get("role", "HR"), comments=f"Calculated {emp_count} payslips"))
+    run.rejected_by = ""
+    run.rejected_reason = ""
+    if emp_count == 0:
+        run.status = "draft"
+        run.error_message = "No eligible employees with active salary contracts matched the selected scope filters."
+        db.add(PayrollApproval(payroll_run_id=run.id, action="CALCULATE", actor_name=current_user.get("name", "HR"), actor_role=current_user.get("role", "HR"), comments=run.error_message))
+    else:
+        run.status = "calculated"
+        run.error_message = ""
+        run.calculated_by = current_user.get("name", "HR")
+        run.calculated_at = datetime.utcnow()
+        db.add(PayrollApproval(payroll_run_id=run.id, action="CALCULATE", actor_name=current_user.get("name", "HR"), actor_role=current_user.get("role", "HR"), comments=f"Calculated {emp_count} payslips"))
     db.commit()
     _payroll_audit(db, current_user, run.company_id, "payroll_run", run.id, "CALCULATE", after={"employee_count": emp_count, "net": float(tot_net)})
     return preview_run(run.id, current_user, db)
@@ -1022,6 +1113,26 @@ def preview_run(run_id: int, current_user: dict = Depends(get_current_user), db:
     }
 
 
+@router.post("/runs/{run_id}/review")
+def review_run(run_id: int, req: RunActionIn = RunActionIn(), current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    if not (has_permission(db, current_user, "payroll", "edit") or has_permission(db, current_user, "payroll", "submit") or has_permission(db, current_user, "payroll", "approve")):
+        raise HTTPException(403, "Not authorized to move payroll run to under review")
+    run = db.query(PayrollRun).filter(PayrollRun.id == run_id).first()
+    if not run:
+        raise HTTPException(404, "Payroll run not found")
+    if run.status != "calculated":
+        raise HTTPException(400, f"Run must be calculated before review (current: {run.status})")
+    if (run.employee_count or 0) <= 0:
+        raise HTTPException(400, "Cannot review a payroll run with 0 eligible employees")
+    run.status = "under_review"
+    run.reviewed_by = current_user.get("name", "HR")
+    db.query(PayrollPayslip).filter(PayrollPayslip.payroll_run_id == run.id).update({"status": "under_review"})
+    db.add(PayrollApproval(payroll_run_id=run.id, action="REVIEW", actor_name=current_user.get("name", "HR"), actor_role=current_user.get("role", "HR"), comments=req.comments or "Moved to Under Review"))
+    db.commit()
+    _payroll_audit(db, current_user, run.company_id, "payroll_run", run.id, "REVIEW")
+    return _serialize_run(db, run)
+
+
 @router.post("/runs/{run_id}/submit")
 def submit_run(run_id: int, req: RunActionIn = RunActionIn(), current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
     if not (has_permission(db, current_user, "payroll", "submit") or has_permission(db, current_user, "payroll", "create")):
@@ -1030,9 +1141,13 @@ def submit_run(run_id: int, req: RunActionIn = RunActionIn(), current_user: dict
     if not run:
         raise HTTPException(404, "Payroll run not found")
     if run.status not in ("calculated", "under_review"):
-        raise HTTPException(400, f"Run must be calculated before submission (current: {run.status})")
+        raise HTTPException(400, f"Run must be calculated or under review before submission (current: {run.status})")
+    if (run.employee_count or 0) <= 0:
+        raise HTTPException(400, "Cannot submit a payroll run with 0 eligible employees")
     run.status = "submitted"
     run.submitted_by = current_user.get("name", "HR")
+    run.rejected_by = ""
+    run.rejected_reason = ""
     db.query(PayrollPayslip).filter(PayrollPayslip.payroll_run_id == run.id).update({"status": "submitted"})
     db.add(PayrollApproval(payroll_run_id=run.id, action="SUBMIT", actor_name=current_user.get("name", "HR"), actor_role=current_user.get("role", "HR"), comments=req.comments or "Submitted for approval"))
     db.commit()
@@ -1049,13 +1164,37 @@ def approve_run(run_id: int, req: RunActionIn = RunActionIn(), current_user: dic
         raise HTTPException(404, "Payroll run not found")
     if run.status not in ("calculated", "under_review", "submitted"):
         raise HTTPException(400, f"Cannot approve run in '{run.status}' state")
+    if (run.employee_count or 0) <= 0:
+        raise HTTPException(400, "Cannot approve an empty payroll run")
     run.status = "approved"
     run.approved_by = current_user.get("name", "Admin")
     run.approved_at = datetime.utcnow()
+    run.rejected_by = ""
+    run.rejected_reason = ""
     db.query(PayrollPayslip).filter(PayrollPayslip.payroll_run_id == run.id).update({"status": "approved"})
     db.add(PayrollApproval(payroll_run_id=run.id, action="APPROVE", actor_name=current_user.get("name", "Admin"), actor_role=current_user.get("role", "Admin"), comments=req.comments or "Approved"))
     db.commit()
     _payroll_audit(db, current_user, run.company_id, "payroll_run", run.id, "APPROVE", after={"net": float(run.total_net_payable)})
+    return _serialize_run(db, run)
+
+
+@router.post("/runs/{run_id}/reject")
+def reject_run(run_id: int, req: RunActionIn = RunActionIn(), current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    require_permission(db, current_user, "payroll", "approve")
+    run = db.query(PayrollRun).filter(PayrollRun.id == run_id).first()
+    if not run:
+        raise HTTPException(404, "Payroll run not found")
+    if run.status not in ("under_review", "submitted"):
+        raise HTTPException(400, f"Only under-review or submitted runs can be rejected (current: {run.status})")
+    reason = req.comments.strip() or "Returned to HR for recalculation and verification"
+    run.status = "calculated"
+    run.rejected_by = current_user.get("name", "Admin")
+    run.rejected_reason = reason
+    db.query(PayrollPayslip).filter(PayrollPayslip.payroll_run_id == run.id).update({"status": "calculated"})
+    db.add(PayrollApproval(payroll_run_id=run.id, action="REJECT", actor_name=current_user.get("name", "Admin"), actor_role=current_user.get("role", "Admin"), comments=reason))
+    db.commit()
+    push_notification(db, ["hr_admin"], "Payroll Returned for Revision", f"Payroll Run {run.run_number} was returned: {reason}", "payroll")
+    _payroll_audit(db, current_user, run.company_id, "payroll_run", run.id, "REJECT", after={"reason": reason})
     return _serialize_run(db, run)
 
 
@@ -1096,6 +1235,49 @@ def lock_run(run_id: int, req: RunActionIn = RunActionIn(), current_user: dict =
     db.commit()
     push_notification(db, ["employee", "hr_admin"], "Payslips Published", f"Payslips for {period.name if period else run.run_number} are locked and available.", "payroll")
     _payroll_audit(db, current_user, run.company_id, "payroll_run", run.id, "LOCK")
+    return _serialize_run(db, run)
+
+
+@router.post("/runs/{run_id}/pay")
+def pay_run(run_id: int, req: RunActionIn = RunActionIn(), current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    if not (has_permission(db, current_user, "payroll", "lock") or has_permission(db, current_user, "payroll", "approve")):
+        raise HTTPException(403, "Not authorized to disburse payroll")
+    run = db.query(PayrollRun).filter(PayrollRun.id == run_id).first()
+    if not run:
+        raise HTTPException(404, "Payroll run not found")
+    if run.status != "locked":
+        raise HTTPException(400, "Payroll run must be locked before recording disbursement")
+    ref = (req.payment_reference or "").strip() or f"NEFT-{run.run_number.replace('/', '-')}"
+    run.status = "paid"
+    run.paid_by = current_user.get("name", "Admin")
+    run.paid_at = datetime.utcnow()
+    run.payment_reference = ref
+    db.query(PayrollPayslip).filter(PayrollPayslip.payroll_run_id == run.id).update({"status": "paid"})
+    for ps in db.query(PayrollPayslip).filter(PayrollPayslip.payroll_run_id == run.id).all():
+        db.query(HrPayslip).filter(HrPayslip.number == ps.payslip_number).update({"state": "paid"})
+    db.add(PayrollApproval(payroll_run_id=run.id, action="PAY", actor_name=current_user.get("name", "Admin"), actor_role=current_user.get("role", "Admin"), comments=req.comments or f"Salary disbursed (Ref: {ref})"))
+    db.commit()
+    push_notification(db, ["employee", "hr_admin"], "Salaries Disbursed", f"Payroll Run {run.run_number} marked as Paid ({ref}).", "payroll")
+    _payroll_audit(db, current_user, run.company_id, "payroll_run", run.id, "PAY", after={"payment_reference": ref, "net": float(run.total_net_payable)})
+    return _serialize_run(db, run)
+
+
+@router.post("/runs/{run_id}/cancel")
+def cancel_run(run_id: int, req: RunActionIn = RunActionIn(), current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    if not (has_permission(db, current_user, "payroll", "create") or has_permission(db, current_user, "payroll", "approve")):
+        raise HTTPException(403, "Not authorized to cancel payroll runs")
+    run = db.query(PayrollRun).filter(PayrollRun.id == run_id).first()
+    if not run:
+        raise HTTPException(404, "Payroll run not found")
+    if run.status in ("approved", "locked", "paid", "cancelled"):
+        raise HTTPException(400, f"Cannot cancel payroll run in '{run.status}' state")
+    reason = (req.comments or "").strip() or "Cancelled by administrator"
+    run.status = "cancelled"
+    run.error_message = reason
+    db.query(PayrollPayslip).filter(PayrollPayslip.payroll_run_id == run.id).update({"status": "cancelled"})
+    db.add(PayrollApproval(payroll_run_id=run.id, action="CANCEL", actor_name=current_user.get("name", "HR"), actor_role=current_user.get("role", "HR"), comments=reason))
+    db.commit()
+    _payroll_audit(db, current_user, run.company_id, "payroll_run", run.id, "CANCEL", after={"reason": reason})
     return _serialize_run(db, run)
 
 

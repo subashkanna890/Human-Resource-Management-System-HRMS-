@@ -178,17 +178,23 @@ class PeriodIn(BaseModel):
     calendar_days: int = 30
     scheduled_working_days: float = 22.0
     proration_policy: str = "working_days"
+    deadline_date: str = ""
+    applicable_department: str = "ALL"
+    description: str = ""
 
 
 class RunCreateIn(BaseModel):
     company_id: int = 1
     period_id: int
     department_filter: str = "ALL"
+    location_filter: str = "ALL"
+    category_filter: str = "ALL"
     notes: str = ""
 
 
 class RunActionIn(BaseModel):
     comments: str = ""
+    payment_reference: str = ""
 
 
 class AdjustmentIn(BaseModel):
@@ -200,3 +206,6 @@ class AdjustmentIn(BaseModel):
     component_code: str = "BONUS"
     amount: float
     reason: str = ""
+    description: str = ""
+    attachment_name: str = ""
+    attachment_data: str = ""

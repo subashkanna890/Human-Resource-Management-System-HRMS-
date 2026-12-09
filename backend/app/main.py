@@ -16,7 +16,7 @@ from app.models.models import (
     HrSeparation, ChatterMessage, SystemSetting, SysUser,
 )
 from app.services.seed import seed_database
-from app.services.payroll_seed import seed_payroll_engine
+from app.services.payroll_seed import seed_payroll_engine, migrate_payroll_columns
 from app.models import payroll_models  # noqa: F401
 from app.routers.payroll_router import router as payroll_router
 from app.services.statutory import COUNTRY_TEMPLATES, compute_country_payroll, compute_eosb
@@ -42,6 +42,7 @@ from app.services.rbac import (
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
+    migrate_payroll_columns(engine)
     with engine.connect() as conn:
         cols = [r[1] for r in conn.execute(text("PRAGMA table_info(hr_employee)")).fetchall()]
         if "avatar_url" not in cols:
