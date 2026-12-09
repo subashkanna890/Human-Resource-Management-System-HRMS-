@@ -9,7 +9,7 @@ import { api } from '../api';
 import OdooChatter from '../components/OdooChatter';
 
 export default function EmployeesModule({
-  data, refresh, notify, onNavigateApp, initialEmployeeId, subMenuOverride, onSubMenuChange
+  data, refresh, notify, onNavigateApp, initialEmployeeId, initialFilter, subMenuOverride, onSubMenuChange
 }) {
   const [subMenu, setSubMenu] = useState(subMenuOverride || 'employees'); // employees | departments | jobs | org
   const [viewMode, setViewMode] = useState('kanban'); // kanban | list | form
@@ -46,6 +46,13 @@ export default function EmployeesModule({
 
   const filterRef = useRef(null);
   const groupRef = useRef(null);
+
+  useEffect(() => {
+    if (initialFilter) {
+      setActiveFilter(initialFilter);
+      setViewMode('kanban');
+    }
+  }, [initialFilter]);
 
   useEffect(() => {
     if (subMenuOverride) {
@@ -86,7 +93,7 @@ export default function EmployeesModule({
     if (deptFilter !== 'ALL' && e.department_name !== deptFilter) return false;
     if (activeFilter === 'absent') return e.attendance_state !== 'present';
     if (activeFilter === 'archived') return !e.active;
-    if (activeFilter === 'contract_warning') return (e.contract_end || '') <= '2027-01-01';
+    if (activeFilter === 'contract_warning') return Boolean(e.contract_end) && e.contract_end <= '2027-06-30';
     if (favoritesOnly) return favoriteIds.includes(e.id);
     return true;
   });

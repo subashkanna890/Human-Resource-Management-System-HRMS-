@@ -70,7 +70,7 @@ export default function RoleDashboard({ user, data, refresh, notify, navigateTo,
 
         <div className="grid lg:grid-cols-3 gap-5">
           {/* Quick Self-Service Actions + Attendance Correction */}
-          <div className="lg:col-span-2 bg-white border border-[#D3DDE8] border-l-4 border-l-[#FFCA01] p-6 space-y-5">
+          <div className="lg:col-span-2 bg-white border border-[#D3DDE8] p-6 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D3DDE8] pb-3">
               <h2 className="font-bold text-base text-[#13263A]">My Workspace — Personal HR Actions</h2>
               <div className="flex flex-wrap gap-2">
@@ -227,7 +227,7 @@ export default function RoleDashboard({ user, data, refresh, notify, navigateTo,
 
         <div className="grid lg:grid-cols-2 gap-5">
           {/* Centralized Approval Inbox */}
-          <div className="bg-white border border-[#D3DDE8] border-l-4 border-l-[#FFCA01] p-6 space-y-4">
+          <div className="bg-white border border-[#D3DDE8] p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D3DDE8] pb-3">
               <h2 className="font-bold text-base text-[#13263A]">Centralized Approval Inbox</h2>
               <div className="flex flex-wrap gap-1">
@@ -348,7 +348,7 @@ export default function RoleDashboard({ user, data, refresh, notify, navigateTo,
         </div>
 
         <div className="grid lg:grid-cols-3 gap-5">
-          <div className="lg:col-span-2 bg-white border border-[#D3DDE8] border-l-4 border-l-[#FFCA01] p-6 space-y-3">
+          <div className="lg:col-span-2 bg-white border border-[#D3DDE8] p-6 space-y-3">
             <div className="flex items-center justify-between border-b border-[#D3DDE8] pb-3">
               <h2 className="font-bold text-base text-[#13263A]">Recent Security &amp; System Audit Logs</h2>
               <button onClick={() => navigateTo('settings')} className="text-xs font-bold text-[#2C5A82] hover:underline cursor-pointer">
@@ -428,7 +428,7 @@ export default function RoleDashboard({ user, data, refresh, notify, navigateTo,
       )}
 
       <div className="grid lg:grid-cols-3 gap-5">
-        <div className="lg:col-span-2 bg-white border border-[#D3DDE8] border-l-4 border-l-[#FFCA01] p-6 space-y-4">
+        <div className="lg:col-span-2 bg-white border border-[#D3DDE8] p-6 space-y-4">
           <div className="flex items-center justify-between border-b border-[#D3DDE8] pb-3">
             <h2 className="font-bold text-base text-[#13263A]">{t.regionalDist}</h2>
             <button onClick={() => navigateTo('companies')} className="text-xs font-bold text-[#2C5A82] hover:underline cursor-pointer">
@@ -454,10 +454,17 @@ export default function RoleDashboard({ user, data, refresh, notify, navigateTo,
             ))}
           </div>
           {expiringContracts.length > 0 && (
-            <div className="pt-3 border-t border-[#D3DDE8] flex items-center gap-2 text-xs text-amber-700 font-semibold">
-              <AlertTriangle className="w-4 h-4 shrink-0" />
-              <span>{expiringContracts.length} employee contract(s) / document(s) approaching renewal.</span>
-            </div>
+            <button
+              type="button"
+              onClick={() => navigateTo('employees', 'contract_warning')}
+              className="w-full pt-3 border-t border-[#D3DDE8] flex items-center justify-between gap-2 text-xs text-amber-700 font-semibold hover:underline cursor-pointer text-left"
+            >
+              <span className="flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>{expiringContracts.length} employee contract(s) / document(s) approaching renewal.</span>
+              </span>
+              <span className="text-[#2C5A82] font-bold shrink-0">View Employees →</span>
+            </button>
           )}
         </div>
 

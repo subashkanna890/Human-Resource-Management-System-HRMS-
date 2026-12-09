@@ -95,6 +95,7 @@ export default function App() {
   const [prefsOpen, setPrefsOpen] = useState(false);
   const [emailNotifs, setEmailNotifs] = useState(true);
   const [targetEmpId, setTargetEmpId] = useState(null);
+  const [empFilterPreset, setEmpFilterPreset] = useState('all');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [expandedGroups, setExpandedGroups] = useState({ core: true, time: true, comp: true, admin: true });
   const [globalQuery, setGlobalQuery] = useState('');
@@ -150,7 +151,10 @@ export default function App() {
     refresh(country);
   }, [country, refresh]);
 
-  const navigateTo = useCallback((nextApp) => {
+  const navigateTo = useCallback((nextApp, filterPreset = 'all') => {
+    if (nextApp === 'employees') {
+      setEmpFilterPreset(filterPreset);
+    }
     setActiveApp((prev) => {
       if (prev !== nextApp) {
         setNavHistory((h) => [...h, prev]);
@@ -540,6 +544,7 @@ export default function App() {
               notify={notify}
               onNavigateApp={navigateTo}
               initialEmployeeId={targetEmpId}
+              initialFilter={empFilterPreset}
             />
           )}
           {activeApp === 'attendance' && <AttendanceDevicesModule data={data} refresh={refresh} notify={notify} currentUser={user} />}
