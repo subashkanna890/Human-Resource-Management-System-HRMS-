@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Users, Wallet, TrendingDown, Building2, AlertTriangle, CheckCircle2, Clock } from 'lucide-react';
 import { api } from '../../api';
 
-export default function PayrollDashboardTab({ periods = [], departments = [] }) {
+export default function PayrollDashboardTab({ periods = [], departments = [], onOpenRunStatus }) {
   const [periodCode, setPeriodCode] = useState('ALL');
   const [dept, setDept] = useState('ALL');
   const [status, setStatus] = useState('ALL');
@@ -86,18 +86,42 @@ export default function PayrollDashboardTab({ periods = [], departments = [] }) 
             <Clock className="w-4 h-4 text-[#2C5A82]" />
           </div>
           <div className="grid grid-cols-3 gap-2.5 text-center">
-            <div className="min-w-0 overflow-hidden px-2 py-2.5 bg-slate-50 rounded-lg border border-slate-200 flex flex-col items-center justify-center min-h-[72px]">
-              <div className="text-lg font-bold leading-tight text-amber-700 tabular-nums">{kpis.pending_payroll_runs || 0}</div>
-              <div className="mt-1 text-[11px] font-medium leading-tight text-slate-600 break-words w-full">Pending</div>
-            </div>
-            <div className="min-w-0 overflow-hidden px-2 py-2.5 bg-slate-50 rounded-lg border border-slate-200 flex flex-col items-center justify-center min-h-[72px]">
-              <div className="text-lg font-bold leading-tight text-emerald-700 tabular-nums">{kpis.approved_payroll_runs || 0}</div>
-              <div className="mt-1 text-[11px] font-medium leading-tight text-slate-600 break-words w-full">Approved / Locked</div>
-            </div>
-            <div className="min-w-0 overflow-hidden px-2 py-2.5 bg-slate-50 rounded-lg border border-slate-200 flex flex-col items-center justify-center min-h-[72px]">
-              <div className="text-lg font-bold leading-tight text-[#1B3A57] tabular-nums">{kpis.paid_payroll_runs || 0}</div>
-              <div className="mt-1 text-[11px] font-medium leading-tight text-slate-600 break-words w-full">Paid</div>
-            </div>
+            {[
+              {
+                bucket: 'pending',
+                count: kpis.pending_payroll_runs || 0,
+                label: 'Pending',
+                countCls: 'text-amber-700',
+                title: 'View pending payroll runs in Payroll Processing',
+              },
+              {
+                bucket: 'approved_locked',
+                count: kpis.approved_payroll_runs || 0,
+                label: 'Approved / Locked',
+                countCls: 'text-emerald-700',
+                title: 'View approved and locked payroll runs in Payroll Processing',
+              },
+              {
+                bucket: 'paid',
+                count: kpis.paid_payroll_runs || 0,
+                label: 'Paid',
+                countCls: 'text-[#1B3A57]',
+                title: 'View paid payroll runs in Payroll Processing',
+              },
+            ].map((tile) => (
+              <button
+                key={tile.bucket}
+                type="button"
+                onClick={() => onOpenRunStatus?.(tile.bucket)}
+                title={tile.title}
+                className="group min-w-0 overflow-hidden px-2 py-2.5 bg-slate-50 rounded-lg border border-slate-200 flex flex-col items-center justify-center min-h-[72px] cursor-pointer transition hover:border-[#93C5FD] hover:bg-[#EFF6FF]/70 hover:shadow-xs focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/30"
+              >
+                <div className={`text-lg font-bold leading-tight tabular-nums ${tile.countCls}`}>{tile.count}</div>
+                <div className="mt-1 text-[11px] font-medium leading-tight text-slate-600 group-hover:text-[#1D4ED8] break-words w-full">
+                  {tile.label}
+                </div>
+              </button>
+            ))}
           </div>
 
           <div className="pt-2 space-y-2.5">

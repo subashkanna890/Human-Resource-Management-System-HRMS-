@@ -93,6 +93,7 @@ export default function PayrollProcessingTab({
   canCreate,
   canApprove,
   onSwitchTab,
+  statusPreset,
 }) {
   // Top control filters
   const [periodFilter, setPeriodFilter] = useState('ALL');
@@ -102,7 +103,7 @@ export default function PayrollProcessingTab({
 
   // Table search, status, sorting, pagination
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [statusFilter, setStatusFilter] = useState(statusPreset?.status || 'ALL');
   const [sortBy, setSortBy] = useState('newest');
   const [page, setPage] = useState(1);
   const pageSize = 8;
@@ -210,6 +211,17 @@ export default function PayrollProcessingTab({
     return Array.from(set).sort();
   }, [departments, employees]);
 
+  useEffect(() => {
+    if (!statusPreset?.nonce) return;
+    setPeriodFilter('ALL');
+    setDeptFilter('ALL');
+    setLocationFilter('ALL');
+    setCategoryFilter('ALL');
+    setSearchTerm('');
+    setFocusedRunId(null);
+    setStatusFilter(statusPreset.status || 'ALL');
+  }, [statusPreset?.nonce, statusPreset?.status]);
+
   // Filtered runs
   const filteredRuns = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
@@ -218,7 +230,13 @@ export default function PayrollProcessingTab({
       if (deptFilter !== 'ALL' && r.department_filter !== deptFilter) return false;
       if (locationFilter !== 'ALL' && (r.location_filter || 'ALL') !== locationFilter) return false;
       if (categoryFilter !== 'ALL' && (r.category_filter || 'ALL') !== categoryFilter) return false;
-      if (statusFilter !== 'ALL' && r.status !== statusFilter) return false;
+      if (statusFilter === 'pending') {
+        if (!['draft', 'calculated', 'under_review', 'submitted'].includes(r.status)) return false;
+      } else if (statusFilter === 'approved_locked') {
+        if (!['approved', 'locked'].includes(r.status)) return false;
+      } else if (statusFilter !== 'ALL' && r.status !== statusFilter) {
+        return false;
+      }
       if (q) {
         const hay = `${r.run_number} ${r.period_name} ${r.period_code} ${r.department_filter} ${r.status}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -1032,11 +1050,32 @@ export default function PayrollProcessingTab({
                 className="px-2.5 py-1.5 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-[#1D4ED8]"
               >
                 <option value="ALL">All Statuses</option>
+                <option value="pending">Pending (Draft / Calculated / Review / Submitted)</option>
+                <option value="approved_locked">Approved / Locked</option>
                 {WORKFLOW_STAGES.map((s) => (
                   <option key={s.key} value={s.key}>{s.label}</option>
                 ))}
                 <option value="cancelled">Cancelled</option>
               </select>
+              {statusFilter !== 'ALL' && (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] text-[11px] font-semibold">
+                  <span>
+                    Filtered:{' '}
+                    {statusFilter === 'pending'
+                      ? 'Pending'
+                      : statusFilter === 'approved_locked'
+                      ? 'Approved / Locked'
+                      : WORKFLOW_STAGES.find((s) => s.key === statusFilter)?.label || statusFilter}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setStatusFilter('ALL')}
+                    className="hover:text-[#1E3A8A] underline cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                </span>
+              )}
               <div className="inline-flex items-center gap-1.5">
                 <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />
                 <select

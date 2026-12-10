@@ -52,6 +52,7 @@ export default function PayrollWorkEntriesModule({ data, refresh, notify, curren
   const visibleTabs = allTabs.filter((t) => t.allow);
 
   const [subMenu, setSubMenu] = useState(isEmployee ? 'payslips' : 'dashboard');
+  const [processingStatusPreset, setProcessingStatusPreset] = useState({ status: 'ALL', nonce: 0 });
   const [components, setComponents] = useState([]);
   const [structures, setStructures] = useState([]);
   const [rules, setRules] = useState([]);
@@ -114,6 +115,15 @@ export default function PayrollWorkEntriesModule({ data, refresh, notify, curren
 
   const activeTab = visibleTabs.some((t) => t.id === subMenu) ? subMenu : visibleTabs[0]?.id || 'payslips';
 
+  const handleOpenRunStatus = useCallback((bucket) => {
+    if (!isEmployee && !isManager) {
+      setProcessingStatusPreset({ status: bucket || 'ALL', nonce: Date.now() });
+      setSubMenu('processing');
+    } else {
+      setSubMenu('register');
+    }
+  }, [isEmployee, isManager]);
+
   return (
     <div className="space-y-4">
       {/* Compact Sticky Single-Row Payroll Navigation */}
@@ -125,7 +135,12 @@ export default function PayrollWorkEntriesModule({ data, refresh, notify, curren
             return (
               <button
                 key={m.id}
-                onClick={() => setSubMenu(m.id)}
+                onClick={() => {
+                  if (m.id === 'processing') {
+                    setProcessingStatusPreset({ status: 'ALL', nonce: Date.now() });
+                  }
+                  setSubMenu(m.id);
+                }}
                 className={`shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-medium transition cursor-pointer ${
                   isActive
                     ? 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE] font-semibold'
@@ -142,7 +157,11 @@ export default function PayrollWorkEntriesModule({ data, refresh, notify, curren
 
       <div className="w-full px-4 sm:px-6">
         {activeTab === 'dashboard' && (
-          <PayrollDashboardTab periods={periods} departments={data?.departments || []} />
+          <PayrollDashboardTab
+            periods={periods}
+            departments={data?.departments || []}
+            onOpenRunStatus={handleOpenRunStatus}
+          />
         )}
 
         {activeTab === 'components' && (
@@ -196,6 +215,7 @@ export default function PayrollWorkEntriesModule({ data, refresh, notify, curren
             canCreate={canEdit}
             canApprove={canApprove}
             onSwitchTab={setSubMenu}
+            statusPreset={processingStatusPreset}
           />
         )}
 
