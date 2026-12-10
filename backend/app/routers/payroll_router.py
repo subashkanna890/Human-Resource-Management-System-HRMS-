@@ -1883,7 +1883,11 @@ def approve_run(run_id: int, req: RunActionIn = RunActionIn(), current_user: dic
     run.approved_at = datetime.utcnow()
     run.rejected_by = ""
     run.rejected_reason = ""
-    db.query(PayrollPayslip).filter(PayrollPayslip.payroll_run_id == run.id).update({"status": "approved"})
+    snapshot_json = json.dumps(_build_live_branding_dict(db, run.company_id))
+    for ps in db.query(PayrollPayslip).filter(PayrollPayslip.payroll_run_id == run.id).all():
+        ps.status = "approved"
+        if not (ps.branding_snapshot_json or "").strip():
+            ps.branding_snapshot_json = snapshot_json
     db.add(PayrollApproval(payroll_run_id=run.id, action="APPROVE", actor_name=current_user.get("name", "Admin"), actor_role=current_user.get("role", "Admin"), comments=req.comments or "Approved"))
     db.commit()
     _payroll_audit(db, current_user, run.company_id, "payroll_run", run.id, "APPROVE", after={"net": float(run.total_net_payable)})
@@ -1926,10 +1930,11 @@ def lock_run(run_id: int, req: RunActionIn = RunActionIn(), current_user: dict =
     run.locked_at = datetime.utcnow()
     if period:
         period.status = "locked"
-    db.query(PayrollPayslip).filter(PayrollPayslip.payroll_run_id == run.id).update({"status": "locked"})
-
-    # Sync finalized payslips to legacy HrPayslip table for dashboard KPI consistency
+    snapshot_json = json.dumps(_build_live_branding_dict(db, run.company_id))
     for ps in db.query(PayrollPayslip).filter(PayrollPayslip.payroll_run_id == run.id).all():
+        ps.status = "locked"
+        if not (ps.branding_snapshot_json or "").strip():
+            ps.branding_snapshot_json = snapshot_json
         lines = db.query(PayrollPayslipLine).filter(PayrollPayslipLine.payslip_id == ps.id).all()
         basic = sum((to_dec(l.prorated_amount) for l in lines if l.component_code == "BASIC"), Decimal("0"))
         allow = max(Decimal("0"), to_dec(ps.gross_earnings) - basic)
@@ -1996,25 +2001,19 @@ def cancel_run(run_id: int, req: RunActionIn = RunActionIn(), current_user: dict
 # =====================================================================
 # 8. PAYSLIPS & PDF DOWNLOAD
 # =====================================================================
-def _serialize_payslip(db: Session, ps: PayrollPayslip) -> Dict[str, Any]:
-    d = _serialize(ps)
-    per = db.query(PayrollPeriod).filter(PayrollPeriod.id == ps.period_id).first()
-    comp = db.query(ResCompany).filter(ResCompany.id == ps.company_id).first()
+def _build_live_branding_dict(db: Session, company_id: int) -> Dict[str, Any]:
+    comp = db.query(ResCompany).filter(ResCompany.id == company_id).first()
     settings = _get_rules_settings(db)
-    det = {}
-    try:
-        det = json.loads(getattr(comp, "statutory_config_json", "{}") or "{}").get("company_details", {})
-    except Exception:
-        det = {}
+    det: Dict[str, Any] = {}
+    if comp:
+        try:
+            det = json.loads(getattr(comp, "statutory_config_json", "{}") or "{}").get("company_details", {})
+        except Exception:
+            det = {}
     addr = (settings.get("company_address") or "").strip() or ", ".join(
         [p for p in [det.get("street", ""), det.get("city", ""), det.get("state", ""), det.get("zip", "")] if p]
     ) or (getattr(comp, "country_name", "India") if comp else "India")
-    d["period_code"] = per.period_code if per else ""
-    d["period_name"] = per.name if per else ""
-    d["period_start"] = per.date_start if per else ""
-    d["period_end"] = per.date_end if per else ""
-    d["pay_date"] = (per.deadline_date or per.date_end) if per else ""
-    d["payslip_branding"] = {
+    return {
         "company_name": (settings.get("company_display_name") or "").strip() or (comp.name if comp else "NexusHRMS"),
         "company_logo_data_url": (settings.get("company_logo_data_url") or "").strip() or det.get("logo_data_url", ""),
         "address": addr,
@@ -2027,6 +2026,29 @@ def _serialize_payslip(db: Session, ps: PayrollPayslip) -> Dict[str, Any]:
         "notes": settings.get("slip_notes") or [],
         "show_zero_lines_on_pdf": bool(settings.get("show_zero_lines_on_pdf", True)),
     }
+
+
+def _resolve_payslip_branding(db: Session, ps: PayrollPayslip) -> Dict[str, Any]:
+    """Use preserved historical branding snapshot on approved/locked/paid payslips when present."""
+    if getattr(ps, "status", "draft") in ("approved", "locked", "paid") and getattr(ps, "branding_snapshot_json", ""):
+        try:
+            snap = json.loads(ps.branding_snapshot_json)
+            if isinstance(snap, dict) and snap.get("company_name"):
+                return snap
+        except Exception:
+            pass
+    return _build_live_branding_dict(db, ps.company_id)
+
+
+def _serialize_payslip(db: Session, ps: PayrollPayslip) -> Dict[str, Any]:
+    d = _serialize(ps)
+    per = db.query(PayrollPeriod).filter(PayrollPeriod.id == ps.period_id).first()
+    d["period_code"] = per.period_code if per else ""
+    d["period_name"] = per.name if per else ""
+    d["period_start"] = per.date_start if per else ""
+    d["period_end"] = per.date_end if per else ""
+    d["pay_date"] = (per.deadline_date or per.date_end) if per else ""
+    d["payslip_branding"] = _resolve_payslip_branding(db, ps)
     lines = db.query(PayrollPayslipLine).filter(PayrollPayslipLine.payslip_id == ps.id).order_by(PayrollPayslipLine.sequence.asc()).all()
     wds = db.query(PayslipWorkedDays).filter(PayslipWorkedDays.payslip_id == ps.id).all()
     ips = db.query(PayslipInput).filter(PayslipInput.payslip_id == ps.id).all()
@@ -2071,7 +2093,12 @@ def get_payslip(payslip_id: int, current_user: dict = Depends(get_current_user),
 
 
 @router.get("/payslips/{payslip_id}/pdf")
-def download_payslip_pdf(payslip_id: int, current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+def download_payslip_pdf(
+    payslip_id: int,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    inline: bool = False,
+):
     require_permission(db, current_user, "payroll", "view")
     ps = db.query(PayrollPayslip).filter(PayrollPayslip.id == payslip_id).first()
     if not ps:
@@ -2082,12 +2109,14 @@ def download_payslip_pdf(payslip_id: int, current_user: dict = Depends(get_curre
     comp = db.query(ResCompany).filter(ResCompany.id == ps.company_id).first()
     per = db.query(PayrollPeriod).filter(PayrollPeriod.id == ps.period_id).first()
     settings = _get_rules_settings(db)
-    pdf_bytes = generate_payslip_pdf(ps, lines, comp, period=per, settings=settings)
+    branding = _resolve_payslip_branding(db, ps)
+    pdf_bytes = generate_payslip_pdf(ps, lines, comp, period=per, settings=settings, branding_override=branding)
     filename = ps.payslip_number.replace("/", "_") + ".pdf"
+    disp = "inline" if inline else "attachment"
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers={"Content-Disposition": f'{disp}; filename="{filename}"'},
     )
 
 

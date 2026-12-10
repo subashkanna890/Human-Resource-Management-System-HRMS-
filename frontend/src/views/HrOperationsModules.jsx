@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Briefcase, Receipt, Timer, Car, UserMinus, Building2, Plus, CheckCircle2, GripVertical, ChevronLeft, ChevronRight, Upload, RotateCcw } from 'lucide-react';
 import { api } from '../api';
-import { fileToNormalizedJpegDataUrl } from '../utils/imageNormalize';
+import { normalizeBrandingImageFile } from '../utils/imageNormalize';
 
 const STAGES = ['New', 'Initial Qualification', 'First Interview', 'Contract Proposal', 'Contract Signed'];
 const COUNTRY_DEFAULTS = {
@@ -495,9 +495,14 @@ export default function HrOperationsModules({ activeApp, data, refresh, notify }
                   e.target.value = '';
                   if (!file) return;
                   try {
-                    const dataUrl = await fileToNormalizedJpegDataUrl(file, 320, 120);
+                    const dataUrl = await normalizeBrandingImageFile(file, {
+                      maxWidth: 1000,
+                      maxHeight: 420,
+                      trimWhitespace: true,
+                      format: 'png',
+                    });
                     setCompanyForm((prev) => ({ ...prev, logo_data_url: dataUrl }));
-                    notify('Company logo loaded — click Save to persist');
+                    notify('High-resolution company logo loaded — click Save to persist');
                   } catch (err) {
                     notify(err?.message || 'Invalid logo file');
                   }

@@ -154,7 +154,61 @@ def _paeth_predictor(a: int, b: int, c: int) -> int:
     return c
 
 
-def _parse_png_to_pdf_image(raw_bytes: bytes) -> Optional[Dict[str, Any]]:
+def _trim_rgb_whitespace(
+    rgb: bytes,
+    width: int,
+    height: int,
+    pad: int = 4,
+    threshold: int = 245,
+) -> Tuple[bytes, int, int]:
+    """Crop excess near-white outer padding from an RGB buffer without touching interior pixels."""
+    if width <= 2 or height <= 2 or len(rgb) < width * height * 3:
+        return rgb, width, height
+    row_bytes = width * 3
+    miny = -1
+    for y in range(height):
+        row = rgb[y * row_bytes : (y + 1) * row_bytes]
+        if min(row) < threshold:
+            miny = y
+            break
+    if miny == -1:
+        return rgb, width, height
+    maxy = miny
+    for y in range(height - 1, miny - 1, -1):
+        row = rgb[y * row_bytes : (y + 1) * row_bytes]
+        if min(row) < threshold:
+            maxy = y
+            break
+    minx = width
+    maxx = -1
+    for y in range(miny, maxy + 1):
+        base = y * row_bytes
+        for x in range(minx):
+            p = base + x * 3
+            if rgb[p] < threshold or rgb[p + 1] < threshold or rgb[p + 2] < threshold:
+                minx = x
+                break
+        for x in range(width - 1, maxx, -1):
+            p = base + x * 3
+            if rgb[p] < threshold or rgb[p + 1] < threshold or rgb[p + 2] < threshold:
+                maxx = x
+                break
+    if maxx < minx:
+        return rgb, width, height
+    x0 = max(0, minx - pad)
+    y0 = max(0, miny - pad)
+    x1 = min(width, maxx + 1 + pad)
+    y1 = min(height, maxy + 1 + pad)
+    if x0 == 0 and y0 == 0 and x1 == width and y1 == height:
+        return rgb, width, height
+    out = bytearray()
+    for y in range(y0, y1):
+        base = y * row_bytes
+        out.extend(rgb[base + x0 * 3 : base + x1 * 3])
+    return bytes(out), (x1 - x0), (y1 - y0)
+
+
+def _parse_png_to_pdf_image(raw_bytes: bytes, trim_whitespace: bool = True) -> Optional[Dict[str, Any]]:
     """Decode non-interlaced 8-bit PNG into an RGB FlateDecode PDF Image XObject composited over white."""
     if not raw_bytes.startswith(b"\x89PNG\r\n\x1a\n"):
         return None
@@ -262,12 +316,17 @@ def _parse_png_to_pdf_image(raw_bytes: bytes) -> Optional[Dict[str, Any]]:
                     ))
         prev = recon
 
+    final_rgb = bytes(rgb_out)
+    final_w, final_h = width, height
+    if trim_whitespace:
+        final_rgb, final_w, final_h = _trim_rgb_whitespace(final_rgb, width, height)
+
     return {
-        "width": width,
-        "height": height,
+        "width": final_w,
+        "height": final_h,
         "color_space": "/DeviceRGB",
         "filter": "/FlateDecode",
-        "data": zlib.compress(bytes(rgb_out)),
+        "data": zlib.compress(final_rgb),
     }
 
 
@@ -309,7 +368,7 @@ def _parse_jpeg_to_pdf_image(raw_bytes: bytes) -> Optional[Dict[str, Any]]:
     return None
 
 
-def _parse_data_url_to_pdf_image(data_url: str) -> Optional[Dict[str, Any]]:
+def _parse_data_url_to_pdf_image(data_url: str, trim_whitespace: bool = True) -> Optional[Dict[str, Any]]:
     """Parse data:image/(png|jpeg|jpg);base64,... string into a PDF Image XObject dict."""
     s = (data_url or "").strip()
     if not s.startswith("data:image/") or ";base64," not in s:
@@ -321,7 +380,7 @@ def _parse_data_url_to_pdf_image(data_url: str) -> Optional[Dict[str, Any]]:
         if "jpeg" in hl or "jpg" in hl:
             return _parse_jpeg_to_pdf_image(raw_bytes)
         if "png" in hl:
-            return _parse_png_to_pdf_image(raw_bytes)
+            return _parse_png_to_pdf_image(raw_bytes, trim_whitespace=trim_whitespace)
     except Exception:
         return None
     return None
@@ -414,15 +473,39 @@ def build_simple_pdf(lines: List[str], title: str = "NexusHRMS Document") -> byt
     return _assemble_pdf_pages(streams, 595, 842)
 
 
+def _wrap_text_lines(text: str, max_chars: int = 44, max_lines: int = 2) -> List[str]:
+    words = str(text or "").strip().split()
+    if not words:
+        return []
+    lines: List[str] = []
+    cur = ""
+    for w in words:
+        cand = f"{cur} {w}".strip() if cur else w
+        if len(cand) <= max_chars or not cur:
+            cur = cand
+        else:
+            lines.append(cur)
+            cur = w
+            if len(lines) >= max_lines - 1:
+                break
+    if cur and len(lines) < max_lines:
+        lines.append(cur[:max_chars])
+    elif lines:
+        lines[-1] = lines[-1][:max_chars]
+    return lines
+
+
 def generate_payslip_pdf(
     payslip: Any,
     lines: List[Any],
     company: Any,
     period: Any = None,
     settings: Optional[Dict[str, Any]] = None,
+    branding_override: Optional[Dict[str, Any]] = None,
 ) -> bytes:
     """
-    Render the corporate vector Salary Slip PDF matching the Aixo-style 3-column header,
+    Render the corporate vector Salary Slip PDF with a 3-section header
+    (LEFT: Company Logo, CENTER: Company Name & Address, RIGHT: SALARY SLIP + Month + Contact Details),
     employee info panel, side-by-side Earnings & Deductions tables, Net Payable banner,
     Notes bullets, and Authorized Signatory footer.
     """
@@ -433,23 +516,44 @@ def generate_payslip_pdf(
     except Exception:
         det = {}
 
-    comp_name = (cfg.get("company_display_name") or "").strip() or (
-        getattr(company, "name", "Nexus Tech India Pvt Ltd") if company else "Nexus Tech India Pvt Ltd"
-    )
-    addr_parts = [det.get("street", ""), det.get("city", ""), det.get("state", ""), det.get("zip", "")]
-    addr_auto = ", ".join([p for p in addr_parts if p]) or getattr(company, "country_name", "India")
-    company_address = (cfg.get("company_address") or "").strip() or addr_auto
-    hr_email = (cfg.get("hr_email") or "").strip() or det.get("email", "") or "hr@nexushrms.com"
-    website = (cfg.get("company_website") or "").strip() or det.get("website", "") or "www.nexushrms.com"
-    payment_mode = (cfg.get("default_payment_mode") or "").strip() or "Bank Transfer"
-    signatory_title = (cfg.get("signatory_title") or "").strip() or "Authorized Signatory"
-    signatory_subtitle = (cfg.get("signatory_subtitle") or "").strip() or "HR Department"
-    notes = cfg.get("slip_notes") or [
-        "This is a computer-generated salary slip and does not require a signature.",
-        "All amounts are in Indian Rupees (INR).",
-        f"For any queries, please contact the HR department at {hr_email}.",
-    ]
-    show_zero = bool(cfg.get("show_zero_lines_on_pdf", True))
+    if branding_override:
+        comp_name = (branding_override.get("company_name") or "").strip() or (
+            getattr(company, "name", "Nexus Tech India Pvt Ltd") if company else "Nexus Tech India Pvt Ltd"
+        )
+        company_address = (branding_override.get("address") or "").strip() or "India"
+        hr_email = (branding_override.get("hr_email") or "").strip() or "hr@nexushrms.com"
+        website = (branding_override.get("website") or "").strip() or "www.nexushrms.com"
+        payment_mode = (branding_override.get("payment_mode") or "").strip() or "Bank Transfer"
+        signatory_title = (branding_override.get("signatory_title") or "").strip() or "Authorized Signatory"
+        signatory_subtitle = (branding_override.get("signatory_subtitle") or "").strip() or "HR Department"
+        notes = branding_override.get("notes") or [
+            "This is a computer-generated salary slip and does not require a signature.",
+            "All amounts are in Indian Rupees (INR).",
+            f"For any queries, please contact the HR department at {hr_email}.",
+        ]
+        show_zero = bool(branding_override.get("show_zero_lines_on_pdf", True))
+        logo_url = (branding_override.get("company_logo_data_url") or "").strip()
+        sig_url = (branding_override.get("signature_data_url") or "").strip()
+    else:
+        comp_name = (cfg.get("company_display_name") or "").strip() or (
+            getattr(company, "name", "Nexus Tech India Pvt Ltd") if company else "Nexus Tech India Pvt Ltd"
+        )
+        addr_parts = [det.get("street", ""), det.get("city", ""), det.get("state", ""), det.get("zip", "")]
+        addr_auto = ", ".join([p for p in addr_parts if p]) or getattr(company, "country_name", "India")
+        company_address = (cfg.get("company_address") or "").strip() or addr_auto
+        hr_email = (cfg.get("hr_email") or "").strip() or det.get("email", "") or "hr@nexushrms.com"
+        website = (cfg.get("company_website") or "").strip() or det.get("website", "") or "www.nexushrms.com"
+        payment_mode = (cfg.get("default_payment_mode") or "").strip() or "Bank Transfer"
+        signatory_title = (cfg.get("signatory_title") or "").strip() or "Authorized Signatory"
+        signatory_subtitle = (cfg.get("signatory_subtitle") or "").strip() or "HR Department"
+        notes = cfg.get("slip_notes") or [
+            "This is a computer-generated salary slip and does not require a signature.",
+            "All amounts are in Indian Rupees (INR).",
+            f"For any queries, please contact the HR department at {hr_email}.",
+        ]
+        show_zero = bool(cfg.get("show_zero_lines_on_pdf", True))
+        logo_url = (cfg.get("company_logo_data_url") or "").strip() or det.get("logo_data_url", "")
+        sig_url = (cfg.get("signature_data_url") or "").strip() or det.get("signature_data_url", "")
 
     period_name = getattr(period, "name", "") if period else ""
     if not period_name:
@@ -490,10 +594,8 @@ def generate_payslip_pdf(
     SLATE = (0.278, 0.333, 0.412)         # #475569
     DIVIDER = (0.886, 0.910, 0.941)       # #E2E8F0
 
-    logo_url = (cfg.get("company_logo_data_url") or "").strip() or det.get("logo_data_url", "")
-    sig_url = (cfg.get("signature_data_url") or "").strip() or det.get("signature_data_url", "")
-    logo_img = _parse_data_url_to_pdf_image(logo_url)
-    sig_img = _parse_data_url_to_pdf_image(sig_url)
+    logo_img = _parse_data_url_to_pdf_image(logo_url, trim_whitespace=True)
+    sig_img = _parse_data_url_to_pdf_image(sig_url, trim_whitespace=True)
     pdf_images: Dict[str, Dict[str, Any]] = {}
     if logo_img:
         pdf_images["ImLogo"] = logo_img
@@ -501,58 +603,63 @@ def generate_payslip_pdf(
         pdf_images["ImSig"] = sig_img
 
     ops: List[str] = []
-    # Page white canvas
-    ops.append(f"0.984 0.990 1.000 rg 0 0 {W:.0f} {H:.0f} re f")
+    # Pure white page canvas so uploaded opaque-white logos & signatures blend seamlessly
+    ops.append(f"1.000 1.000 1.000 rg 0 0 {W:.0f} {H:.0f} re f")
 
-    # 1. Header Band (3 columns)
+    # 1. Header Band (3 balanced sections: LEFT = Logo, CENTER = Company Name & Address, RIGHT = SALARY SLIP + Month + Contact)
+    hdr_cy = 532.0
     if logo_img:
-        draw_w, draw_h = _fit_box(logo_img["width"], logo_img["height"], 78.0, 38.0)
-        draw_y = 533.0 - (draw_h / 2.0)
+        draw_w, draw_h = _fit_box(logo_img["width"], logo_img["height"], 132.0, 50.0)
+        draw_y = hdr_cy - (draw_h / 2.0)
         ops.append(f"q {draw_w:.2f} 0 0 {draw_h:.2f} 38.00 {draw_y:.2f} cm /ImLogo Do Q")
-        name_x = 38.0 + draw_w + 10.0
     else:
-        # Geometric two-tone 'A' emblem
-        ops.append(f"q {BLUE_DARK[0]:.3f} {BLUE_DARK[1]:.3f} {BLUE_DARK[2]:.3f} rg 38 516 m 54 552 l 59 542 l 48 516 l h f Q")
-        ops.append(f"q {BLUE_HEADER[0]:.3f} {BLUE_HEADER[1]:.3f} {BLUE_HEADER[2]:.3f} rg 54 552 m 72 516 l 62 516 l 54 534 l h f Q")
-        ops.append(f"q {BLUE_HEADER[0]:.3f} {BLUE_HEADER[1]:.3f} {BLUE_HEADER[2]:.3f} rg 49 524 m 63 524 l 60 530 l 51 530 l h f Q")
-        name_x = 80.0
+        # Cleanly scaled default geometric 'A' emblem (46 x 46 pt) vertically centered at hdr_cy
+        ops.append(f"q {BLUE_DARK[0]:.3f} {BLUE_DARK[1]:.3f} {BLUE_DARK[2]:.3f} rg 38 509 m 59 555 l 66 542 l 51 509 l h f Q")
+        ops.append(f"q {BLUE_HEADER[0]:.3f} {BLUE_HEADER[1]:.3f} {BLUE_HEADER[2]:.3f} rg 59 555 m 82 509 l 69 509 l 59 532 l h f Q")
+        ops.append(f"q {BLUE_HEADER[0]:.3f} {BLUE_HEADER[1]:.3f} {BLUE_HEADER[2]:.3f} rg 52 519 m 70 519 l 66 527 l 55 527 l h f Q")
 
+    # CENTER: Company Name & Company Address (cx = 384.0)
+    center_x = 384.0
     name_len = len(comp_name)
-    name_size = 17.5 if name_len <= 20 and name_x <= 95 else (14.5 if name_len <= 26 else (12.5 if name_len <= 32 else 11.0))
-    _draw_text(ops, name_x, 526, comp_name[:34], font="/F2", size=name_size, rgb=BLUE_DARK)
+    name_size = 17.0 if name_len <= 28 else (14.5 if name_len <= 36 else 12.5)
+    addr_lines = _wrap_text_lines(company_address, max_chars=48, max_lines=2) or ["India"]
+    if len(addr_lines) >= 2:
+        _draw_text(ops, center_x, 541.0, comp_name[:46], font="/F2", size=name_size, rgb=BLUE_DARK, align="center")
+        _draw_text(ops, center_x, 521.0, addr_lines[0], font="/F1", size=9.5, rgb=SLATE, align="center")
+        _draw_text(ops, center_x, 507.0, addr_lines[1], font="/F1", size=9.5, rgb=SLATE, align="center")
+    else:
+        _draw_text(ops, center_x, 536.0, comp_name[:46], font="/F2", size=name_size, rgb=BLUE_DARK, align="center")
+        _draw_text(ops, center_x, 515.0, addr_lines[0], font="/F1", size=9.5, rgb=SLATE, align="center")
 
-    # Center title + rounded period pill
-    _draw_text(ops, 421, 531, "Salary Slip", font="/F2", size=20.0, rgb=NAVY, align="center")
-    ops.append(f"q {BLUE_PILL[0]:.3f} {BLUE_PILL[1]:.3f} {BLUE_PILL[2]:.3f} rg {_rounded_rect_path(348, 498, 146, 21, 10)} f Q")
-    _draw_text(ops, 421, 504, period_name, font="/F2", size=10.5, rgb=BLUE_DARK, align="center")
-
-    # Right info block + icons
-    ops.append(f"q {BORDER[0]:.3f} {BORDER[1]:.3f} {BORDER[2]:.3f} RG 1.0 w 586 498 m 586 554 l S Q")
-    # Pin dot, mail box, globe circle
-    ops.append(f"q {SLATE[0]:.3f} {SLATE[1]:.3f} {SLATE[2]:.3f} RG 0.9 w 604 544 m 608 544 608 538 604 538 c 600 538 600 544 604 544 c S Q")
-    ops.append(f"q {SLATE[0]:.3f} {SLATE[1]:.3f} {SLATE[2]:.3f} RG 0.9 w 599 521 10 7 re S 599 528 m 604 524 l 609 528 l S Q")
-    ops.append(f"q {SLATE[0]:.3f} {SLATE[1]:.3f} {SLATE[2]:.3f} RG 0.9 w 604 503 m 609 503 609 512 604 512 c 599 512 599 503 604 503 c S 599 507.5 m 609 507.5 l S Q")
-    _draw_text(ops, 616, 539, company_address[:36], font="/F1", size=9.0, rgb=NAVY)
-    _draw_text(ops, 616, 522, hr_email[:36], font="/F1", size=9.0, rgb=NAVY)
-    _draw_text(ops, 616, 505, website[:36], font="/F1", size=9.0, rgb=NAVY)
+    # RIGHT: Vertical Divider + SALARY SLIP Title + Payroll Month Pill + Company Contact Details
+    ops.append(f"q {BORDER[0]:.3f} {BORDER[1]:.3f} {BORDER[2]:.3f} RG 1.0 w 588 494 m 588 568 l S Q")
+    _draw_text(ops, 604.0, 550.0, "SALARY SLIP", font="/F2", size=15.5, rgb=NAVY)
+    pill_w = min(198.0, max(136.0, len(period_name) * 7.2 + 30.0))
+    ops.append(f"q {BLUE_PILL[0]:.3f} {BLUE_PILL[1]:.3f} {BLUE_PILL[2]:.3f} rg {_rounded_rect_path(604, 524, pill_w, 18.5, 9)} f Q")
+    _draw_text(ops, 604.0 + (pill_w / 2.0), 529.5, period_name[:26], font="/F2", size=9.5, rgb=BLUE_DARK, align="center")
+    # Mail + Globe icons and contact text
+    ops.append(f"q {SLATE[0]:.3f} {SLATE[1]:.3f} {SLATE[2]:.3f} RG 0.9 w 604 508 10 7 re S 604 515 m 609 511 l 614 515 l S Q")
+    ops.append(f"q {SLATE[0]:.3f} {SLATE[1]:.3f} {SLATE[2]:.3f} RG 0.9 w 609 494 m 614 494 614 503 609 503 c 604 503 604 494 609 494 c S 604 498.5 m 614 498.5 l S Q")
+    _draw_text(ops, 620.0, 508.5, hr_email[:34], font="/F1", size=9.0, rgb=NAVY)
+    _draw_text(ops, 620.0, 495.0, website[:34], font="/F1", size=9.0, rgb=NAVY)
 
     # 2. Employee & Pay Card
-    ops.append(f"q {CARD_BG[0]:.3f} {CARD_BG[1]:.3f} {CARD_BG[2]:.3f} rg {BORDER[0]:.3f} {BORDER[1]:.3f} {BORDER[2]:.3f} RG 0.9 w {_rounded_rect_path(36, 376, 770, 106, 9)} B Q")
-    ops.append(f"q {BORDER[0]:.3f} {BORDER[1]:.3f} {BORDER[2]:.3f} RG 0.8 w 421 388 m 421 470 l S Q")
+    ops.append(f"q {CARD_BG[0]:.3f} {CARD_BG[1]:.3f} {CARD_BG[2]:.3f} rg {BORDER[0]:.3f} {BORDER[1]:.3f} {BORDER[2]:.3f} RG 0.9 w {_rounded_rect_path(36, 372, 770, 106, 9)} B Q")
+    ops.append(f"q {BORDER[0]:.3f} {BORDER[1]:.3f} {BORDER[2]:.3f} RG 0.8 w 421 384 m 421 466 l S Q")
 
     # Left Avatar Circle
-    ops.append(f"q {BLUE_HEADER[0]:.3f} {BLUE_HEADER[1]:.3f} {BLUE_HEADER[2]:.3f} RG 1.4 w {_rounded_rect_path(52, 434, 30, 30, 15)} S Q")
-    ops.append(f"q {BLUE_HEADER[0]:.3f} {BLUE_HEADER[1]:.3f} {BLUE_HEADER[2]:.3f} RG 1.2 w {_rounded_rect_path(62, 450, 10, 10, 5)} S Q")
-    ops.append(f"q {BLUE_HEADER[0]:.3f} {BLUE_HEADER[1]:.3f} {BLUE_HEADER[2]:.3f} RG 1.2 w 58 438 m 62 446 72 446 76 438 c S Q")
+    ops.append(f"q {BLUE_HEADER[0]:.3f} {BLUE_HEADER[1]:.3f} {BLUE_HEADER[2]:.3f} RG 1.4 w {_rounded_rect_path(52, 430, 30, 30, 15)} S Q")
+    ops.append(f"q {BLUE_HEADER[0]:.3f} {BLUE_HEADER[1]:.3f} {BLUE_HEADER[2]:.3f} RG 1.2 w {_rounded_rect_path(62, 446, 10, 10, 5)} S Q")
+    ops.append(f"q {BLUE_HEADER[0]:.3f} {BLUE_HEADER[1]:.3f} {BLUE_HEADER[2]:.3f} RG 1.2 w 58 434 m 62 442 72 442 76 434 c S Q")
 
-    _draw_text(ops, 96, 454, str(payslip.employee_name or ""), font="/F2", size=12.5, rgb=NAVY)
+    _draw_text(ops, 96, 450, str(payslip.employee_name or ""), font="/F2", size=12.5, rgb=NAVY)
     left_rows = [
         ("Employee ID", payslip.employee_code or "—"),
         ("Designation", payslip.designation or "Employee"),
         ("Department", payslip.department_name or "General"),
         ("Joining Date", _fmt_date_dmy(payslip.joining_date)),
     ]
-    ly = 436.0
+    ly = 432.0
     for lbl, val in left_rows:
         _draw_text(ops, 96, ly, lbl, font="/F1", size=9.5, rgb=SLATE)
         _draw_text(ops, 184, ly, ":", font="/F1", size=9.5, rgb=SLATE)
@@ -566,7 +673,7 @@ def generate_payslip_pdf(
         ("Payment Mode", payment_mode),
         ("Bank Account", payslip.masked_bank or "—"),
     ]
-    ry = 452.0
+    ry = 448.0
     for idx, (lbl, val) in enumerate(right_rows):
         ops.append(f"q {SLATE[0]:.3f} {SLATE[1]:.3f} {SLATE[2]:.3f} RG 0.8 w {442:.2f} {ry - 1:.2f} 9 8 re S Q")
         _draw_text(ops, 460, ry, lbl, font="/F1", size=9.5, rgb=SLATE)
@@ -580,7 +687,7 @@ def generate_payslip_pdf(
     header_h = 28.0
     footer_h = 28.0
     body_h = max(112.0, max_rows * row_pitch + 14.0)
-    tbl_top = 360.0
+    tbl_top = 358.0
     tbl_bottom = max(146.0, tbl_top - header_h - body_h - footer_h)
     tbl_h = tbl_top - tbl_bottom
 

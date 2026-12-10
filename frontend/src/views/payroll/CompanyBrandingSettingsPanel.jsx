@@ -15,7 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { api } from '../../api';
-import { fileToNormalizedJpegDataUrl } from '../../utils/imageNormalize';
+import { canvasToTrimmedDataUrl, normalizeBrandingImageFile } from '../../utils/imageNormalize';
 
 const DEFAULT_BRANDING = {
   company_id: 1,
@@ -89,10 +89,15 @@ export default function CompanyBrandingSettingsPanel({ notify, reloadAll, refres
     e.target.value = '';
     if (!file) return;
     try {
-      const dataUrl = await fileToNormalizedJpegDataUrl(file, maxW, maxH);
+      const dataUrl = await normalizeBrandingImageFile(file, {
+        maxWidth: maxW,
+        maxHeight: maxH,
+        trimWhitespace: true,
+        format: 'png',
+      });
       setEditing(true);
       setForm((prev) => ({ ...prev, [field]: dataUrl }));
-      notify?.(field === 'company_logo_data_url' ? 'Logo loaded. Click Save Changes to apply.' : 'Signature loaded. Click Save Changes to apply.');
+      notify?.(field === 'company_logo_data_url' ? 'High-resolution logo loaded. Click Save Changes to apply.' : 'Signature loaded. Click Save Changes to apply.');
     } catch (err) {
       setErrMsg(err?.message || 'Invalid image file');
     }
@@ -142,7 +147,12 @@ export default function CompanyBrandingSettingsPanel({ notify, reloadAll, refres
 
   const applyDrawnSignature = () => {
     if (!canvasRef.current) return;
-    const dataUrl = canvasRef.current.toDataURL('image/jpeg', 0.92);
+    const dataUrl = canvasToTrimmedDataUrl(canvasRef.current, {
+      maxWidth: 800,
+      maxHeight: 260,
+      trimWhitespace: true,
+      format: 'png',
+    });
     setEditing(true);
     setForm((prev) => ({ ...prev, signature_data_url: dataUrl }));
     setShowSigPad(false);
@@ -273,7 +283,7 @@ export default function CompanyBrandingSettingsPanel({ notify, reloadAll, refres
                 ref={logoInputRef}
                 type="file"
                 accept="image/png,image/jpeg,image/jpg,image/webp,image/svg+xml"
-                onChange={(e) => handleUploadImage(e, 'company_logo_data_url', 320, 120)}
+                onChange={(e) => handleUploadImage(e, 'company_logo_data_url', 1000, 420)}
                 className="hidden"
               />
               <div className="flex flex-wrap gap-2">
@@ -297,7 +307,7 @@ export default function CompanyBrandingSettingsPanel({ notify, reloadAll, refres
                   </button>
                 )}
               </div>
-              <p className="text-[11px] text-slate-400">PNG, JPG, WebP, or SVG. Automatically scaled onto a white background for crisp PDF export.</p>
+              <p className="text-[11px] text-slate-400">PNG, JPG, WebP, or SVG. Preserves high resolution and trims outer whitespace for crisp print PDFs.</p>
             </div>
 
             {/* Company Name & Contact Card */}
@@ -419,7 +429,7 @@ export default function CompanyBrandingSettingsPanel({ notify, reloadAll, refres
                   ref={sigInputRef}
                   type="file"
                   accept="image/png,image/jpeg,image/jpg,image/webp,image/svg+xml"
-                  onChange={(e) => handleUploadImage(e, 'signature_data_url', 360, 110)}
+                  onChange={(e) => handleUploadImage(e, 'signature_data_url', 800, 260)}
                   className="hidden"
                 />
                 <div className="flex flex-wrap gap-2">
@@ -541,36 +551,39 @@ export default function CompanyBrandingSettingsPanel({ notify, reloadAll, refres
           {/* Live Salary Slip Header & Footer Preview */}
           <div className="bg-[#FAFBFD] border border-slate-200 rounded-xl p-4 space-y-3">
             <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Live Salary Slip Header &amp; Signature Preview
+              Live Salary Slip Header Preview (3-Section Layout)
             </div>
             <div className="bg-white border border-slate-200 rounded-lg p-4 grid grid-cols-1 md:grid-cols-12 items-center gap-4">
-              <div className="md:col-span-5 flex items-center gap-2.5 min-w-0">
+              <div className="md:col-span-3 flex items-center justify-start min-w-0">
                 {form.company_logo_data_url ? (
                   <img
                     src={form.company_logo_data_url}
                     alt={form.company_display_name || 'Company Logo'}
-                    className="h-10 max-w-[110px] object-contain shrink-0"
+                    className="max-w-[132px] max-h-[50px] w-auto h-auto object-contain shrink-0"
                   />
                 ) : (
-                  <svg viewBox="0 0 40 36" className="w-8 h-8 shrink-0" aria-hidden="true">
+                  <svg viewBox="0 0 40 36" className="w-11 h-11 shrink-0" aria-hidden="true">
                     <path d="M4 33 L18 3 L23 12 L13 33 Z" fill="#123C73" />
                     <path d="M18 3 L36 33 L26 33 L18 17 Z" fill="#1E66B3" />
                     <path d="M13 24 L27 24 L24 18 L15 18 Z" fill="#175EA8" />
                   </svg>
                 )}
-                <span className="text-base font-extrabold tracking-tight text-[#123C73] truncate">
-                  {form.company_display_name || 'Nexus Tech India Pvt Ltd'}
-                </span>
               </div>
-              <div className="md:col-span-3 text-center">
-                <div className="text-lg font-extrabold text-slate-900 leading-none">Salary Slip</div>
-                <div className="inline-block mt-1 px-3 py-0.5 rounded-full bg-[#DAEAF9] text-[#123C73] text-[11px] font-bold">
-                  December 2026
+              <div className="md:col-span-5 text-center space-y-1 min-w-0">
+                <div className="text-base font-extrabold tracking-tight text-[#123C73] leading-snug break-words">
+                  {form.company_display_name || 'Nexus Tech India Pvt Ltd'}
+                </div>
+                <div className="inline-flex items-center justify-center gap-1 text-[11px] text-slate-600">
+                  <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
+                  <span>{form.company_address || 'India'}</span>
                 </div>
               </div>
               <div className="md:col-span-4 md:border-l border-slate-200 md:pl-4 space-y-1 text-[11px] text-slate-700">
-                <div className="flex items-center gap-1.5 truncate"><MapPin className="w-3 h-3 text-slate-400 shrink-0" />{form.company_address || 'India'}</div>
-                <div className="flex items-center gap-1.5 truncate"><Mail className="w-3 h-3 text-slate-400 shrink-0" />{form.hr_email || 'hr@nexushrms.com'}</div>
+                <div className="text-sm font-extrabold text-slate-900 tracking-wide uppercase leading-none">SALARY SLIP</div>
+                <div className="inline-block px-3 py-0.5 rounded-full bg-[#DAEAF9] text-[#123C73] text-[11px] font-bold">
+                  December 2026
+                </div>
+                <div className="flex items-center gap-1.5 truncate pt-0.5"><Mail className="w-3 h-3 text-slate-400 shrink-0" />{form.hr_email || 'hr@nexushrms.com'}</div>
                 <div className="flex items-center gap-1.5 truncate"><Globe className="w-3 h-3 text-slate-400 shrink-0" />{form.company_website || 'www.nexushrms.com'}</div>
               </div>
             </div>

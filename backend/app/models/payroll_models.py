@@ -439,6 +439,7 @@ class PayrollPayslip(Base):
     employer_contributions = Column(Numeric(14, 2), default=0)
     net_payable = Column(Numeric(14, 2), default=0)
     amount_in_words = Column(String(300), default="")
+    branding_snapshot_json = Column(Text, default="")
     status = Column(String(20), default="draft")  # draft | calculated | submitted | approved | locked | paid
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

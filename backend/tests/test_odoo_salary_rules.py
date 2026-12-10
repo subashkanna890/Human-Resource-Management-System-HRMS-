@@ -52,6 +52,7 @@ from app.schemas.payroll_schemas import (
 )
 from app.routers.payroll_router import create_structure
 from app.services.payroll_seed import seed_odoo_payroll_metadata, seed_payroll_engine
+from app.services.pdf_export import _parse_png_to_pdf_image
 from app.services.rbac import PERSONA_DIRECTORY, upgrade_rbac_for_payroll
 from app.services.salary_category_service import FormulaValidationError
 from app.services.salary_rule_computation_service import SafeOdooScriptEvaluator
@@ -374,7 +375,7 @@ class TestOdooSalaryRulesEngine(unittest.TestCase):
         raw_pdf = pdf_resp.body.decode("latin-1", errors="ignore")
         self.assertTrue(pdf_resp.body.startswith(b"%PDF-1.4"))
         self.assertIn("Aixo Groups", raw_pdf)
-        self.assertIn("Salary Slip", raw_pdf)
+        self.assertIn("SALARY SLIP", raw_pdf)
         self.assertIn("Total Earnings \\(A\\)", raw_pdf.replace("Total Earnings (A)", "Total Earnings \\(A\\)"))
         self.assertIn("Total Deductions", raw_pdf)
         self.assertIn("Net Payable", raw_pdf)
@@ -452,6 +453,112 @@ class TestOdooSalaryRulesEngine(unittest.TestCase):
         self.assertIn("/DCTDecode", raw_pdf)
         self.assertIn("/ImLogo Do", raw_pdf)
         self.assertIn("/ImSig Do", raw_pdf)
+
+    def test_13_logo_whitespace_trim_3section_header_and_approved_snapshot_immutability(self):
+        import re
+
+        def _make_padded_rgba_png(w: int, h: int, box: tuple, rgba_fg: tuple) -> str:
+            x0, y0, x1, y1 = box
+            raw_rows = bytearray()
+            for y in range(h):
+                raw_rows.append(0)
+                for x in range(w):
+                    if x0 <= x <= x1 and y0 <= y <= y1:
+                        raw_rows.extend(rgba_fg)
+                    else:
+                        raw_rows.extend((255, 255, 255, 0))
+
+            def _chunk(ctype: bytes, data: bytes) -> bytes:
+                return struct.pack(">I", len(data)) + ctype + data + struct.pack(">I", zlib.crc32(ctype + data) & 0xFFFFFFFF)
+
+            ihdr = struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)
+            png_bytes = b"\x89PNG\r\n\x1a\n" + _chunk(b"IHDR", ihdr) + _chunk(b"IDAT", zlib.compress(bytes(raw_rows))) + _chunk(b"IEND", b"")
+            return "data:image/png;base64," + base64.b64encode(png_bytes).decode("ascii")
+
+        # Padded 200x200 logo with wide wordmark content inside (20,75)->(179,114) = 160x40
+        padded_logo = _make_padded_rgba_png(200, 200, (20, 75, 179, 114), (11, 20, 66, 255))
+        raw_png = base64.b64decode(padded_logo.split(",", 1)[1])
+        parsed = _parse_png_to_pdf_image(raw_png, trim_whitespace=True)
+        self.assertIsNotNone(parsed)
+        self.assertLess(parsed["width"], 200)
+        self.assertLess(parsed["height"], 80)
+        self.assertEqual(parsed["width"], 168)   # 160 + 4*2 pad
+        self.assertEqual(parsed["height"], 48)   # 40 + 4*2 pad
+
+        logo_b = _make_padded_rgba_png(120, 60, (10, 15, 109, 44), (23, 94, 168, 255))
+
+        # 1. Set Alpha Branding, create rule, calculate + approve + lock Run 1
+        update_branding_settings(
+            BrandingSettingsIn(
+                company_id=1,
+                company_display_name="Alpha Corp India Pvt Ltd",
+                company_address="MG Road, Bengaluru 560001",
+                company_logo_data_url=padded_logo,
+                hr_email="hr@alpha.in",
+                company_website="www.alpha.in",
+                sync_company_master=True,
+            ),
+            self.hr_user,
+            self.db,
+        )
+        create_rule(
+            RuleIn(
+                company_id=1, name="Basic Salary", code="SNAP_BASIC",
+                category_code="BASIC", structure_ids=[self.struct_id], sequence=10,
+                amount_select="fix", amount_fix=50000,
+            ),
+            self.hr_user,
+            self.db,
+        )
+        run1 = create_run(RunCreateIn(company_id=1, period_id=self.per["id"]), self.hr_user, self.db)
+        prev1 = calculate_run(run1["id"], self.hr_user, self.db)
+        slip1 = next(p for p in prev1["payslips"] if p["employee_id"] == 2)
+        approve_run(run1["id"], RunActionIn(), self.admin_user, self.db)
+        lock_run(run1["id"], RunActionIn(), self.admin_user, self.db)
+
+        # Verify large logo rendering (draw_w >= 100pt) & 3-section header text
+        pdf1 = download_payslip_pdf(slip1["id"], self.hr_user, self.db).body.decode("latin-1", errors="ignore")
+        m = re.search(r"q ([0-9.]+) 0 0 ([0-9.]+) 38\.00 ([0-9.]+) cm /ImLogo Do Q", pdf1)
+        self.assertIsNotNone(m)
+        self.assertGreaterEqual(float(m.group(1)), 100.0)
+        self.assertIn("Alpha Corp India Pvt Ltd", pdf1)
+        self.assertIn("MG Road, Bengaluru 560001", pdf1)
+        self.assertIn("SALARY SLIP", pdf1)
+
+        # 2. Change branding to Beta Holdings -> approved/locked slip1 must preserve Alpha Corp snapshot!
+        update_branding_settings(
+            BrandingSettingsIn(
+                company_id=1,
+                company_display_name="Beta Holdings Ltd",
+                company_address="Kochi 682001",
+                company_logo_data_url=logo_b,
+                hr_email="payroll@beta.in",
+                company_website="www.beta.in",
+                sync_company_master=True,
+            ),
+            self.hr_user,
+            self.db,
+        )
+        pdf1_after = download_payslip_pdf(slip1["id"], self.hr_user, self.db).body.decode("latin-1", errors="ignore")
+        self.assertIn("Alpha Corp India Pvt Ltd", pdf1_after)
+        self.assertNotIn("Beta Holdings Ltd", pdf1_after)
+
+        # 3. Newly created/calculated payslip in new period picks up Beta Holdings Ltd!
+        per2 = create_period(
+            PeriodIn(
+                company_id=1, name="June 2027", period_code="2027-06",
+                year=2027, month=6, date_start="2027-06-01", date_end="2027-06-30",
+                calendar_days=30, scheduled_working_days=22,
+            ),
+            self.hr_user,
+            self.db,
+        )
+        run2 = create_run(RunCreateIn(company_id=1, period_id=per2["id"]), self.hr_user, self.db)
+        prev2 = calculate_run(run2["id"], self.hr_user, self.db)
+        slip2 = next(p for p in prev2["payslips"] if p["employee_id"] == 2)
+        pdf2 = download_payslip_pdf(slip2["id"], self.hr_user, self.db).body.decode("latin-1", errors="ignore")
+        self.assertIn("Beta Holdings Ltd", pdf2)
+        self.assertIn("Kochi 682001", pdf2)
 
 
 if __name__ == "__main__":

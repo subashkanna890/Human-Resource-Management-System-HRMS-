@@ -485,6 +485,9 @@ def migrate_payroll_columns(engine):
             ("is_italic", "BOOLEAN DEFAULT 0"),
             ("exclude_from_net", "BOOLEAN DEFAULT 0"),
         ],
+        "payslips": [
+            ("branding_snapshot_json", "TEXT DEFAULT ''"),
+        ],
     }
     inspector = inspect(engine)
     existing_tables = set(inspector.get_table_names())

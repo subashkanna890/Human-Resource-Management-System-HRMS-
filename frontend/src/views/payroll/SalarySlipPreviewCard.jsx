@@ -124,44 +124,44 @@ export default function SalarySlipPreviewCard({ payslip, onDownloadPdf }) {
         )}
       </div>
 
-      {/* Corporate Salary Slip Canvas Matching Reference Design */}
-      <div className="p-5 sm:p-7 bg-[#FAFBFD] space-y-5">
-        {/* 3-Column Header */}
+      {/* Corporate Salary Slip Canvas */}
+      <div className="p-5 sm:p-7 bg-white space-y-5">
+        {/* 3-Section Header: LEFT = Logo | CENTER = Company Name & Address | RIGHT = SALARY SLIP, Month & Contact */}
         <div className="grid grid-cols-1 md:grid-cols-12 items-center gap-4">
-          <div className="md:col-span-4 flex items-center gap-2.5 min-w-0">
+          <div className="md:col-span-3 flex items-center justify-start min-w-0">
             {branding.company_logo_data_url ? (
               <img
                 src={branding.company_logo_data_url}
                 alt={branding.company_name || 'Company Logo'}
-                className="h-9 max-w-[100px] object-contain shrink-0 rounded-xs"
+                className="max-w-[132px] max-h-[50px] w-auto h-auto object-contain shrink-0"
               />
             ) : (
-              <svg viewBox="0 0 40 36" className="w-8 h-8 shrink-0" aria-hidden="true">
+              <svg viewBox="0 0 40 36" className="w-11 h-11 shrink-0" aria-hidden="true">
                 <path d="M4 33 L18 3 L23 12 L13 33 Z" fill="#123C73" />
                 <path d="M18 3 L36 33 L26 33 L18 17 Z" fill="#1E66B3" />
                 <path d="M13 24 L27 24 L24 18 L15 18 Z" fill="#175EA8" />
               </svg>
             )}
-            <span className="text-lg font-extrabold tracking-tight text-[#123C73] leading-snug break-words">
-              {branding.company_name}
-            </span>
           </div>
 
-          <div className="md:col-span-4 text-center space-y-1.5">
-            <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight leading-none">
-              Salary Slip
-            </h2>
-            <div className="inline-block px-4 py-0.5 rounded-full bg-[#DAEAF9] text-[#123C73] text-xs font-bold">
-              {payslip.period_name || payslip.period_code}
+          <div className="md:col-span-5 text-center space-y-1 min-w-0">
+            <div className="text-lg font-extrabold tracking-tight text-[#123C73] leading-snug break-words">
+              {branding.company_name}
+            </div>
+            <div className="inline-flex items-center justify-center gap-1 text-xs text-slate-600 leading-snug">
+              <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <span>{branding.address || 'India'}</span>
             </div>
           </div>
 
           <div className="md:col-span-4 md:border-l border-slate-300 md:pl-4 space-y-1 text-[11px] text-slate-700">
-            <div className="flex items-center gap-2">
-              <MapPin className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-              <span className="truncate">{branding.address}</span>
+            <h2 className="text-base font-extrabold text-slate-900 tracking-wide uppercase leading-none">
+              SALARY SLIP
+            </h2>
+            <div className="inline-block px-3.5 py-0.5 rounded-full bg-[#DAEAF9] text-[#123C73] text-xs font-bold">
+              {payslip.period_name || payslip.period_code}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 pt-0.5">
               <Mail className="w-3.5 h-3.5 text-slate-500 shrink-0" />
               <span className="truncate">{branding.hr_email}</span>
             </div>
