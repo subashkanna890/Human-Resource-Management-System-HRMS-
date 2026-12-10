@@ -135,9 +135,14 @@ class FormulaValidateIn(BaseModel):
     rule_code: str = "CUSTOM"
     amount_select: str = "legacy"
     condition_select: str = "none"
+    condition_range: str = ""
     condition_python: str = ""
     amount_percentage_base: str = ""
     quantity_expr: str = "1.0"
+    structure_id: Optional[int] = None
+    sequence: Optional[int] = None
+    employee_id: Optional[int] = None
+    period_id: Optional[int] = None
 
 
 class RuleCategoryIn(BaseModel):

@@ -46,6 +46,8 @@ def execute_salary_rules_engine(
     eval_statutory_fn: Any = None,
     amount_words_fn: Any = None,
     stop_after_rule_id: Optional[int] = None,
+    stop_before_sequence: Optional[int] = None,
+    exclude_rule_code: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Core Odoo sequential calculation engine returning lines, worked_days, inputs,
@@ -58,6 +60,11 @@ def execute_salary_rules_engine(
         active_rules,
         key=lambda x: (int(getattr(x, "sequence", 10) or 10), int(getattr(x, "id", 0) or 0)),
     )
+    if exclude_rule_code:
+        ex_up = exclude_rule_code.upper().strip()
+        ordered_rules = [r for r in ordered_rules if str(getattr(r, "code", "")).upper().strip() != ex_up]
+    if stop_before_sequence is not None:
+        ordered_rules = [r for r in ordered_rules if int(getattr(r, "sequence", 10) or 10) < int(stop_before_sequence)]
 
     gross_target = _to_dec(getattr(contract, "monthly_gross_target", 0))
     annual_ctc = _to_dec(getattr(contract, "annual_ctc", 0)) or (gross_target * Decimal("12"))
@@ -333,9 +340,33 @@ def execute_salary_rules_engine(
         if stop_after_rule_id and getattr(r, "id", None) == stop_after_rule_id:
             break
 
-    if not adj_earnings_injected:
-        _inject_unconsumed_adjustments(before_deductions=True)
-    _inject_unconsumed_adjustments(before_deductions=False)
+    if stop_before_sequence is None:
+        if not adj_earnings_injected:
+            _inject_unconsumed_adjustments(before_deductions=True)
+        _inject_unconsumed_adjustments(before_deductions=False)
+    else:
+        if not adj_earnings_injected and int(stop_before_sequence) > 45:
+            _inject_unconsumed_adjustments(before_deductions=True)
+        if int(stop_before_sequence) > 155:
+            _inject_unconsumed_adjustments(before_deductions=False)
+
+    basic_val = prorated_comp_values.get("BASIC", Decimal("0"))
+    formula_ctx["TOTAL_EARNINGS"] = prior_earnings_prorated
+    formula_ctx["GROSS"] = cat_acc.get_total("GROSS") or prior_earnings_prorated
+    formula_ctx["BASIC"] = basic_val
+    formula_ctx["PF_WAGES"] = sum(
+        (val for code, val in prorated_comp_values.items()
+         if any(c.code == code and c.is_pf_wage for c in components_by_id.values())),
+        Decimal("0"),
+    ) or basic_val
+
+    final_eval_ctx = build_evaluation_context(
+        emp=emp, contract=contract, period=period, company=company,
+        att_summary=att_summary, proration_ratio=proration_ratio,
+        parameters=parameters, worked_days_ctx=wd_bundle["context"],
+        inputs_ctx=inp_bundle["context"], categories_acc=cat_acc,
+        rule_results=rule_results, formula_ctx=formula_ctx,
+    )
 
     gross_earnings = sum(
         (l["prorated_amount"] for l in lines if l["category"] == "earning" and not l.get("exclude_from_net", False)),
@@ -364,4 +395,6 @@ def execute_salary_rules_engine(
         "execution_logs": exec_logs,
         "attendance_summary": att_summary,
         "proration_ratio": proration_ratio,
+        "final_eval_ctx": final_eval_ctx,
+        "rule_results": {k: float(v) for k, v in rule_results.items()},
     }

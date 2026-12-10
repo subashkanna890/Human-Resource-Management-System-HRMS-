@@ -114,8 +114,18 @@ class SafeOdooScriptEvaluator:
             if node.attr.startswith("_"):
                 raise FormulaValidationError(f"Restricted attribute '{node.attr}'")
             SafeOdooScriptEvaluator._check_expr(node.value, locals_set, refs)
-            # Capture root.CODE hints like categories.BASIC or rules.BASIC or worked_days.WORK100
-            if isinstance(node.value, ast.Name) and node.value.id in ("categories", "rules", "result_rules", "inputs", "worked_days"):
+            # Capture root.CODE hints like categories.BASIC, rules.BASIC, worked_days.WORK100, employee.department, etc.
+            if (
+                isinstance(node.value, ast.Attribute)
+                and isinstance(node.value.value, ast.Name)
+                and node.value.value.id == "worked_days"
+            ):
+                refs.append(f"worked_days.{node.value.attr}.{node.attr}")
+            elif isinstance(node.value, ast.Name) and node.value.id in (
+                "employee", "contract", "version", "payslip", "company",
+                "categories", "rules", "result_rules", "inputs", "worked_days",
+                "parameters", "attendance",
+            ):
                 refs.append(f"{node.value.id}.{node.attr}")
             return
         if isinstance(node, ast.Subscript):
@@ -123,7 +133,11 @@ class SafeOdooScriptEvaluator:
             SafeOdooScriptEvaluator._check_expr(node.slice, locals_set, refs)
             if (
                 isinstance(node.value, ast.Name)
-                and node.value.id in ("categories", "rules", "result_rules", "inputs", "worked_days")
+                and node.value.id in (
+                    "employee", "contract", "version", "payslip", "company",
+                    "categories", "rules", "result_rules", "inputs", "worked_days",
+                    "parameters", "attendance",
+                )
                 and isinstance(node.slice, ast.Constant)
                 and isinstance(node.slice.value, str)
             ):

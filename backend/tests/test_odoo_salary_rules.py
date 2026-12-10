@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 
 from app.database import Base
 from app.models import models, payroll_models  # noqa: F401
-from app.models.models import ResCompany
+from app.models.models import HrEmployee, HrLeave, HrWorkEntry, ResCompany
 from app.models.payroll_models import (
     PayrollAdjustment,
     PayrollPayslipLine,
@@ -26,13 +26,16 @@ from app.routers.payroll_router import (
     assign_employee_salary,
     calculate_run,
     create_adjustment,
+    create_employee_rule_input,
     create_period,
     create_rule,
     create_run,
     download_payslip_pdf,
     get_branding_settings,
     get_salary_rules_settings,
+    list_payroll_variables,
     lock_run,
+    test_single_rule_preview,
     update_branding_settings,
     update_rule,
     update_salary_rules_settings,
@@ -41,11 +44,13 @@ from app.routers.payroll_router import (
 from app.schemas.payroll_schemas import (
     AdjustmentIn,
     BrandingSettingsIn,
+    EmployeeRuleInputIn,
     EmployeeSalaryIn,
     FormulaValidateIn,
     PeriodIn,
     RuleIn,
     RulesSettingsIn,
+    RuleTestIn,
     RunActionIn,
     RunCreateIn,
     StructureIn,
@@ -57,6 +62,7 @@ from app.services.rbac import PERSONA_DIRECTORY, upgrade_rbac_for_payroll
 from app.services.salary_category_service import FormulaValidationError
 from app.services.salary_rule_computation_service import SafeOdooScriptEvaluator
 from app.services.salary_rule_service import preview_or_test_rule
+from app.services.salary_rule_variables_service import build_rule_editor_context_state
 from app.services.seed import seed_database
 
 
@@ -559,6 +565,287 @@ class TestOdooSalaryRulesEngine(unittest.TestCase):
         pdf2 = download_payslip_pdf(slip2["id"], self.hr_user, self.db).body.decode("latin-1", errors="ignore")
         self.assertIn("Beta Holdings Ltd", pdf2)
         self.assertIn("Kochi 682001", pdf2)
+
+    def test_14_available_variables_panel_multi_employee_multi_structure_and_validation(self):
+        # Structure A (self.struct_id) has basic at seq 10 on Employee 2 (wage 50,000, PF applicable)
+        create_rule(
+            RuleIn(
+                company_id=1, name="Structure A Basic", code="A_BASIC",
+                category_code="BASIC", structure_ids=[self.struct_id], sequence=10,
+                amount_select="percentage", amount_percentage_base="contract.wage", amount_percentage=40,
+            ),
+            self.hr_user,
+            self.db,
+        )
+
+        # Create Structure B (Sales Incentive Structure) with 5 sequenced rules
+        sales_struct = create_structure(
+            StructureIn(
+                company_id=1, name="Sales Incentive Structure", code="SALES_INC",
+                country_code="IN", state_name="Maharashtra",
+            ),
+            self.hr_user,
+            self.db,
+        )
+        sid_b = sales_struct["id"]
+        create_rule(
+            RuleIn(
+                company_id=1, name="Sales Basic", code="S_BASIC",
+                category_code="BASIC", structure_ids=[sid_b], sequence=10,
+                amount_select="percentage", amount_percentage_base="contract.wage", amount_percentage=50,
+            ),
+            self.hr_user,
+            self.db,
+        )
+        create_rule(
+            RuleIn(
+                company_id=1, name="Sales HRA", code="S_HRA",
+                category_code="ALLOWANCE", structure_ids=[sid_b], sequence=20,
+                amount_select="percentage", amount_percentage_base="rules.S_BASIC", amount_percentage=40,
+            ),
+            self.hr_user,
+            self.db,
+        )
+        r_s_bonus = create_rule(
+            RuleIn(
+                company_id=1, name="Sales Perf Bonus", code="S_BONUS",
+                category_code="BONUS", structure_ids=[sid_b], sequence=30,
+                amount_select="code",
+                amount_python_compute=(
+                    "result = inputs.BONUS + (worked_days.OVERTIME.number_of_hours * contract.overtime_hourly_rate)\n"
+                    "result_qty = 1.0\n"
+                    "result_rate = 100.0"
+                ),
+            ),
+            self.hr_user,
+            self.db,
+        )
+        create_rule(
+            RuleIn(
+                company_id=1, name="Sales Gross", code="S_GROSS",
+                category_code="GROSS", structure_ids=[sid_b], sequence=40,
+                amount_select="code",
+                amount_python_compute="result = categories.BASIC + categories.ALLOWANCE + categories.BONUS",
+            ),
+            self.hr_user,
+            self.db,
+        )
+        create_rule(
+            RuleIn(
+                company_id=1, name="Sales PF", code="S_PF",
+                category="employee_deduction", category_code="EMPLOYEE_DEDUCTION",
+                structure_ids=[sid_b], sequence=50,
+                condition_select="python", condition_python="result = employee.pf_applicable",
+                amount_select="percentage", amount_percentage_base="categories.BASIC", amount_percentage=12,
+            ),
+            self.hr_user,
+            self.db,
+        )
+
+        # Create Second Employee (Sales Dept, Wage 120,000, PF False) + real overtime, unpaid leave & bonus inputs
+        emp_sales = HrEmployee(
+            employee_code="EMP-SALES-99",
+            name="Rohan Kapoor",
+            job_title="Regional Sales Lead",
+            work_email="rohan@nexushrms.com",
+            company_id=1,
+            country_code="IN",
+            department_name="Sales",
+            contract_start="2024-06-01",
+            employee_type="Full-Time Employee",
+            active=True,
+        )
+        self.db.add(emp_sales)
+        self.db.commit()
+        self.db.refresh(emp_sales)
+
+        assign_employee_salary(
+            EmployeeSalaryIn(
+                company_id=1,
+                employee_id=emp_sales.id,
+                structure_id=sid_b,
+                monthly_gross_target=120000,
+                annual_ctc=1440000,
+                overtime_hourly_rate=750,
+                pf_applicable=False,
+                esi_applicable=False,
+                pt_applicable=True,
+                tds_applicable=True,
+                state_name="Maharashtra",
+            ),
+            self.hr_user,
+            self.db,
+        )
+        self.db.add(HrWorkEntry(
+            employee_id=emp_sales.id, employee_name=emp_sales.name, name="Weekend Demo OT",
+            work_entry_type="OVERTIME", date_start="2027-05-10", date_stop="2027-05-10",
+            duration_hours=6.0, state="validated",
+        ))
+        self.db.add(HrLeave(
+            employee_id=emp_sales.id, employee_name=emp_sales.name, country_code="IN",
+            leave_type_name="Unpaid Leave", date_from="2027-05-12", date_to="2027-05-12",
+            number_of_days=1.0, state="validate",
+        ))
+        self.db.commit()
+
+        create_employee_rule_input(
+            EmployeeRuleInputIn(
+                company_id=1, employee_id=emp_sales.id, input_code="INCENTIVE",
+                amount=15000, is_recurring=False, period_id=self.per["id"],
+            ),
+            self.hr_user,
+            self.db,
+        )
+        create_adjustment(
+            AdjustmentIn(
+                company_id=1, employee_id=emp_sales.id, period_id=self.per["id"],
+                adjustment_type="bonus", component_code="BONUS", amount=10000, reason="Q2 Quota Bonus",
+            ),
+            self.hr_user,
+            self.db,
+        )
+
+        # 1. Verify all 8 variable categories and full metadata schema
+        res_b45 = list_payroll_variables(
+            company_id=1, structure_id=sid_b, sequence=45,
+            employee_id=emp_sales.id, period_id=self.per["id"],
+            current_user=self.hr_user, db=self.db,
+        )
+        cat_keys = [c["key"] for c in res_b45["categories"]]
+        self.assertEqual(
+            cat_keys,
+            ["employee", "contract", "payslip", "categories", "rules", "worked_days", "inputs", "parameters"],
+        )
+        for cat in res_b45["categories"]:
+            self.assertGreater(len(cat["variables"]), 0, f"Empty variable category {cat['key']}")
+            for v in cat["variables"]:
+                for field in ("name", "code", "description", "data_type", "example_value", "doc_tooltip"):
+                    self.assertIn(field, v)
+                    self.assertTrue(str(v[field]).strip() != "", f"Blank {field} in {v}")
+
+        # 2. Verify EVERY returned variable expression evaluates against runtime eval_ctx without error
+        ctx_state_b45 = build_rule_editor_context_state(
+            self.db, company_id=1, structure_id=sid_b, sequence=45,
+            employee_id=emp_sales.id, period_id=self.per["id"],
+        )
+        for cat in res_b45["categories"]:
+            for v in cat["variables"]:
+                SafeOdooScriptEvaluator.evaluate_expr(v["code"], ctx_state_b45["eval_ctx"])
+
+        # 3. Verify live employee & structure values differ between Employee 2 (Struct A) and Employee B (Struct B)
+        def _find_var(payload, code):
+            for c in payload["categories"]:
+                for v in c["variables"]:
+                    if v["code"] == code:
+                        return v
+            return None
+
+        res_a20 = list_payroll_variables(
+            company_id=1, structure_id=self.struct_id, sequence=20,
+            employee_id=2, period_id=self.per["id"],
+            current_user=self.hr_user, db=self.db,
+        )
+        self.assertIn("120,000", _find_var(res_b45, "contract.wage")["example_value"])
+        self.assertIn("50,000", _find_var(res_a20, "contract.wage")["example_value"])
+        self.assertEqual(_find_var(res_b45, "employee.department")["example_value"], "Sales")
+        self.assertEqual(_find_var(res_b45, "employee.pf_applicable")["example_value"], "False")
+        self.assertEqual(_find_var(res_a20, "employee.pf_applicable")["example_value"], "True")
+        self.assertIn("10,000", _find_var(res_b45, "inputs.BONUS")["example_value"])
+        self.assertIn("6", _find_var(res_b45, "worked_days.OVERTIME.number_of_hours")["example_value"])
+
+        # Structure A shows A_BASIC, Structure B shows S_* rules
+        rules_a = [v["code"] for v in res_a20["categories"][4]["variables"]]
+        rules_b45 = [v["code"] for v in res_b45["categories"][4]["variables"]]
+        self.assertEqual(rules_a, ["rules.A_BASIC"])
+        self.assertEqual(rules_b45, ["rules.S_BASIC", "rules.S_HRA", "rules.S_BONUS", "rules.S_GROSS"])
+        self.assertGreaterEqual(res_b45["meta"]["hidden_later_rules_count"], 1)
+
+        # 4. Verify strict sequence filtering & auto category accumulation
+        res_b20 = list_payroll_variables(
+            company_id=1, structure_id=sid_b, sequence=20,
+            employee_id=emp_sales.id, period_id=self.per["id"],
+            current_user=self.hr_user, db=self.db,
+        )
+        rules_b20 = [v["code"] for v in res_b20["categories"][4]["variables"]]
+        self.assertEqual(rules_b20, ["rules.S_BASIC"])
+        self.assertEqual(res_b20["meta"]["hidden_later_rules_count"], 4)  # S_HRA, S_BONUS, S_GROSS, S_PF hidden
+        # Category GROSS grows once S_HRA + S_BONUS run before seq 45
+        self.assertNotEqual(
+            _find_var(res_b20, "categories.GROSS")["example_value"],
+            _find_var(res_b45, "categories.GROSS")["example_value"],
+        )
+
+        # 5. Verify search filter
+        res_search = list_payroll_variables(
+            company_id=1, structure_id=sid_b, sequence=45,
+            employee_id=emp_sales.id, period_id=self.per["id"], search="WORK100",
+            current_user=self.hr_user, db=self.db,
+        )
+        matched_codes = [v["code"] for c in res_search["categories"] for v in c["variables"]]
+        self.assertTrue(all("WORK100" in code for code in matched_codes))
+        self.assertIn("worked_days.WORK100.number_of_days", matched_codes)
+
+        # 6. Verify context-aware validation: valid expression vs sequence/unknown-field/zero-div errors
+        v_ok = validate_formula(
+            FormulaValidateIn(
+                company_id=1, rule_code="S_CUSTOM", amount_select="code",
+                structure_id=sid_b, sequence=45, employee_id=emp_sales.id, period_id=self.per["id"],
+                formula_expr="result = (rules.S_BASIC * 0.1) + inputs.BONUS + (worked_days.OVERTIME.number_of_hours * contract.overtime_hourly_rate)",
+            ),
+            self.hr_user,
+            self.db,
+        )
+        self.assertTrue(v_ok["valid"], v_ok)
+        self.assertGreater(v_ok["sample_output"], 0)
+        self.assertEqual(v_ok["evaluated_on"]["employee_id"], emp_sales.id)
+
+        for bad_payload in [
+            FormulaValidateIn(company_id=1, rule_code="X", amount_select="code", structure_id=sid_b, sequence=45, employee_id=emp_sales.id, formula_expr="result = employee.nonexistent_field"),
+            FormulaValidateIn(company_id=1, rule_code="X", amount_select="legacy", structure_id=sid_b, sequence=45, employee_id=emp_sales.id, formula_expr="bad_var * 2"),
+            FormulaValidateIn(company_id=1, rule_code="X", amount_select="code", structure_id=sid_b, sequence=45, employee_id=emp_sales.id, formula_expr="result = worked_days.WORK100.bad_attr"),
+            FormulaValidateIn(company_id=1, rule_code="X", amount_select="percentage", structure_id=sid_b, sequence=20, employee_id=emp_sales.id, amount_percentage_base="rules.S_PF"),
+            FormulaValidateIn(company_id=1, rule_code="S_HRA", amount_select="percentage", structure_id=sid_b, sequence=20, employee_id=emp_sales.id, amount_percentage_base="rules.S_HRA"),
+            FormulaValidateIn(company_id=1, rule_code="X", amount_select="code", structure_id=sid_b, sequence=45, employee_id=emp_sales.id, formula_expr="result = contract.wage / 0"),
+            FormulaValidateIn(company_id=1, rule_code="X", amount_select="code", structure_id=sid_b, sequence=45, employee_id=emp_sales.id, formula_expr="__import__('os').system('ls')"),
+        ]:
+            v_bad = validate_formula(bad_payload, self.hr_user, self.db)
+            self.assertFalse(v_bad["valid"], f"Expected failure for {bad_payload}")
+
+        # 7. Verify Manager RBAC 403 restriction
+        with self.assertRaises(HTTPException) as ctx_mgr:
+            list_payroll_variables(company_id=1, current_user=self.mgr_user, db=self.db)
+        self.assertEqual(ctx_mgr.exception.status_code, 403)
+
+        # 8. Verify Preview & Test Calculation matches calculate_run exactly for Rohan Kapoor
+        prev_test = test_single_rule_preview(
+            RuleTestIn(
+                company_id=1, employee_id=emp_sales.id, period_id=self.per["id"],
+                structure_id=sid_b, rule_id=r_s_bonus["id"],
+            ),
+            self.hr_user,
+            self.db,
+        )
+        self.assertTrue(prev_test["condition_passed"])
+        self.assertEqual(prev_test["total"], 14500.0)  # BONUS 10,000 + (6 OT hrs * 750) = 14,500
+        self.assertEqual(prev_test["employee_context"]["department"], "Sales")
+        self.assertEqual(prev_test["contract_context"]["wage"], 120000.0)
+        self.assertEqual([pr["rule_code"] for pr in prev_test["prior_rules"]], ["S_BASIC", "S_HRA"])
+
+        run_b = create_run(RunCreateIn(company_id=1, period_id=self.per["id"], department="Sales"), self.hr_user, self.db)
+        calc_b = calculate_run(run_b["id"], self.hr_user, self.db)
+        slip_sales = next(p for p in calc_b["payslips"] if p["employee_id"] == emp_sales.id)
+        db_bonus_line = self.db.query(PayrollPayslipLine).filter(
+            PayrollPayslipLine.payslip_id == slip_sales["id"],
+            PayrollPayslipLine.rule_code == "S_BONUS",
+        ).first()
+        self.assertIsNotNone(db_bonus_line)
+        self.assertEqual(float(db_bonus_line.total), prev_test["total"])
+        db_pf_line = self.db.query(PayrollPayslipLine).filter(
+            PayrollPayslipLine.payslip_id == slip_sales["id"],
+            PayrollPayslipLine.rule_code == "S_PF",
+        ).first()
+        # Because employee.pf_applicable is False, S_PF must NOT be applied
+        self.assertIsNone(db_pf_line)
 
 
 if __name__ == "__main__":

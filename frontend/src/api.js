@@ -112,6 +112,16 @@ export const api = {
   importSalaryRules: (payload) => request('/payroll/rules/import', { method: 'POST', body: JSON.stringify(payload) }),
   exportSalaryRules: () => request('/payroll/rules/export'),
   deleteSalaryRule: (id) => request(`/payroll/rules/${id}`, { method: 'DELETE' }),
+  getPayrollVariables: (params = {}) => {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') {
+        qs.set(k, Array.isArray(v) ? v.join(',') : String(v));
+      }
+    });
+    const qStr = qs.toString();
+    return request(`/payroll/rules/variables${qStr ? `?${qStr}` : ''}`);
+  },
   validateSalaryFormula: (payload) => request('/payroll/rules/validate', { method: 'POST', body: JSON.stringify(payload) }),
   previewSalaryRules: (payload) => request('/payroll/rules/preview', { method: 'POST', body: JSON.stringify(payload) }),
   testSalaryRule: (payload) => request('/payroll/rules/test', { method: 'POST', body: JSON.stringify(payload) }),

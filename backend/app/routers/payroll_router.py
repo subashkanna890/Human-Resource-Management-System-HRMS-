@@ -46,6 +46,9 @@ from app.services.salary_rule_service import (
 from app.services.salary_rule_validation_service import (
     validate_formula_or_script, validate_rule_dependencies_and_cycles,
 )
+from app.services.salary_rule_variables_service import (
+    build_rule_editor_context_state, get_available_payroll_variables,
+)
 
 router = APIRouter(tags=["Payroll Engine"])
 
@@ -987,22 +990,81 @@ def create_rule(req: RuleIn, current_user: dict = Depends(get_current_user), db:
     return res
 
 
+@router.get("/rules/variables")
+def list_payroll_variables(
+    company_id: int = 1,
+    structure_id: Optional[int] = None,
+    structure_ids: Optional[str] = None,
+    sequence: Optional[int] = None,
+    employee_id: Optional[int] = None,
+    period_id: Optional[int] = None,
+    exclude_rule_code: Optional[str] = None,
+    search: Optional[str] = None,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    require_permission(db, current_user, "payroll", "view")
+    if current_user.get("role_key") == "manager":
+        raise HTTPException(403, "Managers cannot access or edit salary rules")
+    parsed_ids: List[int] = []
+    if structure_ids:
+        for tok in str(structure_ids).split(","):
+            tok = tok.strip()
+            if tok.isdigit():
+                parsed_ids.append(int(tok))
+    return get_available_payroll_variables(
+        db=db,
+        company_id=company_id,
+        structure_id=structure_id,
+        structure_ids=parsed_ids or None,
+        sequence=sequence,
+        employee_id=employee_id,
+        period_id=period_id,
+        exclude_rule_code=exclude_rule_code,
+        search=search,
+    )
+
+
 @router.post("/rules/validate")
 def validate_formula(req: FormulaValidateIn, current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
     require_permission(db, current_user, "payroll", "view")
+    if current_user.get("role_key") == "manager":
+        raise HTTPException(403, "Managers cannot validate or edit salary rules")
     known_codes = set()
     known_codes.update(c.code for c in db.query(SalaryComponent).filter(SalaryComponent.company_id == req.company_id).all())
     known_codes.update(r.code for r in db.query(SalaryRule).filter(SalaryRule.company_id == req.company_id).all())
     known_codes.update(p.code for p in db.query(SalaryRuleParameter).filter(SalaryRuleParameter.company_id == req.company_id).all())
+    ctx_state = build_rule_editor_context_state(
+        db=db,
+        company_id=req.company_id,
+        structure_id=req.structure_id,
+        sequence=req.sequence,
+        employee_id=req.employee_id,
+        period_id=req.period_id,
+        exclude_rule_code=req.rule_code,
+    )
+    bundle = ctx_state["bundle"]
     return validate_formula_or_script(
         formula_expr=req.formula_expr,
         rule_code=req.rule_code,
         amount_select=req.amount_select,
         condition_select=req.condition_select,
+        condition_range=req.condition_range,
         condition_python=req.condition_python,
         amount_percentage_base=req.amount_percentage_base,
         quantity_expr=req.quantity_expr,
         known_codes=known_codes,
+        live_ctx=ctx_state["eval_ctx"],
+        prior_rule_codes=ctx_state["prior_rule_codes"],
+        future_rule_sequences=ctx_state["future_rule_sequences"],
+        current_sequence=req.sequence,
+        evaluated_on={
+            "employee_id": getattr(bundle["employee"], "id", None),
+            "employee_name": getattr(bundle["employee"], "name", "Sample Employee"),
+            "employee_code": getattr(bundle["employee"], "employee_code", ""),
+            "period_code": getattr(bundle["period"], "period_code", "PREVIEW") if bundle.get("period") else "PREVIEW",
+            "structure_name": getattr(bundle.get("primary_structure"), "name", "") if bundle.get("primary_structure") else "",
+        },
     )
 
 

@@ -56,6 +56,34 @@ class AttrDict(dict):
         raise FormulaValidationError("Payroll context objects are read-only")
 
 
+class WorkedDaysDict(AttrDict):
+    """Worked-days dictionary whose missing entries return a safe zero work-entry AttrDict."""
+
+    def _zero_entry(self) -> AttrDict:
+        return AttrDict({
+            "code": "",
+            "name": "",
+            "number_of_days": DecimalVal("0"),
+            "number_of_hours": DecimalVal("0"),
+            "amount": DecimalVal("0"),
+            "is_paid": True,
+        }, default_zero=True)
+
+    def __getattr__(self, name: str) -> Any:
+        if name.startswith("_"):
+            raise AttributeError(name)
+        if name in self:
+            return self[name]
+        return self._zero_entry()
+
+    def __getitem__(self, key: Any) -> Any:
+        if isinstance(key, str) and key in self:
+            return dict.__getitem__(self, key)
+        if isinstance(key, str):
+            return self._zero_entry()
+        return super().__getitem__(key)
+
+
 def build_worked_days(
     emp: Any,
     period: Any,
@@ -178,9 +206,9 @@ def build_worked_days(
                 "description": getattr(we, "name", wcode),
             }
             raw_rows.append(item)
-            by_code[wcode] = AttrDict(item)
+            by_code[wcode] = AttrDict(item, default_zero=True)
 
-    return {"context": AttrDict(by_code, default_zero=True), "rows": raw_rows}
+    return {"context": WorkedDaysDict(by_code), "rows": raw_rows}
 
 
 def build_inputs_context(
@@ -295,14 +323,23 @@ def build_evaluation_context(
     """Assemble full Odoo-compatible evaluation namespace."""
     gross_target = _dec(getattr(contract, "monthly_gross_target", 0))
     annual_ctc = _dec(getattr(contract, "annual_ctc", 0)) or (gross_target * Decimal("12"))
+    sched_days = att_summary.get("scheduled_days", Decimal("22")) or Decimal("22")
+    raw_daily = _dec(getattr(contract, "daily_rate", 0))
+    eff_daily = raw_daily if raw_daily > Decimal("0") else (
+        (gross_target / sched_days).quantize(Decimal("0.01")) if sched_days > Decimal("0") else Decimal("0")
+    )
+    raw_hourly = _dec(getattr(contract, "hourly_rate", 0))
+    eff_hourly = raw_hourly if raw_hourly > Decimal("0") else (
+        (eff_daily / Decimal("8")).quantize(Decimal("0.01")) if eff_daily > Decimal("0") else Decimal("0")
+    )
     contract_proxy = AttrDict({
         "id": getattr(contract, "id", 0),
         "wage": gross_target,
         "monthly_gross_target": gross_target,
         "annual_ctc": annual_ctc,
         "monthly_ctc": (annual_ctc / Decimal("12")).quantize(Decimal("0.01")),
-        "daily_rate": _dec(getattr(contract, "daily_rate", 0)),
-        "hourly_rate": _dec(getattr(contract, "hourly_rate", 0)),
+        "daily_rate": eff_daily,
+        "hourly_rate": eff_hourly,
         "overtime_hourly_rate": _dec(getattr(contract, "overtime_hourly_rate", 0)),
         "pf_applicable": bool(getattr(contract, "pf_applicable", True)),
         "esi_applicable": bool(getattr(contract, "esi_applicable", True)),
@@ -350,6 +387,10 @@ def build_evaluation_context(
         "year": getattr(period, "year", 2026) if period else 2026,
         "currency": getattr(company, "currency", "INR") if company else "INR",
         "company_id": getattr(company, "id", 1) if company else 1,
+        "calendar_days": att_summary.get("calendar_days", Decimal("30")),
+        "scheduled_days": sched_days,
+        "payable_days": att_summary.get("payable_days", sched_days),
+        "proration_ratio": proration_ratio,
     })
 
     company_proxy = AttrDict({
@@ -376,9 +417,13 @@ def build_evaluation_context(
         "result_rules": rules_proxy,
         "parameters": params_proxy,
         "attendance": AttrDict({
+            "calendar_days": att_summary.get("calendar_days", Decimal("30")),
+            "scheduled_days": sched_days,
             "present_days": att_summary["present_days"],
             "paid_leave_days": att_summary["paid_leave_days"],
             "unpaid_leave_days": att_summary["unpaid_leave_days"],
+            "holidays_days": att_summary.get("holidays_days", Decimal("0")),
+            "weekly_off_days": att_summary.get("weekly_off_days", Decimal("0")),
             "payable_days": att_summary["payable_days"],
             "overtime_hours": att_summary["overtime_hours"],
         }),

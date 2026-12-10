@@ -10,18 +10,13 @@ from app.models.models import (
     HrAttendance, HrEmployee, HrLeave, HrLeaveType, HrWorkEntry, PublicHoliday, ResCompany,
 )
 from app.models.payroll_models import (
-    EmployeeSalaryContract, EmployeeSalaryOverride, PayrollAdjustment, PayrollPeriod,
-    SalaryComponent, SalaryInputType, SalaryRule, SalaryRuleCategory,
-    SalaryRuleCondition, SalaryRuleExecutionLog, SalaryRuleInput,
-    SalaryRuleParameter, SalaryRuleStructure, SalaryStructure, SalaryStructureLine,
-    StatutoryConfiguration, StatutorySlab,
+    SalaryComponent, SalaryRule, SalaryRuleCategory,
+    SalaryRuleCondition, SalaryRuleExecutionLog, SalaryRuleStructure,
+    SalaryStructure, SalaryStructureLine,
 )
-from app.services.salary_category_service import FormulaValidationError
 from app.services.salary_payslip_line_service import execute_salary_rules_engine
-from app.services.salary_rule_engine import (
-    _evaluate_statutory_config, amount_to_inr_words, compute_period_attendance_summary, to_dec,
-)
-from app.services.salary_rule_validation_service import validate_rule_dependencies_and_cycles
+from app.services.salary_rule_engine import _evaluate_statutory_config, amount_to_inr_words
+from app.services.salary_rule_variables_service import load_runtime_payroll_bundle
 
 
 def resolve_or_create_component_for_rule(
@@ -169,57 +164,19 @@ def preview_or_test_rule(
     Loads actual employee contract, attendance/worked_days, inputs, and executes
     the structure's ordered rules up to `target_rule` without altering any payslips.
     """
-    comp_rec = db.query(ResCompany).filter(ResCompany.id == company_id).first()
-    if employee_id:
-        emp = db.query(HrEmployee).filter(HrEmployee.id == employee_id).first()
-        if not emp:
-            raise HTTPException(404, "Employee not found")
-        contract = db.query(EmployeeSalaryContract).filter(
-            EmployeeSalaryContract.employee_id == employee_id,
-            EmployeeSalaryContract.status == "active",
-        ).order_by(EmployeeSalaryContract.version.desc()).first()
-        if not contract:
-            raise HTTPException(400, f"No active salary contract found for {emp.name}")
-    else:
-        contract = db.query(EmployeeSalaryContract).filter(
-            EmployeeSalaryContract.company_id == company_id,
-            EmployeeSalaryContract.status == "active",
-        ).first()
-        emp = db.query(HrEmployee).filter(HrEmployee.id == contract.employee_id).first() if contract else None
-        if not emp or not contract:
-            raise HTTPException(400, "No active employee salary contract found for test preview")
-
-    if period_id:
-        period = db.query(PayrollPeriod).filter(PayrollPeriod.id == period_id).first()
-    else:
-        period = db.query(PayrollPeriod).filter(PayrollPeriod.company_id == company_id).order_by(PayrollPeriod.period_code.desc()).first()
-
-    sched = to_dec(getattr(period, "scheduled_working_days", 22) if period else 22)
-    attendances = db.query(HrAttendance).filter(HrAttendance.employee_id == emp.id).all() if period else []
-    leaves = db.query(HrLeave).filter(HrLeave.employee_id == emp.id).all() if period else []
-    holidays = db.query(PublicHoliday).all() if period else []
-    work_entries = db.query(HrWorkEntry).filter(HrWorkEntry.employee_id == emp.id).all() if period else []
-    unpaid_lt = {lt.name for lt in db.query(HrLeaveType).filter(HrLeaveType.is_unpaid == True).all()}
-
-    if period:
-        att_sum = compute_period_attendance_summary(emp, period, attendances, leaves, holidays, unpaid_lt, work_entries)
-    else:
-        att_sum = {
-            "calendar_days": Decimal("30"), "scheduled_days": sched, "present_days": sched,
-            "paid_leave_days": Decimal("0"), "unpaid_leave_days": Decimal("0"),
-            "holidays_days": Decimal("0"), "weekly_off_days": Decimal("8"),
-            "payable_days": sched, "overtime_hours": Decimal("0"),
-        }
-
-    eff_struct_id = structure_id or getattr(contract, "structure_id", None)
-    all_rules = db.query(SalaryRule).filter(SalaryRule.company_id == company_id, SalaryRule.is_active == True).all()
-    if eff_struct_id:
-        linked_ids = {lk.rule_id for lk in db.query(SalaryRuleStructure).filter(SalaryRuleStructure.structure_id == eff_struct_id).all()}
-        line_ids = {ln.rule_id for ln in db.query(SalaryStructureLine).filter(SalaryStructureLine.structure_id == eff_struct_id).all() if ln.rule_id}
-        allowed_ids = linked_ids | line_ids
-        rules = [r for r in all_rules if r.id in allowed_ids] if allowed_ids else list(all_rules)
-    else:
-        rules = list(all_rules)
+    bundle = load_runtime_payroll_bundle(
+        db=db,
+        company_id=company_id,
+        employee_id=employee_id,
+        period_id=period_id,
+        structure_id=structure_id,
+        strict_employee=True,
+    )
+    emp = bundle["employee"]
+    contract = bundle["contract"]
+    period = bundle["period"]
+    comp_rec = bundle["company"]
+    rules = list(bundle["rules"])
 
     # Swap in target_rule cleanly if editing unsaved rule fields or adding new unsaved rule
     tid = getattr(target_rule, "id", None) or -999999
@@ -230,37 +187,29 @@ def preview_or_test_rule(
     conds_map = {r.id: db.query(SalaryRuleCondition).filter(SalaryRuleCondition.rule_id == r.id).all() for r in rules if r.id != tid}
     conds_map[tid] = target_conditions or (db.query(SalaryRuleCondition).filter(SalaryRuleCondition.rule_id == tid).all() if tid > 0 else [])
 
-    components = {c.id: c for c in db.query(SalaryComponent).filter(SalaryComponent.company_id == company_id).all()}
-    overrides = {
-        ov.component_id: to_dec(ov.override_amount)
-        for ov in db.query(EmployeeSalaryOverride).filter(EmployeeSalaryOverride.contract_id == contract.id, EmployeeSalaryOverride.is_active == True).all()
-    }
-    stat_cfgs = db.query(StatutoryConfiguration).filter(StatutoryConfiguration.company_id == company_id, StatutoryConfiguration.is_active == True).all()
-    slabs = {sc.id: db.query(StatutorySlab).filter(StatutorySlab.statutory_config_id == sc.id).all() for sc in stat_cfgs}
-    params = {p.code: to_dec(p.param_value) for p in db.query(SalaryRuleParameter).filter(SalaryRuleParameter.company_id == company_id).all()}
-    rule_cats = db.query(SalaryRuleCategory).filter(SalaryRuleCategory.company_id == company_id, SalaryRuleCategory.is_active == True).all()
-    input_types = db.query(SalaryInputType).filter(SalaryInputType.company_id == company_id, SalaryInputType.is_active == True).all()
-    emp_inputs = db.query(SalaryRuleInput).filter(SalaryRuleInput.employee_id == emp.id, SalaryRuleInput.is_active == True).all()
-    adjs = db.query(PayrollAdjustment).filter(
-        PayrollAdjustment.employee_id == emp.id,
-        PayrollAdjustment.period_id == period.id,
-        PayrollAdjustment.status == "approved",
-    ).all() if period else []
-
     out = execute_salary_rules_engine(
         emp=emp, contract=contract, rules=rules, conditions_by_rule=conds_map,
-        components_by_id=components, overrides_by_comp_id=overrides,
-        statutory_configs=stat_cfgs, slabs_by_cfg_id=slabs, parameters=params,
-        att_summary=att_sum, adjustments=adjs,
-        effective_date=getattr(period, "date_start", "2026-12-01") if period else "2026-12-01",
-        period=period, company=comp_rec, rule_categories=rule_cats,
-        input_types=input_types, rule_inputs=emp_inputs, work_entries=work_entries,
-        extra_inputs=extra_inputs, eval_statutory_fn=_evaluate_statutory_config,
-        amount_words_fn=amount_to_inr_words, stop_after_rule_id=tid,
+        components_by_id=bundle["components_by_id"], overrides_by_comp_id=bundle["overrides_by_comp_id"],
+        statutory_configs=bundle["statutory_configs"], slabs_by_cfg_id=bundle["slabs_by_cfg_id"],
+        parameters=bundle["parameters"], att_summary=bundle["att_summary"],
+        adjustments=bundle["adjustments"], effective_date=bundle["effective_date"],
+        period=period, company=comp_rec, rule_categories=bundle["rule_categories"],
+        input_types=bundle["input_types"], rule_inputs=bundle["emp_inputs"],
+        work_entries=bundle["work_entries"], extra_inputs=extra_inputs,
+        eval_statutory_fn=_evaluate_statutory_config, amount_words_fn=amount_to_inr_words,
+        stop_after_rule_id=tid,
     )
 
     target_log = next((lg for lg in reversed(out["execution_logs"]) if lg["rule_id"] == tid or lg["rule_code"] == target_rule.code), None)
     target_line = next((ln for ln in out["lines"] if ln["salary_rule_id"] == tid or ln["rule_code"] == target_rule.code), None)
+    serialized_lines = [
+        {k: (float(v) if isinstance(v, Decimal) else v) for k, v in ln.items()}
+        for ln in out["lines"]
+    ]
+    eval_ctx = out.get("final_eval_ctx") or {}
+    eval_emp = eval_ctx.get("employee") or {}
+    eval_con = eval_ctx.get("contract") or {}
+    eval_pay = eval_ctx.get("payslip") or {}
 
     return {
         "rule_code": target_rule.code,
@@ -285,13 +234,29 @@ def preview_or_test_rule(
             {k: (float(v) if isinstance(v, Decimal) else v) for k, v in ip.items()}
             for ip in out["inputs"]
         ],
-        "lines": [
-            {k: (float(v) if isinstance(v, Decimal) else v) for k, v in ln.items()}
-            for ln in out["lines"]
-        ],
+        "lines": serialized_lines,
         "target_line": {k: (float(v) if isinstance(v, Decimal) else v) for k, v in target_line.items()} if target_line else None,
         "gross_earnings": float(out["gross_earnings"]),
         "total_deductions": float(out["total_deductions"]),
         "employer_contributions": float(out["employer_contributions"]),
         "net_payable": float(out["net_payable"]),
+        "employee_context": {
+            k: (float(v) if isinstance(v, Decimal) else v)
+            for k, v in eval_emp.items()
+        },
+        "contract_context": {
+            **{k: (float(v) if isinstance(v, Decimal) else v) for k, v in eval_con.items()},
+            "structure_name": getattr(bundle.get("primary_structure"), "name", "") if bundle.get("primary_structure") else "",
+        },
+        "payslip_context": {
+            k: (float(v) if isinstance(v, Decimal) else v)
+            for k, v in eval_pay.items()
+        },
+        "prior_rules": [
+            ln for ln in serialized_lines
+            if ln.get("salary_rule_id") is not None
+            and str(ln.get("rule_code", "")).upper() != str(target_rule.code or "").upper()
+            and int(ln.get("sequence", 0) or 0) < int(getattr(target_rule, "sequence", 10) or 10)
+        ],
+        "parameters": {k: float(v) for k, v in (bundle.get("parameters") or {}).items()},
     }

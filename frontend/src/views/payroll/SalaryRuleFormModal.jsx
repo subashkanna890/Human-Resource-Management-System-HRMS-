@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -6,11 +6,11 @@ import {
   Play,
   Plus,
   Save,
-  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
 import { api } from '../../api';
+import SalaryRuleVariablesPanel from './SalaryRuleVariablesPanel';
 
 const LEGACY_METHODS = [
   { id: 'fixed', label: 'Fixed Amount' },
@@ -24,23 +24,6 @@ const LEGACY_METHODS = [
   { id: 'daily', label: 'Daily Rate' },
   { id: 'hourly', label: 'Hourly / Overtime Rate' },
   { id: 'statutory', label: 'Statutory / Slab-Based' },
-];
-
-const CONTEXT_VARIABLES = [
-  { name: 'contract.wage', desc: 'Employee monthly wage / gross target' },
-  { name: 'contract.annual_ctc', desc: 'Annual CTC from active salary contract' },
-  { name: 'categories.BASIC', desc: 'Running total of BASIC category' },
-  { name: 'categories.ALLOWANCE', desc: 'Running total of ALLOWANCE category' },
-  { name: 'categories.GROSS', desc: 'Accumulated Gross earnings subtotal' },
-  { name: 'categories.DEDUCTION', desc: 'Accumulated Employee deductions subtotal' },
-  { name: 'rules.BASIC', desc: 'Previously computed rule total (or .amount / .rate)' },
-  { name: 'result_rules.BASIC.total', desc: 'Explicit rule snapshot dictionary lookup' },
-  { name: 'worked_days.WORK100.number_of_days', desc: 'Actual worked days in payroll period' },
-  { name: 'worked_days.OVERTIME.number_of_hours', desc: 'Approved overtime hours' },
-  { name: 'worked_days.UNPAID_LEAVE.number_of_days', desc: 'Approved LOP days' },
-  { name: 'inputs.BONUS', desc: 'Payslip/Contract salary input total by code' },
-  { name: 'parameters.PF_CEILING', desc: 'Rule parameter value by code' },
-  { name: 'employee.pf_applicable', desc: 'Employee statutory applicability flag' },
 ];
 
 const EMPTY_FORM = {
@@ -146,17 +129,39 @@ export default function SalaryRuleFormModal({
   const [testRunning, setTestRunning] = useState(false);
   const [testResult, setTestResult] = useState(null);
 
+  // Available Payroll Variables Panel State & Caret Tracking
+  const [varCategories, setVarCategories] = useState([]);
+  const [varMeta, setVarMeta] = useState({});
+  const [varLoading, setVarLoading] = useState(false);
+  const [varError, setVarError] = useState('');
+  const [varSearch, setVarSearch] = useState('');
+  const [activeField, setActiveField] = useState('amount_percentage_base');
+  const fieldRefs = useRef({});
+  const caretRef = useRef({});
+
   useEffect(() => {
     if (!open) return;
     setTab('general');
     setErrMsg('');
     setValidationRes(null);
     setTestResult(null);
+    setVarSearch('');
+    caretRef.current = {};
     const firstEmp = employees.find((e) => Number(e.company_id || 1) === 1 && e.active !== false) || employees[0];
     setTestEmpId(firstEmp ? String(firstEmp.id) : '');
     setTestPeriodId(periods[0] ? String(periods[0].id) : '');
 
     if (initialRule) {
+      const nextAmtSelect = initialRule.amount_select || 'percentage';
+      setActiveField(
+        nextAmtSelect === 'code'
+          ? 'amount_python_compute'
+          : nextAmtSelect === 'fix'
+            ? 'quantity_expr'
+            : nextAmtSelect === 'legacy'
+              ? 'formula_expr'
+              : 'amount_percentage_base',
+      );
       setForm({
         ...EMPTY_FORM,
         ...initialRule,
@@ -169,6 +174,7 @@ export default function SalaryRuleFormModal({
         conditions: initialRule.conditions || [],
       });
     } else {
+      setActiveField('amount_percentage_base');
       const defCat = ruleCategories.find((c) => c.code === 'ALLOWANCE') || ruleCategories[0];
       const defStructIds = structures[0] ? [structures[0].id] : [];
       setForm({
@@ -181,9 +187,128 @@ export default function SalaryRuleFormModal({
     }
   }, [open, initialRule]);
 
+  // Fetch live context-aware Payroll Variables when modal/sequence/structure/employee/period/search change
+  const structKey = (form.structure_ids || []).join(',');
+  useEffect(() => {
+    if (!open) return undefined;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setVarLoading(true);
+      try {
+        const res = await api.getPayrollVariables({
+          company_id: 1,
+          structure_id: form.structure_ids[0] || form.structure_id || undefined,
+          structure_ids: form.structure_ids?.length ? form.structure_ids : undefined,
+          sequence: form.sequence !== '' && form.sequence !== null ? Number(form.sequence) : undefined,
+          employee_id: testEmpId ? Number(testEmpId) : undefined,
+          period_id: testPeriodId ? Number(testPeriodId) : undefined,
+          exclude_rule_code: form.code ? String(form.code).toUpperCase().trim() : undefined,
+          search: varSearch || undefined,
+        });
+        if (!cancelled) {
+          setVarCategories(res.categories || []);
+          setVarMeta(res.meta || {});
+          setVarError('');
+        }
+      } catch (err) {
+        if (!cancelled) setVarError(err.message || 'Could not load payroll variables');
+      } finally {
+        if (!cancelled) setVarLoading(false);
+      }
+    }, 120);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [open, structKey, form.structure_id, form.sequence, form.code, testEmpId, testPeriodId, varSearch]);
+
   if (!open) return null;
 
   const isEditing = Boolean(initialRule?.id);
+
+  const recordFieldCaret = (fieldKey, el) => {
+    if (!el) return;
+    caretRef.current[fieldKey] = {
+      start: typeof el.selectionStart === 'number' ? el.selectionStart : (el.value || '').length,
+      end: typeof el.selectionEnd === 'number' ? el.selectionEnd : (el.value || '').length,
+      focused: true,
+    };
+  };
+
+  const bindExprField = (fieldKey) => ({
+    ref: (el) => { fieldRefs.current[fieldKey] = el; },
+    onFocus: (e) => {
+      setActiveField(fieldKey);
+      recordFieldCaret(fieldKey, e.target);
+    },
+    onSelect: (e) => recordFieldCaret(fieldKey, e.target),
+    onKeyUp: (e) => recordFieldCaret(fieldKey, e.target),
+    onClick: (e) => {
+      setActiveField(fieldKey);
+      recordFieldCaret(fieldKey, e.target);
+    },
+  });
+
+  const resolveInsertTarget = () => {
+    const visibleTargets = new Set();
+    if (form.condition_select === 'range') visibleTargets.add('condition_range');
+    if (form.condition_select === 'python') visibleTargets.add('condition_python');
+    if (form.amount_select === 'percentage') {
+      visibleTargets.add('amount_percentage_base');
+      visibleTargets.add('quantity_expr');
+    } else if (form.amount_select === 'fix') {
+      visibleTargets.add('quantity_expr');
+    } else if (form.amount_select === 'code') {
+      visibleTargets.add('amount_python_compute');
+    } else if (form.amount_select === 'legacy') {
+      visibleTargets.add('formula_expr');
+    }
+    if (activeField && visibleTargets.has(activeField)) return activeField;
+    if (form.amount_select === 'code') return 'amount_python_compute';
+    if (form.amount_select === 'percentage') return 'amount_percentage_base';
+    if (form.amount_select === 'fix') return 'quantity_expr';
+    if (form.amount_select === 'legacy') return 'formula_expr';
+    if (form.condition_select === 'python') return 'condition_python';
+    if (form.condition_select === 'range') return 'condition_range';
+    return 'amount_percentage_base';
+  };
+
+  const handleInsertVariable = (varCode) => {
+    if (readOnly) return;
+    const target = resolveInsertTarget();
+    setActiveField(target);
+    const currentText = String(form[target] ?? '');
+    const caret = caretRef.current[target];
+    const singleExprFields = new Set(['amount_percentage_base', 'condition_range']);
+    let nextValue = currentText;
+    let nextPos = currentText.length;
+
+    if (!caret?.focused && singleExprFields.has(target)) {
+      nextValue = varCode;
+      nextPos = varCode.length;
+    } else {
+      const start = caret?.focused ? caret.start : currentText.length;
+      const end = caret?.focused ? caret.end : currentText.length;
+      nextValue = `${currentText.slice(0, start)}${varCode}${currentText.slice(end)}`;
+      nextPos = start + varCode.length;
+    }
+
+    setForm((prev) => ({
+      ...prev,
+      [target]: nextValue,
+      ...(target === 'formula_expr' ? { statutory_type: '' } : {}),
+    }));
+    caretRef.current[target] = { start: nextPos, end: nextPos, focused: true };
+    requestAnimationFrame(() => {
+      const el = fieldRefs.current[target];
+      if (el && typeof el.focus === 'function') {
+        el.focus();
+        if (typeof el.setSelectionRange === 'function') {
+          el.setSelectionRange(nextPos, nextPos);
+        }
+      }
+    });
+  };
 
   const buildPayload = () => ({
     ...form,
@@ -214,9 +339,14 @@ export default function SalaryRuleFormModal({
         rule_code: form.code || 'CUSTOM',
         amount_select: form.amount_select,
         condition_select: form.condition_select,
+        condition_range: form.condition_range,
         condition_python: form.condition_python,
         amount_percentage_base: form.amount_percentage_base,
         quantity_expr: form.quantity_expr,
+        structure_id: form.structure_ids[0] || (form.structure_id ? Number(form.structure_id) : null),
+        sequence: form.sequence !== '' && form.sequence !== null ? Number(form.sequence) : null,
+        employee_id: testEmpId ? Number(testEmpId) : null,
+        period_id: testPeriodId ? Number(testPeriodId) : null,
       });
       setValidationRes(res);
     } catch (err) {
@@ -538,38 +668,47 @@ export default function SalaryRuleFormModal({
                   </div>
 
                   {form.condition_select === 'range' && (
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3 rounded-lg border">
-                      <div>
-                        <label className="block font-semibold text-slate-700 mb-1">Range Based On</label>
-                        <input
-                          disabled={readOnly}
-                          value={form.condition_range}
-                          onChange={(e) => setForm({ ...form, condition_range: e.target.value })}
-                          placeholder="contract.wage or categories.BASIC"
-                          className="w-full px-2.5 py-1.5 bg-white border rounded font-mono"
-                        />
+                    <div className="space-y-2 bg-slate-50 p-3 rounded-lg border">
+                      <div className="flex justify-between items-center">
+                        <span className="text-[11px] font-semibold text-slate-600">Range Expression &amp; Thresholds</span>
+                        <button type="button" onClick={handleValidate} className="text-[#1D4ED8] font-semibold hover:underline cursor-pointer text-[11px]">
+                          Validate Range Expression
+                        </button>
                       </div>
-                      <div>
-                        <label className="block font-semibold text-slate-700 mb-1">Minimum Range</label>
-                        <input
-                          disabled={readOnly}
-                          type="number"
-                          step="0.01"
-                          value={form.condition_range_min}
-                          onChange={(e) => setForm({ ...form, condition_range_min: e.target.value })}
-                          className="w-full px-2.5 py-1.5 bg-white border rounded"
-                        />
-                      </div>
-                      <div>
-                        <label className="block font-semibold text-slate-700 mb-1">Maximum Range</label>
-                        <input
-                          disabled={readOnly}
-                          type="number"
-                          step="0.01"
-                          value={form.condition_range_max}
-                          onChange={(e) => setForm({ ...form, condition_range_max: e.target.value })}
-                          className="w-full px-2.5 py-1.5 bg-white border rounded"
-                        />
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                          <label className="block font-semibold text-slate-700 mb-1">Range Based On</label>
+                          <input
+                            {...bindExprField('condition_range')}
+                            disabled={readOnly}
+                            value={form.condition_range}
+                            onChange={(e) => setForm({ ...form, condition_range: e.target.value })}
+                            placeholder="contract.wage or categories.BASIC"
+                            className={`w-full px-2.5 py-1.5 bg-white border rounded font-mono ${activeField === 'condition_range' ? 'ring-2 ring-blue-500/30 border-blue-500' : ''}`}
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-semibold text-slate-700 mb-1">Minimum Range</label>
+                          <input
+                            disabled={readOnly}
+                            type="number"
+                            step="0.01"
+                            value={form.condition_range_min}
+                            onChange={(e) => setForm({ ...form, condition_range_min: e.target.value })}
+                            className="w-full px-2.5 py-1.5 bg-white border rounded"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-semibold text-slate-700 mb-1">Maximum Range</label>
+                          <input
+                            disabled={readOnly}
+                            type="number"
+                            step="0.01"
+                            value={form.condition_range_max}
+                            onChange={(e) => setForm({ ...form, condition_range_max: e.target.value })}
+                            className="w-full px-2.5 py-1.5 bg-white border rounded"
+                          />
+                        </div>
                       </div>
                     </div>
                   )}
@@ -637,12 +776,13 @@ export default function SalaryRuleFormModal({
                         </button>
                       </div>
                       <textarea
+                        {...bindExprField('condition_python')}
                         disabled={readOnly}
                         rows={3}
                         value={form.condition_python}
                         onChange={(e) => setForm({ ...form, condition_python: e.target.value })}
                         placeholder="result = employee.pf_applicable"
-                        className="w-full p-2.5 border rounded-lg font-mono text-xs bg-slate-900 text-emerald-300"
+                        className={`w-full p-2.5 border rounded-lg font-mono text-xs bg-slate-900 text-emerald-300 ${activeField === 'condition_python' ? 'ring-2 ring-blue-500/40' : ''}`}
                       />
                     </div>
                   )}
@@ -695,9 +835,18 @@ export default function SalaryRuleFormModal({
 
                 {/* SECTION B: COMPUTATION */}
                 <div className="border border-slate-200 rounded-xl p-4 space-y-3 bg-white">
-                  <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wider border-b pb-2">
-                    B. Computation (Total = Amount × Quantity × Rate / 100)
-                  </h4>
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+                    <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wider">
+                      B. Computation (Total = Amount × Quantity × Rate / 100)
+                    </h4>
+                    <button
+                      type="button"
+                      onClick={handleValidate}
+                      className="px-2.5 py-1 rounded bg-blue-50 hover:bg-blue-100 text-[#1D4ED8] border border-blue-200 text-[11px] font-semibold cursor-pointer"
+                    >
+                      Validate Expression
+                    </button>
+                  </div>
 
                   {form.condition_select === 'salary_input' ? (
                     <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg text-[#1E40AF]">
@@ -711,7 +860,19 @@ export default function SalaryRuleFormModal({
                           <select
                             disabled={readOnly}
                             value={form.amount_select}
-                            onChange={(e) => setForm({ ...form, amount_select: e.target.value })}
+                            onChange={(e) => {
+                              const nextType = e.target.value;
+                              setForm({ ...form, amount_select: nextType });
+                              setActiveField(
+                                nextType === 'code'
+                                  ? 'amount_python_compute'
+                                  : nextType === 'fix'
+                                    ? 'quantity_expr'
+                                    : nextType === 'legacy'
+                                      ? 'formula_expr'
+                                      : 'amount_percentage_base',
+                              );
+                            }}
                             className="w-full px-3 py-1.5 border rounded-lg bg-white"
                           >
                             <option value="fix">Fixed Amount (Amount × Qty × 100%)</option>
@@ -751,11 +912,12 @@ export default function SalaryRuleFormModal({
                           <div>
                             <label className="block font-semibold text-slate-700 mb-1">Quantity Expression</label>
                             <input
+                              {...bindExprField('quantity_expr')}
                               disabled={readOnly}
                               value={form.quantity_expr}
                               onChange={(e) => setForm({ ...form, quantity_expr: e.target.value })}
                               placeholder="e.g., 1.0 or worked_days.WORK100.number_of_days"
-                              className="w-full px-2.5 py-1.5 bg-white border rounded font-mono"
+                              className={`w-full px-2.5 py-1.5 bg-white border rounded font-mono ${activeField === 'quantity_expr' ? 'ring-2 ring-blue-500/30 border-blue-500' : ''}`}
                             />
                           </div>
                         </div>
@@ -766,21 +928,23 @@ export default function SalaryRuleFormModal({
                           <div>
                             <label className="block font-semibold text-slate-700 mb-1">Percentage Based On</label>
                             <input
+                              {...bindExprField('amount_percentage_base')}
                               disabled={readOnly}
                               value={form.amount_percentage_base}
                               onChange={(e) => setForm({ ...form, amount_percentage_base: e.target.value })}
                               placeholder="contract.wage or categories.BASIC"
-                              className="w-full px-2.5 py-1.5 bg-white border rounded font-mono"
+                              className={`w-full px-2.5 py-1.5 bg-white border rounded font-mono ${activeField === 'amount_percentage_base' ? 'ring-2 ring-blue-500/30 border-blue-500' : ''}`}
                             />
                           </div>
                           <div>
                             <label className="block font-semibold text-slate-700 mb-1">Quantity Expression</label>
                             <input
+                              {...bindExprField('quantity_expr')}
                               disabled={readOnly}
                               value={form.quantity_expr}
                               onChange={(e) => setForm({ ...form, quantity_expr: e.target.value })}
                               placeholder="1.0"
-                              className="w-full px-2.5 py-1.5 bg-white border rounded font-mono"
+                              className={`w-full px-2.5 py-1.5 bg-white border rounded font-mono ${activeField === 'quantity_expr' ? 'ring-2 ring-blue-500/30 border-blue-500' : ''}`}
                             />
                           </div>
                           <div>
@@ -829,11 +993,12 @@ export default function SalaryRuleFormModal({
                             </button>
                           </div>
                           <textarea
+                            {...bindExprField('amount_python_compute')}
                             disabled={readOnly}
                             rows={6}
                             value={form.amount_python_compute}
                             onChange={(e) => setForm({ ...form, amount_python_compute: e.target.value })}
-                            className="w-full p-3 border rounded-lg font-mono text-xs bg-slate-900 text-slate-100 leading-relaxed"
+                            className={`w-full p-3 border rounded-lg font-mono text-xs bg-slate-900 text-slate-100 leading-relaxed ${activeField === 'amount_python_compute' ? 'ring-2 ring-blue-500/40' : ''}`}
                           />
                           <div className="text-[11px] text-slate-500">
                             Assign outputs: <code className="text-[#1D4ED8] font-semibold">result</code>,{' '}
@@ -858,7 +1023,13 @@ export default function SalaryRuleFormModal({
                           </div>
                           <div>
                             <label className="block font-semibold text-slate-700 mb-1">Formula / Statutory Type</label>
-                            <input disabled={readOnly} value={form.statutory_type || form.formula_expr} onChange={(e) => setForm({ ...form, formula_expr: e.target.value })} className="w-full px-2.5 py-1.5 bg-white border rounded font-mono" />
+                            <input
+                              {...bindExprField('formula_expr')}
+                              disabled={readOnly}
+                              value={form.statutory_type || form.formula_expr}
+                              onChange={(e) => setForm({ ...form, statutory_type: '', formula_expr: e.target.value })}
+                              className={`w-full px-2.5 py-1.5 bg-white border rounded font-mono ${activeField === 'formula_expr' ? 'ring-2 ring-blue-500/30 border-blue-500' : ''}`}
+                            />
                           </div>
                         </div>
                       )}
@@ -866,13 +1037,46 @@ export default function SalaryRuleFormModal({
                   )}
 
                   {validationRes && (
-                    <div className={`p-2.5 rounded-lg border flex items-center gap-2 ${validationRes.valid ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-red-50 border-red-200 text-red-700'}`}>
-                      {validationRes.valid ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
-                      <span>
-                        {validationRes.valid
-                          ? `Syntax & Sandbox Passed. Sample preview output: ₹${Number(validationRes.sample_output || 0).toLocaleString('en-IN')}`
-                          : validationRes.error}
-                      </span>
+                    <div className={`p-3 rounded-lg border space-y-1.5 ${validationRes.valid ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-red-50 border-red-200 text-red-800'}`}>
+                      <div className="flex items-start gap-2 font-medium">
+                        {validationRes.valid ? <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" /> : <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />}
+                        <div className="flex-1 min-w-0">
+                          {validationRes.valid ? (
+                            <div className="space-y-1">
+                              <div>
+                                Syntax &amp; Sandbox Passed.
+                                {' '}Base/Preview result: <strong>₹{Number(validationRes.sample_output || 0).toLocaleString('en-IN')}</strong>
+                                {validationRes.condition_result !== null && validationRes.condition_result !== undefined && (
+                                  <span className="ml-2 text-xs font-mono">
+                                    | Condition: <strong>{String(validationRes.condition_result)}</strong>
+                                  </span>
+                                )}
+                              </div>
+                              {validationRes.evaluated_on && (
+                                <div className="text-[11px] text-emerald-700">
+                                  Evaluated on: {validationRes.evaluated_on.employee_name} ({validationRes.evaluated_on.employee_code || 'EMP'}) — {validationRes.evaluated_on.period_code}
+                                </div>
+                              )}
+                              {validationRes.variables?.length > 0 && (
+                                <div className="flex flex-wrap gap-1 pt-0.5">
+                                  {validationRes.variables.map((vr) => (
+                                    <code key={vr} className="px-1.5 py-0.5 rounded bg-white border border-emerald-200 text-[10px] font-mono text-emerald-800">
+                                      {vr}
+                                    </code>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <span>{validationRes.error}</span>
+                          )}
+                        </div>
+                      </div>
+                      {validationRes.warnings?.length > 0 && (
+                        <div className="pl-6 text-[11px] text-amber-800 space-y-0.5">
+                          {validationRes.warnings.map((w, idx) => <div key={idx}>Warning: {w}</div>)}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -901,34 +1105,22 @@ export default function SalaryRuleFormModal({
                 </div>
               </div>
 
-              {/* Right Column: Odoo Context Variables Quick Reference */}
-              <div className="lg:col-span-4 bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2.5 sticky top-0">
-                <div className="font-bold text-slate-800 flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-[#1D4ED8]" /> Available Payroll Variables
-                </div>
-                <p className="text-[11px] text-slate-500">
-                  Click any expression token to copy/insert into Percentage Base or Python Code:
-                </p>
-                <div className="space-y-1.5 max-h-[420px] overflow-y-auto pr-1">
-                  {CONTEXT_VARIABLES.map((v) => (
-                    <button
-                      key={v.name}
-                      type="button"
-                      disabled={readOnly}
-                      onClick={() => {
-                        if (form.amount_select === 'code') {
-                          setForm((prev) => ({ ...prev, amount_python_compute: `${prev.amount_python_compute}\n# ${v.name}\n` }));
-                        } else if (form.amount_select === 'percentage') {
-                          setForm((prev) => ({ ...prev, amount_percentage_base: v.name }));
-                        }
-                      }}
-                      className="w-full text-left px-2.5 py-1.5 bg-white border border-slate-200 hover:border-[#93C5FD] rounded-lg transition cursor-pointer"
-                    >
-                      <div className="font-mono font-bold text-[#1D4ED8] text-[11px]">{v.name}</div>
-                      <div className="text-[10px] text-slate-500">{v.desc}</div>
-                    </button>
-                  ))}
-                </div>
+              {/* Right Column: Interactive Odoo Variable Selector */}
+              <div className="lg:col-span-4 sticky top-0">
+                <SalaryRuleVariablesPanel
+                  categories={varCategories}
+                  meta={varMeta}
+                  loading={varLoading}
+                  error={varError}
+                  search={varSearch}
+                  onSearchChange={setVarSearch}
+                  employees={employees}
+                  selectedEmployeeId={testEmpId}
+                  onEmployeeChange={(empId) => setTestEmpId(empId)}
+                  activeField={activeField}
+                  readOnly={readOnly}
+                  onInsertVariable={handleInsertVariable}
+                />
               </div>
             </div>
           )}
@@ -1093,6 +1285,46 @@ export default function SalaryRuleFormModal({
                     </div>
                   </div>
 
+                  {/* Loaded Employee & Contract Runtime Context */}
+                  {(testResult.employee_context || testResult.contract_context) && (
+                    <div className="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-bold text-slate-800">Loaded Employee &amp; Contract Values</span>
+                        {testResult.contract_context?.structure_name && (
+                          <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-medium">
+                            Structure: {testResult.contract_context.structure_name}
+                          </span>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                        <div className="px-2.5 py-1.5 bg-slate-50 rounded border">
+                          <div className="text-slate-500">Monthly Wage</div>
+                          <div className="font-mono font-bold text-slate-900">
+                            ₹{Number(testResult.contract_context?.wage || 0).toLocaleString('en-IN')}
+                          </div>
+                        </div>
+                        <div className="px-2.5 py-1.5 bg-slate-50 rounded border">
+                          <div className="text-slate-500">Annual CTC</div>
+                          <div className="font-mono font-bold text-slate-900">
+                            ₹{Number(testResult.contract_context?.annual_ctc || 0).toLocaleString('en-IN')}
+                          </div>
+                        </div>
+                        <div className="px-2.5 py-1.5 bg-slate-50 rounded border">
+                          <div className="text-slate-500">Daily / Hourly Rate</div>
+                          <div className="font-mono font-semibold text-slate-800">
+                            ₹{Number(testResult.contract_context?.daily_rate || 0).toLocaleString('en-IN')} / ₹{Number(testResult.contract_context?.hourly_rate || 0).toLocaleString('en-IN')}
+                          </div>
+                        </div>
+                        <div className="px-2.5 py-1.5 bg-slate-50 rounded border">
+                          <div className="text-slate-500">State / Applicability</div>
+                          <div className="font-semibold text-slate-800">
+                            {testResult.employee_context?.state || '—'} • PF {testResult.employee_context?.pf_applicable ? 'Yes' : 'No'}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                   {/* Category Totals & Worked Days */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2">
@@ -1116,8 +1348,50 @@ export default function SalaryRuleFormModal({
                           </div>
                         ))}
                       </div>
+                      {(testResult.inputs || []).length > 0 && (
+                        <div className="pt-2 border-t border-slate-100 space-y-1">
+                          <div className="font-bold text-slate-700 text-[11px]">Loaded Other Inputs</div>
+                          {testResult.inputs.map((inp) => (
+                            <div key={`${inp.code}-${inp.source}`} className="flex justify-between px-2.5 py-1 bg-slate-50 rounded border text-[11px]">
+                              <span className="font-mono font-semibold text-slate-700">inputs.{inp.code}</span>
+                              <span className="font-mono">₹{Number(inp.amount || 0).toLocaleString('en-IN')}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </div>
+
+                  {/* Sequential Prior Rules Execution Trace */}
+                  {(testResult.prior_rules || []).length > 0 && (
+                    <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                      <div className="px-4 py-2.5 bg-slate-50 border-b text-xs font-bold text-slate-800">
+                        Sequential Prior Rules Executed Before {testResult.rule_code} ({testResult.prior_rules.length})
+                      </div>
+                      <table className="w-full text-left text-[11px]">
+                        <thead className="bg-slate-50/70 border-b text-slate-500 uppercase">
+                          <tr>
+                            <th className="p-2.5">Seq</th>
+                            <th className="p-2.5">Code</th>
+                            <th className="p-2.5">Rule Name</th>
+                            <th className="p-2.5">Category</th>
+                            <th className="p-2.5 text-right">Total</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {testResult.prior_rules.map((pr) => (
+                            <tr key={`${pr.sequence}-${pr.rule_code}`}>
+                              <td className="p-2.5 font-mono text-slate-500">{pr.sequence}</td>
+                              <td className="p-2.5 font-mono font-semibold text-[#1D4ED8]">rules.{pr.rule_code}</td>
+                              <td className="p-2.5 text-slate-800">{pr.rule_name}</td>
+                              <td className="p-2.5 font-mono text-slate-600">{pr.category_code}</td>
+                              <td className="p-2.5 text-right font-mono font-semibold">₹{Number(pr.total || 0).toLocaleString('en-IN')}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
