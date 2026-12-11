@@ -125,10 +125,10 @@ export default function PayrollWorkEntriesModule({ data, refresh, notify, curren
   }, [isEmployee, isManager]);
 
   return (
-    <div className="space-y-4">
-      {/* Compact Sticky Single-Row Payroll Navigation */}
-      <div className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-[#E2E8F0] px-4 sm:px-6 py-2">
-        <nav className="flex flex-nowrap items-center gap-1 overflow-x-auto no-scrollbar">
+    <div className="flex-1 h-full min-h-0 flex flex-col overflow-hidden">
+      {/* Compact Pinned Single-Row Payroll Navigation (Independently Scrollable) */}
+      <div className="shrink-0 z-20 bg-white/95 backdrop-blur border-b border-[#E2E8F0] px-4 sm:px-6 py-2">
+        <nav className="flex flex-nowrap items-center gap-1 overflow-x-auto nx-scroll pb-0.5">
           {visibleTabs.map((m) => {
             const Icon = m.icon;
             const isActive = activeTab === m.id;
@@ -155,7 +155,7 @@ export default function PayrollWorkEntriesModule({ data, refresh, notify, curren
         </nav>
       </div>
 
-      <div className="w-full px-4 sm:px-6">
+      <div className="flex-1 min-h-0 overflow-y-auto nx-scroll w-full px-4 sm:px-6 py-4">
         {activeTab === 'dashboard' && (
           <PayrollDashboardTab
             periods={periods}

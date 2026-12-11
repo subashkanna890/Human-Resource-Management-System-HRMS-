@@ -85,9 +85,9 @@ export default function SettingsModule({ user, data, refresh, notify }) {
   const users = data?.users || [];
 
   return (
-    <div className="min-h-[calc(100vh-56px)] flex bg-[#F5F8FB]">
-      {/* Left Sidebar */}
-      <aside className="w-60 bg-white border-r border-slate-200 text-slate-700 shrink-0 py-4 px-3 space-y-1 text-sm">
+    <div className="flex-1 min-h-0 h-full flex flex-col md:flex-row bg-[#F5F8FB] overflow-hidden">
+      {/* Left Sidebar (Independent Scroll) */}
+      <aside className="w-full md:w-60 bg-white border-b md:border-b-0 md:border-r border-slate-200 text-slate-700 shrink-0 md:h-full overflow-x-auto md:overflow-x-hidden md:overflow-y-auto nx-scroll py-2.5 md:py-4 px-3 flex md:flex-col gap-1 md:gap-0 md:space-y-1 text-sm">
         {[
           { id: 'attendances', label: 'Attendance & General', icon: Settings },
           { id: 'branding', label: 'Company Logo & Signature', icon: Building2 },
@@ -104,7 +104,7 @@ export default function SettingsModule({ user, data, refresh, notify }) {
               setSection(item.id);
               setSelectedUser(null);
             }}
-            className={`nx-sidebar-item w-full text-left px-3.5 py-2.5 rounded-lg flex items-center gap-3 transition cursor-pointer ${
+            className={`nx-sidebar-item w-auto md:w-full text-left px-3.5 py-2.5 rounded-lg flex items-center gap-3 whitespace-nowrap md:whitespace-normal shrink-0 transition cursor-pointer ${
               section === item.id ? 'active font-semibold' : 'text-slate-600'
             }`}
           >
@@ -113,8 +113,8 @@ export default function SettingsModule({ user, data, refresh, notify }) {
         ))}
       </aside>
 
-      {/* Main Content */}
-      <div className="flex-1 p-6 lg:p-8 space-y-6">
+      {/* Main Content (Independent Scroll) */}
+      <div className="flex-1 min-w-0 min-h-0 h-full overflow-y-auto nx-scroll p-6 lg:p-8 space-y-6">
         {section === 'attendances' && (
           <div className="space-y-5 max-w-5xl">
             <div className="flex items-center justify-between border-b pb-4">

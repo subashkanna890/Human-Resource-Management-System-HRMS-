@@ -31,10 +31,10 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
   };
 
   return (
-    <div className="space-y-5">
-      {/* Sub-Menu Bar */}
-      <div className="bg-white border-b border-[#E2E8F0] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-2 overflow-x-auto">
+    <div className="flex-1 h-full min-h-0 flex flex-col overflow-hidden">
+      {/* Sub-Menu Bar (Pinned & Independently Horizontally Scrollable) */}
+      <div className="bg-white border-b border-[#E2E8F0] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4 shrink-0">
+        <div className="flex items-center gap-2 overflow-x-auto nx-scroll max-w-full pb-0.5">
           {[
             { id: 'kiosk', label: 'Check-In Kiosk & Logs' },
             { id: 'devices', label: 'Biometric Devices' },
@@ -44,7 +44,7 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
             <button
               key={m.id}
               onClick={() => setSubMenu(m.id)}
-              className={`px-3.5 py-1.5 rounded text-sm font-semibold whitespace-nowrap transition cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded text-sm font-semibold whitespace-nowrap shrink-0 transition cursor-pointer ${
                 subMenu === m.id ? 'bg-indigo-600/12 text-indigo-600' : 'text-gray-600 hover:bg-gray-100'
               }`}
             >
@@ -56,6 +56,9 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
           <Clock className="w-4 h-4 text-indigo-600" /> Attendances &amp; Biometric Terminals
         </div>
       </div>
+
+      {/* Main Scrollable Content */}
+      <div className="flex-1 min-h-0 overflow-y-auto nx-scroll py-5 space-y-5">
 
       {subMenu === 'kiosk' && (
         <div className="w-full px-4 sm:px-6 space-y-6">
@@ -230,6 +233,7 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
       {subMenu === 'break_settings' && (
         <EmployeeBreakSettingsPanel user={currentUser} data={data} refresh={refresh} notify={notify} />
       )}
+      </div>
     </div>
   );
 }

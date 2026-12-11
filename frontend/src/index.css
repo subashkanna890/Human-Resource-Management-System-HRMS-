@@ -322,3 +322,28 @@
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+.nx-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.55) transparent;
+}
+.nx-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.nx-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.nx-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.55);
+  border-radius: 9999px;
+}
+.nx-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(100, 116, 139, 0.78);
+}
+.theme-dark .nx-scroll {
+  scrollbar-color: rgba(71, 85, 105, 0.7) transparent;
+}
+.theme-dark .nx-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(71, 85, 105, 0.7);
+}

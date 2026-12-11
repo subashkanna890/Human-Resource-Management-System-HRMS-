@@ -43,10 +43,10 @@ export default function TimeOffModule({ data, refresh, notify, currentUser }) {
   };
 
   return (
-    <div className="space-y-4">
-      {/* Sub-Menu Navigation */}
-      <div className="bg-white border-b border-[#E2E8F0] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
+    <div className="flex-1 h-full min-h-0 flex flex-col overflow-hidden">
+      {/* Sub-Menu Navigation (Pinned & Independently Scrollable) */}
+      <div className="bg-white border-b border-[#E2E8F0] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="flex flex-nowrap items-center gap-2 overflow-x-auto nx-scroll max-w-full pb-0.5">
           {[
             { id: 'requests', label: 'Leave Requests' },
             { id: 'allocations', label: 'Leave Allocations' },
@@ -56,7 +56,7 @@ export default function TimeOffModule({ data, refresh, notify, currentUser }) {
             <button
               key={m.id}
               onClick={() => setSubMenu(m.id)}
-              className={`px-3.5 py-1.5 rounded text-sm font-semibold transition ${
+              className={`px-3.5 py-1.5 rounded text-sm font-semibold whitespace-nowrap shrink-0 transition ${
                 subMenu === m.id ? 'bg-indigo-600/12 text-indigo-600' : 'text-gray-600 hover:bg-gray-100'
               }`}
             >
@@ -65,10 +65,13 @@ export default function TimeOffModule({ data, refresh, notify, currentUser }) {
           ))}
         </div>
 
-        <button onClick={() => setShowNew(true)} className="o_btn_primary px-4 py-2 text-sm flex items-center gap-1.5 whitespace-nowrap">
+        <button onClick={() => setShowNew(true)} className="o_btn_primary px-4 py-2 text-sm flex items-center gap-1.5 whitespace-nowrap shrink-0">
           <Plus className="w-4 h-4" /> New Time Off
         </button>
       </div>
+
+      {/* Main Scrollable Content */}
+      <div className="flex-1 min-h-0 overflow-y-auto nx-scroll py-4 space-y-4">
 
       {subMenu === 'requests' && (
         <div className="w-full px-4 sm:px-6 grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
@@ -284,6 +287,7 @@ export default function TimeOffModule({ data, refresh, notify, currentUser }) {
           </div>
         </div>
       )}
+      </div>
 
       {/* New Leave Modal */}
       {showNew && (
