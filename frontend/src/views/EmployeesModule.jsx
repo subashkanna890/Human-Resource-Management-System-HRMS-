@@ -3,7 +3,7 @@ import {
   LayoutGrid, List, Clock, Search, Building2, Network, CalendarDays,
   Wallet, FileText, ChevronLeft, ChevronRight, Printer, Settings,
   Filter, Layers, Star, MessageSquare, Camera, Plus, Trash2, X,
-  ClipboardList, Briefcase
+  ClipboardList, Briefcase, Archive, ArchiveRestore, Download
 } from 'lucide-react';
 import { api } from '../api';
 import OdooChatter from '../components/OdooChatter';
@@ -26,27 +26,34 @@ export default function EmployeesModule({
   const [editMode, setEditMode] = useState(false);
   const [editForm, setEditForm] = useState({});
   const [activeTab, setActiveTab] = useState('resume'); // resume | work | private | hr
+  const [relatedPanel, setRelatedPanel] = useState(null); // contracts | timeoff | documents | payslips | timesheets | loans | attendance | expenses | separation
   const [moreOpen, setMoreOpen] = useState(false);
   const [actionOpen, setActionOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [pdfPreviewUrl, setPdfPreviewUrl] = useState('');
+  const [pdfLoading, setPdfLoading] = useState(false);
 
-  // Modals
+  // Modals & Inline Forms
   const [skillModal, setSkillModal] = useState(false);
   const [resumeModal, setResumeModal] = useState(false);
   const [planModal, setPlanModal] = useState(false);
   const [planType, setPlanType] = useState('Onboarding Plan');
-  const [loanModal, setLoanModal] = useState(false);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [favoriteIds, setFavoriteIds] = useState(() => {
     try { return JSON.parse(localStorage.getItem('nx_fav_emps') || '[]'); } catch { return []; }
   });
   const [skillForm, setSkillForm] = useState({ skill_type: 'Skills', skill: '', level: 'Advanced', progress: 85 });
   const [resumeForm, setResumeForm] = useState({ type: 'Experience', title: '', org: '', period: '2024 - Current' });
+  const [docForm, setDocForm] = useState({ name: '', doc_type: 'Identity / Contract', ref_no: '' });
+  const [inlineTsForm, setInlineTsForm] = useState({ project_name: 'HRMS Flutter App', task_name: '', unit_amount: 2.0 });
   const [newDept, setNewDept] = useState({ name: '', company_id: 1, manager_name: '' });
   const [newJob, setNewJob] = useState({ name: '', company_id: 1, no_of_recruitment: 1, location: 'Bengaluru, India' });
 
   const filterRef = useRef(null);
   const groupRef = useRef(null);
+  const moreRef = useRef(null);
+  const actionRef = useRef(null);
+  const relatedPanelRef = useRef(null);
 
   useEffect(() => {
     if (initialFilter) {
@@ -68,6 +75,8 @@ export default function EmployeesModule({
     const onOut = (e) => {
       if (filterRef.current && !filterRef.current.contains(e.target)) setFiltersOpen(false);
       if (groupRef.current && !groupRef.current.contains(e.target)) setGroupOpen(false);
+      if (moreRef.current && !moreRef.current.contains(e.target)) setMoreOpen(false);
+      if (actionRef.current && !actionRef.current.contains(e.target)) setActionOpen(false);
     };
     document.addEventListener('mousedown', onOut);
     return () => document.removeEventListener('mousedown', onOut);
@@ -84,16 +93,37 @@ export default function EmployeesModule({
     }
   }, [initialEmployeeId, allEmployees.length]);
 
+  useEffect(() => {
+    if (selected?.id && allEmployees.length > 0) {
+      const fresh = allEmployees.find((e) => e.id === selected.id);
+      if (fresh) {
+        setSelected(fresh);
+        if (!editMode) setEditForm({ ...fresh });
+      }
+    }
+  }, [allEmployees]);
+
+  useEffect(() => () => {
+    if (pdfPreviewUrl) URL.revokeObjectURL(pdfPreviewUrl);
+  }, [pdfPreviewUrl]);
+
   const filteredEmployees = allEmployees.filter((e) => {
+    const isArchived = e.active === false;
+    if (activeFilter === 'archived') {
+      if (!isArchived) return false;
+    } else if (isArchived) {
+      return false;
+    }
     const matchSearch =
-      e.name.toLowerCase().includes(search.toLowerCase()) ||
-      e.employee_code.toLowerCase().includes(search.toLowerCase()) ||
+      (e.name || '').toLowerCase().includes(search.toLowerCase()) ||
+      (e.employee_code || '').toLowerCase().includes(search.toLowerCase()) ||
       (e.job_title || '').toLowerCase().includes(search.toLowerCase());
     if (!matchSearch) return false;
     if (companyFilter !== 'ALL' && e.company_id !== Number(companyFilter)) return false;
     if (deptFilter !== 'ALL' && e.department_name !== deptFilter) return false;
     if (activeFilter === 'absent') return e.attendance_state !== 'present';
-    if (activeFilter === 'archived') return !e.active;
+    if (activeFilter === 'resigned') return (data?.separations || []).some((s) => s.employee_id === e.id && s.status !== 'cancelled');
+    if (activeFilter === 'newly_hired') return (e.contract_start || '') >= '2026-01-01';
     if (activeFilter === 'contract_warning') return Boolean(e.contract_end) && e.contract_end <= '2027-06-30';
     if (favoritesOnly) return favoriteIds.includes(e.id);
     return true;
@@ -112,6 +142,9 @@ export default function EmployeesModule({
     setSelected(emp);
     setEditForm({ ...emp });
     setEditMode(false);
+    setRelatedPanel(null);
+    setMoreOpen(false);
+    setActionOpen(false);
     setSubMenu('employees');
     onSubMenuChange?.('employees');
     setViewMode('form');
@@ -144,9 +177,68 @@ export default function EmployeesModule({
     setSelected(blank);
     setEditForm(blank);
     setEditMode(true);
+    setRelatedPanel(null);
+    setMoreOpen(false);
+    setActionOpen(false);
     setSubMenu('employees');
     setViewMode('form');
     setActiveTab('resume');
+  };
+
+  const openRelatedPanel = (panelId) => {
+    setRelatedPanel((prev) => (prev === panelId ? null : panelId));
+    setTimeout(() => {
+      relatedPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 60);
+  };
+
+  const handleToggleArchive = async (targetActive) => {
+    if (!selected?.id) return;
+    setActionOpen(false);
+    try {
+      const updated = await api.updateEmployee(selected.id, { active: targetActive });
+      setSelected(updated);
+      setEditForm({ ...updated });
+      notify(targetActive ? `Restored ${updated.name} to Active directory` : `Archived ${updated.name}`);
+      await refresh();
+    } catch (err) {
+      notify(err?.message || 'Unable to update archive status');
+    }
+  };
+
+  const handlePrintResume = async () => {
+    setMoreOpen(false);
+    setActionOpen(false);
+    if (!selected?.id) {
+      window.print();
+      return;
+    }
+    setPdfLoading(true);
+    try {
+      const blob = await api.fetchEmployeeResumePdf(selected.id, false);
+      if (pdfPreviewUrl) URL.revokeObjectURL(pdfPreviewUrl);
+      const url = URL.createObjectURL(blob);
+      setPdfPreviewUrl(url);
+    } catch (err) {
+      notify(err?.message || 'Failed to generate Employee Résumé PDF');
+    } finally {
+      setPdfLoading(false);
+    }
+  };
+
+  const handleDownloadResumePdf = async () => {
+    if (!selected?.id) return;
+    try {
+      const blob = await api.fetchEmployeeResumePdf(selected.id, true);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Resume_${selected.employee_code || selected.id}_${(selected.name || 'Employee').replace(/\s+/g, '_')}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      notify(err?.message || 'Download failed');
+    }
   };
 
   const handleSave = async () => {
@@ -390,20 +482,47 @@ export default function EmployeesModule({
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 flex-wrap">
+                    {activeFilter !== 'all' && (
+                      <button
+                        type="button"
+                        onClick={() => setActiveFilter('all')}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 border border-blue-200 text-blue-700 font-semibold cursor-pointer"
+                        title="Clear active filter"
+                      >
+                        <span>Filter: {activeFilter.replace('_', ' ')}</span>
+                        <X className="w-3 h-3" />
+                      </button>
+                    )}
                     <span className="text-slate-600">1-{filteredEmployees.length} / {filteredEmployees.length}</span>
                     <div className="flex items-center gap-1">
                       <button className="p-1 border border-slate-300 rounded-xs bg-white text-slate-500"><ChevronLeft className="w-3.5 h-3.5" /></button>
                       <button className="p-1 border border-slate-300 rounded-xs bg-white text-slate-500"><ChevronRight className="w-3.5 h-3.5" /></button>
                     </div>
                     <div className="flex border border-slate-300 rounded-xs overflow-hidden">
-                      <button onClick={() => setViewMode('kanban')} className={`p-1.5 ${viewMode === 'kanban' ? 'bg-slate-200 text-slate-900' : 'bg-white text-slate-600'}`} title="Kanban View">
+                      <button
+                        onClick={() => setViewMode('kanban')}
+                        className={`p-1.5 transition cursor-pointer ${
+                          viewMode === 'kanban'
+                            ? 'bg-indigo-600 text-white'
+                            : 'bg-white text-slate-600 hover:bg-slate-100'
+                        }`}
+                        title="Kanban View"
+                      >
                         <LayoutGrid className="w-3.5 h-3.5" />
                       </button>
-                      <button onClick={() => setViewMode('list')} className={`p-1.5 ${viewMode === 'list' ? 'bg-slate-200 text-slate-900' : 'bg-white text-slate-600'}`} title="List View">
+                      <button
+                        onClick={() => setViewMode('list')}
+                        className={`p-1.5 transition cursor-pointer ${
+                          viewMode === 'list'
+                            ? 'bg-indigo-600 text-white'
+                            : 'bg-white text-slate-600 hover:bg-slate-100'
+                        }`}
+                        title="List View"
+                      >
                         <List className="w-3.5 h-3.5" />
                       </button>
-                      <button onClick={() => { setSubMenu('org'); onSubMenuChange?.('org'); }} className="p-1.5 bg-white text-slate-600 hover:bg-slate-100" title="Org Chart">
+                      <button onClick={() => { setSubMenu('org'); onSubMenuChange?.('org'); }} className="p-1.5 bg-white text-slate-600 hover:bg-slate-100 cursor-pointer" title="Org Chart">
                         <Clock className="w-3.5 h-3.5" />
                       </button>
                     </div>
@@ -415,10 +534,15 @@ export default function EmployeesModule({
             /* Form View Header (Screenshot 5 & 8) */
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex flex-col gap-2">
-                <div className="flex items-center gap-1.5 text-base">
-                  <button onClick={() => setViewMode('kanban')} className="text-indigo-600 hover:underline font-normal">Employees</button>
+                <div className="flex items-center gap-2 text-base">
+                  <button onClick={() => setViewMode('kanban')} className="text-indigo-600 hover:underline font-normal cursor-pointer">Employees</button>
                   <span className="text-slate-400">/</span>
                   <span className="text-slate-700 font-normal">{selected?.id ? selected.name : 'New'}</span>
+                  {selected?.id && selected.active === false && (
+                    <span className="px-2 py-0.5 rounded bg-rose-100 border border-rose-200 text-rose-700 text-[11px] font-bold uppercase tracking-wide">
+                      Archived
+                    </span>
+                  )}
                 </div>
                 <div className="flex items-center gap-2">
                   {editMode ? (
@@ -444,36 +568,89 @@ export default function EmployeesModule({
                     </>
                   ) : (
                     <>
-                      <button onClick={() => setEditMode(true)} className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-1.5 rounded-xs text-xs font-medium">Edit</button>
-                      <button onClick={openNewForm} className="border border-slate-300 bg-white hover:bg-slate-50 px-4 py-1.5 rounded-xs text-xs font-medium">Create</button>
+                      <button onClick={() => setEditMode(true)} className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-1.5 rounded-xs text-xs font-medium cursor-pointer">Edit</button>
+                      {selected?.id && selected.active === false && (
+                        <button
+                          type="button"
+                          onClick={() => handleToggleArchive(true)}
+                          className="border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-3 py-1.5 rounded-xs text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <ArchiveRestore className="w-3.5 h-3.5" /> Unarchive
+                        </button>
+                      )}
                     </>
                   )}
                 </div>
               </div>
 
               <div className="flex items-center gap-2 text-xs text-slate-700">
-                <button onClick={() => window.print()} className="border border-slate-300 bg-white hover:bg-slate-50 px-3 py-1.5 rounded-xs flex items-center gap-1.5">
-                  <Printer className="w-3.5 h-3.5" /> Print
+                <button
+                  type="button"
+                  disabled={pdfLoading}
+                  onClick={handlePrintResume}
+                  className="border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-60 px-3 py-1.5 rounded-xs flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" /> {pdfLoading ? 'Generating PDF...' : 'Print'}
                 </button>
-                <div className="relative">
-                  <button onClick={() => setActionOpen(!actionOpen)} className="border border-slate-300 bg-white hover:bg-slate-50 px-3 py-1.5 rounded-xs flex items-center gap-1.5">
+                <div className="relative" ref={actionRef}>
+                  <button type="button" onClick={() => setActionOpen(!actionOpen)} className="border border-slate-300 bg-white hover:bg-slate-50 px-3 py-1.5 rounded-xs flex items-center gap-1.5 cursor-pointer">
                     <Settings className="w-3.5 h-3.5" /> Action
                   </button>
                   {actionOpen && selected?.id && (
-                    <div className="absolute right-0 mt-1 w-44 bg-white border border-slate-200 rounded shadow-lg py-1 z-50 text-xs">
-                      <button onClick={async () => { setActionOpen(false); const c = await api.duplicateEmployee(selected.id); notify(`Duplicated ${c.name}`); refresh(); openForm(c); }} className="w-full text-left px-4 py-2 hover:bg-slate-100">Duplicate</button>
-                      <button onClick={async () => { setActionOpen(false); await api.updateEmployee(selected.id, { active: false }); notify('Archived'); refresh(); setViewMode('kanban'); }} className="w-full text-left px-4 py-2 hover:bg-slate-100">Archive</button>
-                      <button onClick={async () => { setActionOpen(false); await api.deleteEmployee(selected.id); notify('Deleted'); refresh(); setViewMode('kanban'); }} className="w-full text-left px-4 py-2 text-rose-600 hover:bg-rose-50">Delete</button>
+                    <div className="absolute right-0 mt-1 w-48 bg-white border border-slate-200 rounded shadow-lg py-1 z-50 text-xs">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setActionOpen(false);
+                          const c = await api.duplicateEmployee(selected.id);
+                          notify(`Duplicated ${c.name}`);
+                          await refresh();
+                          openForm(c);
+                        }}
+                        className="w-full text-left px-4 py-2 hover:bg-slate-100 cursor-pointer"
+                      >
+                        Duplicate
+                      </button>
+                      {selected.active !== false ? (
+                        <button
+                          type="button"
+                          onClick={() => handleToggleArchive(false)}
+                          className="w-full text-left px-4 py-2 hover:bg-slate-100 flex items-center gap-2 cursor-pointer"
+                        >
+                          <Archive className="w-3.5 h-3.5 text-amber-600" /> Archive
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleToggleArchive(true)}
+                          className="w-full text-left px-4 py-2 hover:bg-slate-100 flex items-center gap-2 text-emerald-700 font-semibold cursor-pointer"
+                        >
+                          <ArchiveRestore className="w-3.5 h-3.5" /> Unarchive
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setActionOpen(false);
+                          await api.deleteEmployee(selected.id);
+                          notify('Deleted');
+                          refresh();
+                          setViewMode('kanban');
+                        }}
+                        className="w-full text-left px-4 py-2 text-rose-600 hover:bg-rose-50 cursor-pointer"
+                      >
+                        Delete
+                      </button>
                     </div>
                   )}
                 </div>
                 {currentIdx >= 0 && (
                   <div className="flex items-center gap-2 ml-3">
                     <span>{currentIdx + 1} / {filteredEmployees.length}</span>
-                    <button disabled={currentIdx <= 0} onClick={() => openForm(filteredEmployees[currentIdx - 1])} className="p-1.5 border border-slate-300 rounded-xs bg-white disabled:opacity-40">
+                    <button disabled={currentIdx <= 0} onClick={() => openForm(filteredEmployees[currentIdx - 1])} className="p-1.5 border border-slate-300 rounded-xs bg-white disabled:opacity-40 cursor-pointer">
                       <ChevronLeft className="w-3.5 h-3.5" />
                     </button>
-                    <button disabled={currentIdx >= filteredEmployees.length - 1} onClick={() => openForm(filteredEmployees[currentIdx + 1])} className="p-1.5 border border-slate-300 rounded-xs bg-white disabled:opacity-40">
+                    <button disabled={currentIdx >= filteredEmployees.length - 1} onClick={() => openForm(filteredEmployees[currentIdx + 1])} className="p-1.5 border border-slate-300 rounded-xs bg-white disabled:opacity-40 cursor-pointer">
                       <ChevronRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -507,16 +684,23 @@ export default function EmployeesModule({
                       <div>
                         <div className="flex items-center justify-between gap-2">
                           <h3 className="font-bold text-slate-900 text-sm truncate">{emp.name}</h3>
-                          <span
-                            title={emp.attendance_state === 'on_break' ? `On ${emp.active_break_name || 'Break'}` : emp.attendance_state === 'present' ? 'Checked In' : 'Checked Out'}
-                            className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                              emp.attendance_state === 'present'
-                                ? 'bg-emerald-500'
-                                : emp.attendance_state === 'on_break'
-                                  ? 'bg-amber-500 animate-pulse'
-                                  : 'bg-slate-300'
-                            }`}
-                          />
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {emp.active === false && (
+                              <span className="px-1.5 py-0.5 rounded bg-rose-100 border border-rose-200 text-rose-700 text-[9px] font-bold uppercase">
+                                Archived
+                              </span>
+                            )}
+                            <span
+                              title={emp.attendance_state === 'on_break' ? `On ${emp.active_break_name || 'Break'}` : emp.attendance_state === 'present' ? 'Checked In' : 'Checked Out'}
+                              className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                                emp.attendance_state === 'present'
+                                  ? 'bg-emerald-500'
+                                  : emp.attendance_state === 'on_break'
+                                    ? 'bg-amber-500 animate-pulse'
+                                    : 'bg-slate-300'
+                              }`}
+                            />
+                          </div>
                         </div>
                         <p className="text-slate-600 truncate">{emp.job_title}</p>
                         <p className="text-slate-500 truncate mt-0.5">{emp.work_email}</p>
@@ -550,7 +734,16 @@ export default function EmployeesModule({
                     {filteredEmployees.map((emp) => (
                       <tr key={emp.id} onClick={() => openForm(emp)} className="hover:bg-slate-50 cursor-pointer">
                         <td className="p-3" onClick={(e) => e.stopPropagation()}><input type="checkbox" /></td>
-                        <td className="p-3 font-medium text-slate-900">{emp.name}</td>
+                        <td className="p-3 font-medium text-slate-900">
+                          <div className="flex items-center gap-2">
+                            <span>{emp.name}</span>
+                            {emp.active === false && (
+                              <span className="px-1.5 py-0.5 rounded bg-rose-100 border border-rose-200 text-rose-700 text-[9px] font-bold uppercase">
+                                Archived
+                              </span>
+                            )}
+                          </div>
+                        </td>
                         <td className="p-3 text-slate-600">{emp.mobile_phone || emp.work_phone}</td>
                         <td className="p-3 text-slate-600">{emp.work_email}</td>
                         <td className="p-3 text-slate-600">{emp.department_name}</td>
@@ -577,10 +770,21 @@ export default function EmployeesModule({
             </button>
           </div>
 
-          <div className="bg-white border border-slate-200 shadow-2xs">
-            {/* Smart Buttons Strip (Screenshot 5) */}
+          <div className="relative bg-white border border-slate-200 shadow-2xs overflow-hidden">
+            {selected.active === false && (
+              <div className="pointer-events-none absolute top-4 -right-9 w-36 rotate-45 bg-rose-600 text-white text-[10px] font-extrabold tracking-widest text-center py-1 shadow-md z-20 uppercase">
+                Archived
+              </div>
+            )}
+            {/* Smart Buttons Strip (All Related Screens Display Inline Below) */}
             <div className="border-b border-slate-200 flex flex-wrap items-stretch divide-x divide-slate-200 bg-white relative">
-              <div className="px-4 py-2.5 flex items-center gap-2 text-xs text-slate-700">
+              <button
+                type="button"
+                onClick={() => openRelatedPanel('attendance')}
+                className={`px-4 py-2.5 flex items-center gap-2 text-xs text-slate-700 hover:bg-slate-50 cursor-pointer transition ${
+                  relatedPanel === 'attendance' ? 'bg-blue-50 text-blue-700 font-semibold border-b-2 border-b-blue-600' : ''
+                }`}
+              >
                 <span className={`w-3.5 h-3.5 rounded-full ${
                   selected.attendance_state === 'present'
                     ? 'bg-emerald-500'
@@ -595,32 +799,50 @@ export default function EmployeesModule({
                       ? `On ${selected.active_break_name || 'Break'}`
                       : 'Not Connected'}
                 </span>
-              </div>
+              </button>
               {[
-                { icon: ClipboardList, val: '1', label: 'Contracts', fn: () => setActiveTab('hr') },
-                { icon: CalendarDays, val: '21/21 Days', label: 'Time Off', fn: () => onNavigateApp?.('timeoff') },
-                { icon: FileText, val: JSON.parse(selected.documents_json || '[]').length, label: 'Documents', fn: () => setActiveTab('private') },
-                { icon: Wallet, val: '1', label: 'Payslips', fn: () => onNavigateApp?.('payroll') },
-                { icon: Clock, val: '', label: 'Timesheets', fn: () => onNavigateApp?.('timesheets_fleet') },
-                { icon: Briefcase, val: '0', label: 'Loans', fn: () => setLoanModal(true) },
-              ].map((sb) => (
-                <button key={sb.label} onClick={sb.fn} className="px-4 py-2.5 flex items-center gap-2 hover:bg-slate-50 text-left">
-                  <sb.icon className="w-4 h-4 text-slate-500 shrink-0" />
-                  <div>
-                    {sb.val !== '' && <div className="text-xs font-bold text-indigo-600 leading-none">{sb.val}</div>}
-                    <div className="text-xs text-slate-600">{sb.label}</div>
-                  </div>
-                </button>
-              ))}
-              <div className="relative">
-                <button onClick={() => setMoreOpen(!moreOpen)} className="px-4 py-2.5 h-full text-xs font-medium text-slate-600 hover:bg-slate-50">
+                { id: 'contracts', icon: ClipboardList, val: selected.contract_end ? '1' : '0', label: 'Contracts' },
+                { id: 'timeoff', icon: CalendarDays, val: `${(data?.leaves || []).filter((l) => l.employee_id === selected.id).length} / 21d`, label: 'Time Off' },
+                { id: 'documents', icon: FileText, val: JSON.parse(selected.documents_json || '[]').length, label: 'Documents' },
+                { id: 'payslips', icon: Wallet, val: (data?.payslips || []).filter((p) => p.employee_id === selected.id).length, label: 'Payslips' },
+                { id: 'timesheets', icon: Clock, val: (data?.timesheets || []).filter((t) => t.employee_id === selected.id).length, label: 'Timesheets' },
+                { id: 'loans', icon: Briefcase, val: '0', label: 'Loans' },
+              ].map((sb) => {
+                const isActivePanel = relatedPanel === sb.id;
+                return (
+                  <button
+                    key={sb.id}
+                    type="button"
+                    onClick={() => openRelatedPanel(sb.id)}
+                    className={`px-4 py-2.5 flex items-center gap-2 hover:bg-slate-50 text-left cursor-pointer transition ${
+                      isActivePanel ? 'bg-blue-50 border-b-2 border-b-blue-600' : ''
+                    }`}
+                  >
+                    <sb.icon className={`w-4 h-4 shrink-0 ${isActivePanel ? 'text-blue-600' : 'text-slate-500'}`} />
+                    <div>
+                      <div className="text-xs font-bold text-indigo-600 leading-none">{sb.val}</div>
+                      <div className={`text-xs ${isActivePanel ? 'text-blue-700 font-semibold' : 'text-slate-600'}`}>{sb.label}</div>
+                    </div>
+                  </button>
+                );
+              })}
+              <div className="relative" ref={moreRef}>
+                <button
+                  type="button"
+                  onClick={() => setMoreOpen(!moreOpen)}
+                  className={`px-4 py-2.5 h-full text-xs font-medium hover:bg-slate-50 cursor-pointer ${
+                    ['attendance', 'expenses', 'separation'].includes(relatedPanel)
+                      ? 'bg-blue-50 text-blue-700 font-semibold border-b-2 border-b-blue-600'
+                      : 'text-slate-600'
+                  }`}
+                >
                   More ▾
                 </button>
                 {moreOpen && (
-                  <div className="absolute left-0 top-full mt-0.5 w-44 bg-white border border-slate-200 rounded shadow-lg py-1 z-50 text-xs">
-                    <button onClick={() => { setMoreOpen(false); onNavigateApp?.('attendance'); }} className="w-full text-left px-4 py-2 hover:bg-slate-100">Attendance Logs</button>
-                    <button onClick={() => { setMoreOpen(false); onNavigateApp?.('expenses'); }} className="w-full text-left px-4 py-2 hover:bg-slate-100">Expenses</button>
-                    <button onClick={() => { setMoreOpen(false); onNavigateApp?.('separation'); }} className="w-full text-left px-4 py-2 hover:bg-slate-100">Separation / EOSB</button>
+                  <div className="absolute left-0 top-full mt-0.5 w-48 bg-white border border-slate-200 rounded shadow-lg py-1 z-50 text-xs">
+                    <button type="button" onClick={() => { setMoreOpen(false); openRelatedPanel('attendance'); }} className="w-full text-left px-4 py-2 hover:bg-slate-100 cursor-pointer">Attendance Logs</button>
+                    <button type="button" onClick={() => { setMoreOpen(false); openRelatedPanel('expenses'); }} className="w-full text-left px-4 py-2 hover:bg-slate-100 cursor-pointer">Expenses</button>
+                    <button type="button" onClick={() => { setMoreOpen(false); openRelatedPanel('separation'); }} className="w-full text-left px-4 py-2 hover:bg-slate-100 cursor-pointer">Separation / EOSB</button>
                   </div>
                 )}
               </div>
@@ -636,9 +858,16 @@ export default function EmployeesModule({
                       <input value={editForm.job_title || ''} onChange={(e) => setEditForm({ ...editForm, job_title: e.target.value })} placeholder="Job Position" className="w-full text-base text-slate-700 border-b border-slate-300 focus:outline-none pb-1" />
                     </>
                   ) : (
-                    <div className="flex items-center gap-2.5">
-                      <h1 className="text-2xl font-bold text-slate-900">{selected.name}</h1>
-                      <MessageSquare className="w-5 h-5 text-indigo-600" />
+                    <div>
+                      <div className="flex items-center gap-2.5">
+                        <h1 className="text-2xl font-bold text-slate-900">{selected.name}</h1>
+                        <MessageSquare className="w-5 h-5 text-indigo-600" />
+                      </div>
+                      {(selected.job_title || selected.employee_code) && (
+                        <div className="text-sm text-slate-600 font-medium mt-0.5">
+                          {selected.job_title || ''}{selected.job_title && selected.employee_code ? ' • ' : ''}{selected.employee_code || ''}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -967,6 +1196,381 @@ export default function EmployeesModule({
             </div>
           </div>
 
+          {/* INLINE RELATED MODULE PANEL (Displays below without navigating to a separate screen) */}
+          {relatedPanel && selected.id && (() => {
+            const empAtts = (data?.attendances || []).filter((a) => a.employee_id === selected.id);
+            const empLeaves = (data?.leaves || []).filter((l) => l.employee_id === selected.id);
+            const empAllocs = (data?.leave_allocations || []).filter((a) => a.employee_id === selected.id);
+            const empSlips = (data?.payslips || []).filter((p) => p.employee_id === selected.id);
+            const empTs = (data?.timesheets || []).filter((t) => t.employee_id === selected.id);
+            const empExps = (data?.expenses || []).filter((x) => x.employee_id === selected.id);
+            const empSeps = (data?.separations || []).filter((s) => s.employee_id === selected.id);
+            let empDocs = [];
+            try { empDocs = JSON.parse(selected.documents_json || '[]'); } catch { empDocs = []; }
+
+            const PANEL_META = {
+              contracts: { title: 'Employment Contracts', icon: ClipboardList },
+              timeoff: { title: 'Time Off & Leave Requests', icon: CalendarDays },
+              documents: { title: 'Employee Documents & Statutory Records', icon: FileText },
+              payslips: { title: 'Payslips & Compensation History', icon: Wallet },
+              timesheets: { title: 'Project Timesheets & Logged Hours', icon: Clock },
+              loans: { title: 'Loans & Salary Advances', icon: Briefcase },
+              attendance: { title: 'Attendance Check-In / Break Logs', icon: Clock },
+              expenses: { title: 'Expense Claims & Reimbursements', icon: FileText },
+              separation: { title: 'Separation & EOSB Summary', icon: Archive },
+            }[relatedPanel] || { title: 'Related Records', icon: FileText };
+            const PanelIcon = PANEL_META.icon;
+
+            return (
+              <div ref={relatedPanelRef} className="bg-white border border-slate-200 rounded-lg shadow-2xs overflow-hidden">
+                <div className="px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                    <PanelIcon className="w-4 h-4 text-blue-600" />
+                    <span>{PANEL_META.title} — {selected.name}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setRelatedPanel(null)}
+                    className="p-1 rounded hover:bg-slate-200 text-slate-500 cursor-pointer"
+                    title="Close panel"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="p-5 text-xs space-y-4">
+                  {relatedPanel === 'contracts' && (
+                    <div className="grid sm:grid-cols-3 gap-4">
+                      {[
+                        { lbl: 'Contract Status', val: selected.active === false ? 'Archived / Inactive' : 'Active Running Contract' },
+                        { lbl: 'Employee Type', val: selected.employee_type || 'Full-Time Employee' },
+                        { lbl: 'Start Date', val: selected.contract_start || '2024-01-01' },
+                        { lbl: 'End Date', val: selected.contract_end || '2027-12-31' },
+                        { lbl: 'Basic Monthly Wage', val: Number(selected.wage || 0).toLocaleString() },
+                        { lbl: 'Monthly Allowances', val: Number(selected.allowances || 0).toLocaleString() },
+                        { lbl: 'Working Schedule', val: selected.working_hours || '40 Hours/Week' },
+                        { lbl: 'Department', val: selected.department_name || '—' },
+                        { lbl: 'Work Branch', val: `${selected.branch || 'Main Office'} (${selected.country_code || ''})` },
+                      ].map((c) => (
+                        <div key={c.lbl} className="p-3 rounded-lg border border-slate-200 bg-slate-50/70">
+                          <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">{c.lbl}</div>
+                          <div className="font-bold text-slate-900 mt-0.5 text-sm">{c.val}</div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {relatedPanel === 'timeoff' && (
+                    <div className="space-y-4">
+                      {empAllocs.length > 0 && (
+                        <div className="grid sm:grid-cols-3 gap-3">
+                          {empAllocs.map((al) => (
+                            <div key={al.id} className="p-3 rounded-lg border border-slate-200 bg-slate-50/70 flex items-center justify-between">
+                              <span className="font-semibold text-slate-800">{al.leave_type_name}</span>
+                              <span className="font-mono font-bold text-blue-700">{al.number_of_days} days</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      {empLeaves.length === 0 ? (
+                        <div className="text-slate-500 py-3">No leave requests recorded for {selected.name}.</div>
+                      ) : (
+                        <div className="overflow-x-auto border border-slate-200 rounded-lg">
+                          <table className="w-full text-left text-xs">
+                            <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase">
+                              <tr>
+                                <th className="p-3">Leave Type</th>
+                                <th className="p-3">Period</th>
+                                <th className="p-3">Days</th>
+                                <th className="p-3">Reason</th>
+                                <th className="p-3">Status</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                              {empLeaves.map((lv) => (
+                                <tr key={lv.id}>
+                                  <td className="p-3 font-semibold text-slate-900">{lv.leave_type_name}</td>
+                                  <td className="p-3 font-mono">{lv.date_from} → {lv.date_to}</td>
+                                  <td className="p-3 font-semibold">{lv.number_of_days}d</td>
+                                  <td className="p-3 text-slate-600">{lv.reason || '—'}</td>
+                                  <td className="p-3 uppercase font-bold text-indigo-600">{lv.state}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {relatedPanel === 'documents' && (
+                    <div className="space-y-4">
+                      <div className="grid sm:grid-cols-3 gap-3">
+                        <div className="p-3 rounded-lg border border-slate-200 bg-slate-50/70">
+                          <div className="text-[10px] uppercase text-slate-500 font-semibold">National / Tax ID</div>
+                          <div className="font-bold text-slate-900 mt-0.5">{selected.identification_id || '—'}</div>
+                        </div>
+                        <div className="p-3 rounded-lg border border-slate-200 bg-slate-50/70">
+                          <div className="text-[10px] uppercase text-slate-500 font-semibold">Passport Number</div>
+                          <div className="font-bold text-slate-900 mt-0.5">{selected.passport_id || '—'}</div>
+                        </div>
+                        <div className="p-3 rounded-lg border border-slate-200 bg-slate-50/70">
+                          <div className="text-[10px] uppercase text-slate-500 font-semibold">Visa / Work Permit</div>
+                          <div className="font-bold text-slate-900 mt-0.5">{selected.work_permit_no || selected.visa_no || '—'}</div>
+                        </div>
+                      </div>
+                      <form
+                        onSubmit={async (e) => {
+                          e.preventDefault();
+                          if (!docForm.name.trim()) return;
+                          const next = [...empDocs, { ...docForm, uploaded_at: new Date().toISOString().slice(0, 10) }];
+                          const updated = await api.updateEmployee(selected.id, { documents_json: JSON.stringify(next) });
+                          setSelected(updated);
+                          setDocForm({ name: '', doc_type: 'Identity / Contract', ref_no: '' });
+                          notify('Document entry saved');
+                          refresh();
+                        }}
+                        className="flex flex-wrap gap-2 items-end bg-slate-50/70 p-3 rounded-lg border border-slate-200"
+                      >
+                        <input
+                          required
+                          value={docForm.name}
+                          onChange={(e) => setDocForm({ ...docForm, name: e.target.value })}
+                          placeholder="Document Name (e.g., Signed Contract)"
+                          className="flex-1 min-w-[180px] border border-slate-300 rounded px-2.5 py-1.5"
+                        />
+                        <input
+                          value={docForm.ref_no}
+                          onChange={(e) => setDocForm({ ...docForm, ref_no: e.target.value })}
+                          placeholder="Ref / ID No"
+                          className="w-40 border border-slate-300 rounded px-2.5 py-1.5"
+                        />
+                        <button type="submit" className="bg-indigo-600 text-white px-3.5 py-1.5 rounded font-semibold cursor-pointer">
+                          Add Document
+                        </button>
+                      </form>
+                      {empDocs.length === 0 ? (
+                        <div className="text-slate-500">No additional documents uploaded yet.</div>
+                      ) : (
+                        <div className="divide-y divide-slate-100 border border-slate-200 rounded-lg">
+                          {empDocs.map((d, idx) => (
+                            <div key={idx} className="p-3 flex items-center justify-between">
+                              <div>
+                                <div className="font-bold text-slate-900">{d.name}</div>
+                                <div className="text-slate-500">{d.doc_type} {d.ref_no ? `• Ref: ${d.ref_no}` : ''}</div>
+                              </div>
+                              <span className="font-mono text-slate-500">{d.uploaded_at || 'Verified'}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {relatedPanel === 'payslips' && (
+                    empSlips.length === 0 ? (
+                      <div className="text-slate-500 py-2">
+                        No generated legacy payslips visible for this scope. Estimated monthly package: Basic {Number(selected.wage || 0).toLocaleString()} + Allowances {Number(selected.allowances || 0).toLocaleString()}.
+                      </div>
+                    ) : (
+                      <div className="overflow-x-auto border border-slate-200 rounded-lg">
+                        <table className="w-full text-left text-xs">
+                          <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase">
+                            <tr>
+                              <th className="p-3">Reference</th>
+                              <th className="p-3">Period</th>
+                              <th className="p-3 text-right">Basic / Gross</th>
+                              <th className="p-3 text-right">Deductions</th>
+                              <th className="p-3 text-right">Net Salary</th>
+                              <th className="p-3">State</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {empSlips.map((ps) => (
+                              <tr key={ps.id}>
+                                <td className="p-3 font-mono font-bold text-blue-700">{ps.number || `SLIP-${ps.id}`}</td>
+                                <td className="p-3">{ps.period_label}</td>
+                                <td className="p-3 text-right font-mono">{ps.currency} {Number(ps.gross_salary || 0).toLocaleString()}</td>
+                                <td className="p-3 text-right font-mono text-rose-600">-{Number(ps.statutory_employee_deduction || 0).toLocaleString()}</td>
+                                <td className="p-3 text-right font-mono font-bold text-emerald-700">{ps.currency} {Number(ps.net_salary || 0).toLocaleString()}</td>
+                                <td className="p-3 uppercase font-bold">{ps.state}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )
+                  )}
+
+                  {relatedPanel === 'timesheets' && (
+                    <div className="space-y-4">
+                      <form
+                        onSubmit={async (e) => {
+                          e.preventDefault();
+                          if (!inlineTsForm.task_name.trim()) return;
+                          await api.createTimesheet({
+                            employee_id: selected.id,
+                            project_name: inlineTsForm.project_name,
+                            task_name: inlineTsForm.task_name,
+                            date: new Date().toISOString().slice(0, 10),
+                            unit_amount: Number(inlineTsForm.unit_amount || 1),
+                          });
+                          setInlineTsForm({ ...inlineTsForm, task_name: '' });
+                          notify(`Logged ${inlineTsForm.unit_amount}h timesheet for ${selected.name}`);
+                          refresh();
+                        }}
+                        className="flex flex-wrap gap-2 items-end bg-slate-50/70 p-3 rounded-lg border border-slate-200"
+                      >
+                        <input
+                          required
+                          value={inlineTsForm.project_name}
+                          onChange={(e) => setInlineTsForm({ ...inlineTsForm, project_name: e.target.value })}
+                          placeholder="Project"
+                          className="w-44 border border-slate-300 rounded px-2.5 py-1.5"
+                        />
+                        <input
+                          required
+                          value={inlineTsForm.task_name}
+                          onChange={(e) => setInlineTsForm({ ...inlineTsForm, task_name: e.target.value })}
+                          placeholder="Task description..."
+                          className="flex-1 min-w-[180px] border border-slate-300 rounded px-2.5 py-1.5"
+                        />
+                        <input
+                          type="number"
+                          step="0.5"
+                          min="0.5"
+                          value={inlineTsForm.unit_amount}
+                          onChange={(e) => setInlineTsForm({ ...inlineTsForm, unit_amount: e.target.value })}
+                          className="w-20 border border-slate-300 rounded px-2.5 py-1.5 font-mono"
+                        />
+                        <button type="submit" className="bg-indigo-600 text-white px-3.5 py-1.5 rounded font-semibold cursor-pointer">
+                          Log Hours
+                        </button>
+                      </form>
+                      {empTs.length === 0 ? (
+                        <div className="text-slate-500">No timesheets logged for {selected.name} yet.</div>
+                      ) : (
+                        <div className="overflow-x-auto border border-slate-200 rounded-lg">
+                          <table className="w-full text-left text-xs">
+                            <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase">
+                              <tr>
+                                <th className="p-3">Date</th>
+                                <th className="p-3">Project</th>
+                                <th className="p-3">Task</th>
+                                <th className="p-3 text-right">Hours</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                              {empTs.map((ts) => (
+                                <tr key={ts.id}>
+                                  <td className="p-3 font-mono">{ts.date}</td>
+                                  <td className="p-3 font-semibold text-slate-900">{ts.project_name}</td>
+                                  <td className="p-3 text-slate-600">{ts.task_name}</td>
+                                  <td className="p-3 text-right font-mono font-bold text-blue-700">{ts.unit_amount}h</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {relatedPanel === 'loans' && (
+                    <div className="p-4 rounded-lg border border-slate-200 bg-slate-50/70 space-y-2">
+                      <div className="font-bold text-slate-900">Active Loans &amp; Salary Advances</div>
+                      <p className="text-slate-600">
+                        No active salary loans on record for {selected.name}. Maximum eligible advance limit (50% Monthly Basic): {Math.round(Number(selected.wage || 0) * 0.5).toLocaleString()}.
+                      </p>
+                    </div>
+                  )}
+
+                  {relatedPanel === 'attendance' && (
+                    empAtts.length === 0 ? (
+                      <div className="text-slate-500 py-2">No attendance punches recorded for {selected.name} yet.</div>
+                    ) : (
+                      <div className="overflow-x-auto border border-slate-200 rounded-lg">
+                        <table className="w-full text-left text-xs">
+                          <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase">
+                            <tr>
+                              <th className="p-3">Check In</th>
+                              <th className="p-3">Check Out</th>
+                              <th className="p-3">Break / Type</th>
+                              <th className="p-3 text-right">Worked</th>
+                              <th className="p-3">Mode</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {empAtts.slice(0, 15).map((a) => (
+                              <tr key={a.id}>
+                                <td className="p-3 font-mono">{a.check_in}</td>
+                                <td className="p-3 font-mono">{a.check_out || 'Active'}</td>
+                                <td className="p-3">{a.break_type_name || (a.break_minutes ? `${a.break_minutes}m` : 'Shift')}</td>
+                                <td className="p-3 text-right font-semibold">{a.worked_hours} hrs</td>
+                                <td className="p-3 capitalize text-slate-500">{(a.in_mode || 'systray').replace('_', ' ')}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )
+                  )}
+
+                  {relatedPanel === 'expenses' && (
+                    empExps.length === 0 ? (
+                      <div className="text-slate-500 py-2">No expense claims submitted by {selected.name}.</div>
+                    ) : (
+                      <div className="overflow-x-auto border border-slate-200 rounded-lg">
+                        <table className="w-full text-left text-xs">
+                          <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase">
+                            <tr>
+                              <th className="p-3">Description</th>
+                              <th className="p-3">Category</th>
+                              <th className="p-3">Date</th>
+                              <th className="p-3 text-right">Amount</th>
+                              <th className="p-3">Status</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {empExps.map((ex) => (
+                              <tr key={ex.id}>
+                                <td className="p-3 font-semibold text-slate-900">{ex.name}</td>
+                                <td className="p-3 text-slate-600">{ex.category}</td>
+                                <td className="p-3 font-mono">{ex.date}</td>
+                                <td className="p-3 text-right font-mono font-bold">{ex.currency} {Number(ex.total_amount || 0).toLocaleString()}</td>
+                                <td className="p-3 uppercase font-bold">{ex.state}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )
+                  )}
+
+                  {relatedPanel === 'separation' && (
+                    empSeps.length === 0 ? (
+                      <div className="p-4 rounded-lg border border-slate-200 bg-slate-50/70 text-slate-600">
+                        Active employment status — no separation or EOSB exit settlement filings for {selected.name}.
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        {empSeps.map((sp) => (
+                          <div key={sp.id} className="p-3 rounded-lg border border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                              <div className="font-bold text-slate-900">Resignation: {sp.resignation_date} • LWD: {sp.last_working_day}</div>
+                              <div className="text-slate-500">Tenure: {sp.years_of_service} yrs • EOSB: {sp.eosb_amount?.toLocaleString()}</div>
+                            </div>
+                            <span className="px-2.5 py-1 rounded bg-blue-50 text-blue-700 font-bold uppercase">{sp.status}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+
           {selected.id && <OdooChatter modelName="hr.employee" resId={selected.id} />}
         </div>
       )}
@@ -1122,29 +1726,49 @@ export default function EmployeesModule({
         </div>
       )}
 
-      {/* Loans & Salary Advance Modal */}
-      {loanModal && selected && (
-        <div className="fixed inset-0 bg-black/45 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded shadow-xl w-full max-w-md border border-slate-200 overflow-hidden">
-            <div className="px-5 py-3 border-b flex justify-between items-center font-bold text-sm">
-              <span>Loans &amp; Salary Advances — {selected.name}</span>
-              <button type="button" onClick={() => setLoanModal(false)}><X className="w-4 h-4" /></button>
-            </div>
-            <div className="p-5 space-y-4 text-sm">
-              <p className="text-xs text-slate-600">No active salary loans on record. You can inspect payroll deductions or request a salary advance in Payroll.</p>
-              <div className="flex justify-end gap-2">
-                <button type="button" onClick={() => setLoanModal(false)} className="o_btn_secondary">Close</button>
+      {/* Standard Odoo Employee Résumé PDF Print & Preview Modal */}
+      {pdfPreviewUrl && selected && (
+        <div className="fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl h-[86vh] flex flex-col border border-slate-200 overflow-hidden">
+            <div className="px-5 py-3 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-2 font-bold text-sm text-slate-900">
+                <Printer className="w-4 h-4 text-blue-600" />
+                <span>Employee Résumé PDF — {selected.name} ({selected.employee_code})</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleDownloadResumePdf}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" /> Download PDF
+                </button>
+                <a
+                  href={pdfPreviewUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="o_btn_secondary px-3 py-1.5 text-xs"
+                >
+                  Open Full Tab / Print
+                </a>
                 <button
                   type="button"
                   onClick={() => {
-                    setLoanModal(false);
-                    onNavigateApp?.('payroll');
+                    URL.revokeObjectURL(pdfPreviewUrl);
+                    setPdfPreviewUrl('');
                   }}
-                  className="o_btn_primary"
+                  className="p-1.5 rounded hover:bg-slate-100 text-slate-500 cursor-pointer"
                 >
-                  Open Payroll
+                  <X className="w-4 h-4" />
                 </button>
               </div>
+            </div>
+            <div className="flex-1 bg-slate-100 p-3 min-h-0">
+              <iframe
+                title={`Employee Resume ${selected.name}`}
+                src={pdfPreviewUrl}
+                className="w-full h-full rounded border border-slate-300 bg-white"
+              />
             </div>
           </div>
         </div>

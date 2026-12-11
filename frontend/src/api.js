@@ -32,6 +32,14 @@ export const api = {
   activateCompany: (id) => request(`/companies/${id}/activate`, { method: 'PATCH' }),
   createEmployee: (payload) => request('/employees', { method: 'POST', body: JSON.stringify(payload) }),
   updateEmployee: (id, payload) => request(`/employees/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  fetchEmployeeResumePdf: async (id, download = false) => {
+    const token = localStorage.getItem('nx_token');
+    const res = await fetch(`${API_BASE}/employees/${id}/resume-pdf?download=${download ? 'true' : 'false'}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) throw new Error((await res.text()) || `HTTP ${res.status}`);
+    return res.blob();
+  },
   duplicateEmployee: (id) => request(`/employees/${id}/duplicate`, { method: 'POST' }),
   deleteEmployee: (id) => request(`/employees/${id}`, { method: 'DELETE' }),
   createDepartment: (payload) => request('/departments', { method: 'POST', body: JSON.stringify(payload) }),

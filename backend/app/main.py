@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 from fastapi import FastAPI, Depends, HTTPException, Header
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
 from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -16,6 +17,7 @@ from app.models.models import (
     HrPayslip, HrApplicant, HrExpense, HrTimesheet, HrFleetVehicle,
     HrSeparation, ChatterMessage, SystemSetting, SysUser,
 )
+from app.services.pdf_export import generate_employee_resume_pdf
 from app.services.seed import seed_database
 from app.services.payroll_seed import seed_payroll_engine, seed_odoo_payroll_metadata, migrate_payroll_columns
 from app.models import payroll_models  # noqa: F401
@@ -471,8 +473,8 @@ def bootstrap(country: str = "ALL", current_user: dict = Depends(get_current_use
         "audit_logs": get_json_setting(db, "audit_logs", [])[:50] if role_key in ("system_admin", "hr_admin") else [],
         "country_templates": COUNTRY_TEMPLATES,
         "kpis": {
-            "total_employees": len(employees),
-            "present_today": sum(1 for e in employees if e["attendance_state"] == "present"),
+            "total_employees": sum(1 for e in employees if e.get("active", True) is not False),
+            "present_today": sum(1 for e in employees if e.get("active", True) is not False and e["attendance_state"] == "present"),
             "pending_leaves": sum(1 for l in leaves if l["state"] in ("confirm", "validate1")),
             "total_payslips": len(payslips),
             "open_applicants": len(applicants),
@@ -1266,17 +1268,71 @@ def post_chatter(req: ChatterCreate, db: Session = Depends(get_db)):
 
 
 @app.patch("/api/v1/employees/{emp_id}")
-def update_employee(emp_id: int, payload: dict, db: Session = Depends(get_db)):
+def update_employee(emp_id: int, payload: dict, current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
     emp = db.query(HrEmployee).filter(HrEmployee.id == emp_id).first()
     if not emp:
         raise HTTPException(404, "Employee not found")
+    prev_active = bool(emp.active) if emp.active is not None else True
     for k, v in payload.items():
         if hasattr(emp, k) and k != "id":
-            setattr(emp, k, v)
+            if k == "active":
+                setattr(emp, k, bool(v))
+            else:
+                setattr(emp, k, v)
     db.commit()
     db.refresh(emp)
-    add_chatter(db, "hr.employee", emp.id, "HR Administrator", "Updated employee profile details.", "notification")
+    new_active = bool(emp.active) if emp.active is not None else True
+    if "active" in payload and prev_active != new_active:
+        act_word = "Unarchived" if new_active else "Archived"
+        add_chatter(db, "hr.employee", emp.id, current_user.get("name", "HR Administrator"), f"{act_word} employee record.", "notification")
+        log_audit(
+            db,
+            current_user,
+            "UNARCHIVE_EMPLOYEE" if new_active else "ARCHIVE_EMPLOYEE",
+            "employees",
+            record_id=str(emp.id),
+            prev_val=emp.name,
+            new_val="Active" if new_active else "Archived",
+        )
+    else:
+        add_chatter(db, "hr.employee", emp.id, current_user.get("name", "HR Administrator"), "Updated employee profile details.", "notification")
     return to_dict(emp)
+
+
+@app.get("/api/v1/employees/{emp_id}/resume-pdf")
+def download_employee_resume_pdf(
+    emp_id: int,
+    download: bool = False,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    emp = db.query(HrEmployee).filter(HrEmployee.id == emp_id).first()
+    if not emp:
+        raise HTTPException(404, "Employee not found")
+    all_emps = [to_dict(e) for e in db.query(HrEmployee).all()]
+    if current_user.get("role_key") in ("employee", "manager") and not can_access_record(db, current_user, "employees", emp.id, all_emps):
+        raise HTTPException(403, "Permission denied to export this employee resume.")
+    comp = db.query(ResCompany).filter(ResCompany.id == emp.company_id).first()
+    att_count = db.query(HrAttendance).filter(HrAttendance.employee_id == emp.id).count()
+    leave_count = db.query(HrLeave).filter(HrLeave.employee_id == emp.id).count()
+    slip_count = db.query(HrPayslip).filter(HrPayslip.employee_id == emp.id).count()
+    cfg = get_json_setting(db, "salary_rules_settings", {})
+    pdf_bytes = generate_employee_resume_pdf(
+        emp,
+        company=comp,
+        attendance_count=att_count,
+        leave_count=leave_count,
+        payslip_count=slip_count,
+        settings=cfg,
+    )
+    safe_name = re.sub(r"[^A-Za-z0-9_-]+", "_", emp.name or "Employee").strip("_")
+    filename = f"Resume_{emp.employee_code}_{safe_name}.pdf"
+    disp = "attachment" if download else "inline"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'{disp}; filename="{filename}"'},
+    )
 
 
 @app.post("/api/v1/departments")

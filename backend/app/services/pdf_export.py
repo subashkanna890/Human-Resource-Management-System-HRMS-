@@ -828,3 +828,285 @@ def generate_report_xls(title: str, headers: List[str], rows: List[List[Any]]) -
         + '</Table></Worksheet></Workbook>'
     )
     return xml.encode("utf-8")
+
+
+def generate_employee_resume_pdf(
+    emp: Any,
+    company: Any = None,
+    *,
+    attendance_count: int = 0,
+    leave_count: int = 0,
+    payslip_count: int = 0,
+    settings: Optional[Dict[str, Any]] = None,
+) -> bytes:
+    """
+    Generate an A4 Portrait Vector PDF (%PDF-1.4) for an Employee Profile
+    in a structured Standard Odoo Employee Resume layout (two-column timeline,
+    skills bars, work/reporting details, and company branding).
+    """
+    cfg = settings or {}
+    det: Dict[str, Any] = {}
+    try:
+        det = json.loads(getattr(company, "statutory_config_json", "{}") or "{}").get("company_details", {})
+    except Exception:
+        det = {}
+
+    comp_name = (cfg.get("company_display_name") or "").strip() or (
+        getattr(company, "name", "NexusHRMS Enterprise") if company else "NexusHRMS Enterprise"
+    )
+    comp_country = getattr(company, "country_name", getattr(emp, "country_code", "")) if company else getattr(emp, "country_code", "")
+    hr_email = (cfg.get("hr_email") or "").strip() or det.get("email", "") or "hr@nexushrms.com"
+    logo_url = (cfg.get("company_logo_data_url") or "").strip() or det.get("logo_data_url", "")
+    avatar_url = (getattr(emp, "avatar_url", "") or "").strip()
+
+    W, H = 595.0, 842.0  # A4 Portrait
+    BLUE_DARK = (0.071, 0.235, 0.451)     # #123C73
+    BLUE_ACCENT = (0.090, 0.369, 0.659)   # #175EA8
+    BLUE_PILL = (0.855, 0.918, 0.976)     # #DAEAF9
+    SIDEBAR_BG = (0.957, 0.969, 0.984)    # #F4F7FB
+    CARD_BG = (0.973, 0.984, 1.000)       # #F8FBFF
+    BORDER = (0.816, 0.855, 0.902)        # #D0DAE6
+    NAVY = (0.059, 0.090, 0.165)          # #0F172A
+    SLATE = (0.290, 0.353, 0.431)         # #4A5A6E
+    MUTED = (0.450, 0.510, 0.580)
+    GREEN_BG = (0.863, 0.969, 0.910)
+    GREEN_FG = (0.063, 0.490, 0.286)
+    ROSE_BG = (0.996, 0.886, 0.886)
+    ROSE_FG = (0.745, 0.118, 0.204)
+
+    pdf_images: Dict[str, Dict[str, Any]] = {}
+    logo_img = _parse_data_url_to_pdf_image(logo_url, trim_whitespace=True)
+    avatar_img = _parse_data_url_to_pdf_image(avatar_url, trim_whitespace=False)
+    if logo_img:
+        pdf_images["ImLogo"] = logo_img
+    if avatar_img:
+        pdf_images["ImAvatar"] = avatar_img
+
+    ops: List[str] = []
+    # White canvas background
+    ops.append(f"1.000 1.000 1.000 rg 0 0 {W:.0f} {H:.0f} re f")
+
+    # Top accent bar
+    ops.append(f"{BLUE_DARK[0]:.3f} {BLUE_DARK[1]:.3f} {BLUE_DARK[2]:.3f} rg 0 {H - 6:.0f} {W:.0f} 6 re f")
+
+    # 1. Company Letterhead Header (y = 758..820)
+    if logo_img:
+        lw, lh = _fit_box(logo_img["width"], logo_img["height"], 108.0, 38.0)
+        ops.append(f"q {lw:.2f} 0 0 {lh:.2f} 34.00 {788.0 - (lh / 2.0):.2f} cm /ImLogo Do Q")
+    else:
+        ops.append(f"q {BLUE_DARK[0]:.3f} {BLUE_DARK[1]:.3f} {BLUE_DARK[2]:.3f} rg 34 771 m 49 805 l 55 795 l 43 771 l h f Q")
+        ops.append(f"q {BLUE_ACCENT[0]:.3f} {BLUE_ACCENT[1]:.3f} {BLUE_ACCENT[2]:.3f} rg 49 805 m 66 771 l 56 771 l 49 788 l h f Q")
+
+    name_x = 152.0 if logo_img else 78.0
+    _draw_text(ops, name_x, 793.0, comp_name[:40], font="/F2", size=13.5, rgb=BLUE_DARK)
+    _draw_text(ops, name_x, 777.0, f"{comp_country}  |  {hr_email}"[:58], font="/F1", size=8.5, rgb=SLATE)
+
+    # Right header: Document Type Badge & Active/Archived Pill
+    _draw_text(ops, 561.0, 795.0, "EMPLOYEE RESUME", font="/F2", size=12.5, rgb=NAVY, align="right")
+    is_active = getattr(emp, "active", True) is not False
+    st_bg = GREEN_BG if is_active else ROSE_BG
+    st_fg = GREEN_FG if is_active else ROSE_FG
+    st_lbl = "ACTIVE" if is_active else "ARCHIVED"
+    ops.append(f"q {st_bg[0]:.3f} {st_bg[1]:.3f} {st_bg[2]:.3f} rg {_rounded_rect_path(491, 769, 70, 17, 8)} f Q")
+    _draw_text(ops, 526.0, 774.0, st_lbl, font="/F2", size=8.0, rgb=st_fg, align="center")
+    ops.append(f"q {BORDER[0]:.3f} {BORDER[1]:.3f} {BORDER[2]:.3f} RG 0.8 w 34 756 m 561 756 l S Q")
+
+    # 2. Hero Profile Card (y = 640..744)
+    ops.append(f"q {CARD_BG[0]:.3f} {CARD_BG[1]:.3f} {CARD_BG[2]:.3f} rg {BORDER[0]:.3f} {BORDER[1]:.3f} {BORDER[2]:.3f} RG 0.9 w {_rounded_rect_path(34, 640, 527, 104, 8)} B Q")
+
+    # Employee Photo or Initials Box (x = 48..122, y = 655..729)
+    ops.append(f"q {BLUE_PILL[0]:.3f} {BLUE_PILL[1]:.3f} {BLUE_PILL[2]:.3f} rg {BORDER[0]:.3f} {BORDER[1]:.3f} {BORDER[2]:.3f} RG 0.8 w {_rounded_rect_path(48, 655, 74, 74, 8)} B Q")
+    if avatar_img:
+        aw, ah = _fit_box(avatar_img["width"], avatar_img["height"], 70.0, 70.0)
+        ax = 48.0 + (74.0 - aw) / 2.0
+        ay = 655.0 + (74.0 - ah) / 2.0
+        ops.append(f"q {aw:.2f} 0 0 {ah:.2f} {ax:.2f} {ay:.2f} cm /ImAvatar Do Q")
+    else:
+        initials = "".join([w[0].upper() for w in str(getattr(emp, "name", "E")).split()[:2]]) or "EM"
+        ops.append(f"q {BLUE_DARK[0]:.3f} {BLUE_DARK[1]:.3f} {BLUE_DARK[2]:.3f} rg {_rounded_rect_path(48, 655, 74, 74, 8)} f Q")
+        _draw_text(ops, 85.0, 684.0, initials, font="/F2", size=22.0, rgb=(1.0, 1.0, 1.0), align="center")
+
+    emp_name = str(getattr(emp, "name", "Employee") or "Employee")
+    job_title = str(getattr(emp, "job_title", "Staff Member") or "Staff Member")
+    emp_code = str(getattr(emp, "employee_code", "EMP") or "EMP")
+    dept_name = str(getattr(emp, "department_name", "") or "General")
+
+    _draw_text(ops, 138.0, 712.0, emp_name[:38], font="/F2", size=19.0, rgb=NAVY)
+    _draw_text(ops, 138.0, 693.0, f"{job_title}  •  {dept_name}"[:58], font="/F2", size=10.5, rgb=BLUE_ACCENT)
+
+    # Code badge at top-right of Hero Card
+    code_w = max(68.0, len(emp_code) * 6.5 + 20.0)
+    ops.append(f"q {BLUE_PILL[0]:.3f} {BLUE_PILL[1]:.3f} {BLUE_PILL[2]:.3f} rg {_rounded_rect_path(545 - code_w, 710, code_w, 18, 9)} f Q")
+    _draw_text(ops, 545.0 - (code_w / 2.0), 715.5, emp_code, font="/F4", size=8.5, rgb=BLUE_DARK, align="center")
+
+    # Contact quick grid inside Hero Card
+    _draw_text(ops, 138.0, 669.0, f"Email: {getattr(emp, 'work_email', '') or '—'}"[:44], font="/F1", size=8.8, rgb=SLATE)
+    _draw_text(ops, 138.0, 653.0, f"Mobile: {getattr(emp, 'mobile_phone', '') or '—'}"[:44], font="/F1", size=8.8, rgb=SLATE)
+    _draw_text(ops, 368.0, 669.0, f"Phone: {getattr(emp, 'work_phone', '') or '—'}"[:32], font="/F1", size=8.8, rgb=SLATE)
+    _draw_text(ops, 368.0, 653.0, f"Branch: {getattr(emp, 'branch', '') or 'Main Office'}, {getattr(emp, 'country_code', '')}"[:34], font="/F1", size=8.8, rgb=SLATE)
+
+    # 3. Left Sidebar Column (x = 34..218, y = 58..624)
+    ops.append(f"q {SIDEBAR_BG[0]:.3f} {SIDEBAR_BG[1]:.3f} {SIDEBAR_BG[2]:.3f} rg {BORDER[0]:.3f} {BORDER[1]:.3f} {BORDER[2]:.3f} RG 0.8 w {_rounded_rect_path(34, 58, 184, 566, 8)} B Q")
+
+    def _left_section_title(y_pos: float, title: str) -> float:
+        _draw_text(ops, 48.0, y_pos, title, font="/F2", size=8.8, rgb=BLUE_DARK)
+        ops.append(f"q {BLUE_ACCENT[0]:.3f} {BLUE_ACCENT[1]:.3f} {BLUE_ACCENT[2]:.3f} RG 1.1 w 48 {y_pos - 5:.2f} m 204 {y_pos - 5:.2f} l S Q")
+        return y_pos - 20.0
+
+    ly = _left_section_title(600.0, "WORK & REPORTING")
+    work_items = [
+        ("Company", comp_name[:26]),
+        ("Department", dept_name[:26]),
+        ("Manager", (getattr(emp, "manager_name", "") or "Direct to Board")[:26]),
+        ("Coach", (getattr(emp, "manager_name", "") or "—")[:26]),
+        ("Location", str(getattr(emp, "work_location_type", "office") or "office").title()),
+        ("Hours", (getattr(emp, "working_hours", "") or "40 Hours/Week")[:26]),
+        ("Type", (getattr(emp, "employee_type", "") or "Full-Time")[:26]),
+    ]
+    for lbl, val in work_items:
+        _draw_text(ops, 48.0, ly, lbl.upper(), font="/F2", size=6.8, rgb=MUTED)
+        _draw_text(ops, 48.0, ly - 9.5, val or "—", font="/F1", size=8.5, rgb=NAVY)
+        ly -= 24.0
+
+    ly -= 8.0
+    ly = _left_section_title(ly, "SKILLS & COMPETENCIES")
+    try:
+        skills_list = json.loads(getattr(emp, "skills_json", "[]") or "[]")
+    except Exception:
+        skills_list = []
+    if not skills_list:
+        _draw_text(ops, 48.0, ly, "No custom skills recorded yet.", font="/F3", size=8.2, rgb=MUTED)
+        ly -= 18.0
+    else:
+        for sk in skills_list[:6]:
+            if ly < 210:
+                break
+            sk_name = str(sk.get("skill", "Skill"))[:22]
+            sk_lvl = str(sk.get("level", ""))[:12]
+            pct = max(5, min(100, int(float(sk.get("progress", 80) or 80))))
+            _draw_text(ops, 48.0, ly, f"{sk_name}", font="/F2", size=8.2, rgb=NAVY)
+            _draw_text(ops, 204.0, ly, f"{pct}%", font="/F2", size=7.8, rgb=BLUE_ACCENT, align="right")
+            # Progress track & fill bar
+            bar_y = ly - 7.0
+            ops.append(f"q 0.855 0.886 0.925 rg {_rounded_rect_path(48, bar_y, 156, 4.5, 2.2)} f Q")
+            fill_w = max(6.0, 156.0 * (pct / 100.0))
+            ops.append(f"q {BLUE_ACCENT[0]:.3f} {BLUE_ACCENT[1]:.3f} {BLUE_ACCENT[2]:.3f} rg {_rounded_rect_path(48, bar_y, fill_w, 4.5, 2.2)} f Q")
+            if sk_lvl:
+                _draw_text(ops, 48.0, bar_y - 9.0, sk_lvl, font="/F1", size=7.0, rgb=MUTED)
+                ly -= 30.0
+            else:
+                ly -= 24.0
+
+    if ly > 165:
+        ly -= 6.0
+        ly = _left_section_title(ly, "STATUTORY & CONTRACT")
+        stat_items = [
+            ("Nationality", (getattr(emp, "nationality", "") or comp_country or "—")[:26]),
+            ("ID / National No", (getattr(emp, "identification_id", "") or "—")[:26]),
+            ("Contract Start", _fmt_date_dmy(getattr(emp, "contract_start", ""))),
+            ("Contract End", _fmt_date_dmy(getattr(emp, "contract_end", ""))),
+            ("Biometric Badge", (getattr(emp, "biometric_id", "") or "—")[:26]),
+        ]
+        for lbl, val in stat_items:
+            if ly < 72:
+                break
+            _draw_text(ops, 48.0, ly, lbl.upper(), font="/F2", size=6.8, rgb=MUTED)
+            _draw_text(ops, 48.0, ly - 9.5, val or "—", font="/F1", size=8.5, rgb=NAVY)
+            ly -= 23.0
+
+    # 4. Right Resume Body Column (x = 232..561, y = 58..624)
+    def _right_section(y_pos: float, title: str) -> float:
+        _draw_text(ops, 232.0, y_pos, title, font="/F2", size=9.5, rgb=BLUE_DARK)
+        ops.append(f"q {BORDER[0]:.3f} {BORDER[1]:.3f} {BORDER[2]:.3f} RG 0.8 w 232 {y_pos - 5:.2f} m 561 {y_pos - 5:.2f} l S Q")
+        return y_pos - 20.0
+
+    ry = _right_section(600.0, "PROFESSIONAL SUMMARY")
+    mgr_txt = f"reporting to {getattr(emp, 'manager_name', '')}" if getattr(emp, "manager_name", "") else "within executive leadership"
+    bio_text = (
+        f"{emp_name} serves as {job_title} in the {dept_name} department at {comp_name} "
+        f"({getattr(emp, 'branch', 'Main Office')}, {getattr(emp, 'country_code', '')}), {mgr_txt}. "
+        f"Contract active since {_fmt_date_dmy(getattr(emp, 'contract_start', ''))} under {getattr(emp, 'working_hours', 'Standard 40h/week')} schedule."
+    )
+    for b_line in _wrap_text_lines(bio_text, max_chars=66, max_lines=3):
+        _draw_text(ops, 232.0, ry, b_line, font="/F1", size=8.8, rgb=SLATE)
+        ry -= 12.5
+
+    ry -= 12.0
+    ry = _right_section(ry, "RESUME  —  EXPERIENCE & EDUCATION")
+    try:
+        resume_list = json.loads(getattr(emp, "resume_json", "[]") or "[]")
+    except Exception:
+        resume_list = []
+
+    if not resume_list:
+        resume_list = [
+            {
+                "type": "Experience",
+                "title": job_title,
+                "org": f"{comp_name} ({dept_name})",
+                "period": f"{_fmt_date_dmy(getattr(emp, 'contract_start', ''))} - Present",
+            }
+        ]
+
+    # Timeline vertical guide line
+    tl_top = ry + 4.0
+    tl_rows = min(len(resume_list), 6)
+    tl_bottom = max(210.0, ry - (tl_rows - 1) * 40.0 - 8.0)
+    ops.append(f"q {BLUE_PILL[0]:.3f} {BLUE_PILL[1]:.3f} {BLUE_PILL[2]:.3f} RG 1.8 w 243 {tl_top:.2f} m 243 {tl_bottom:.2f} l S Q")
+
+    for entry in resume_list[:6]:
+        if ry < 215:
+            break
+        etype = str(entry.get("type", "Experience") or "Experience")
+        etitle = str(entry.get("title", "Role") or "Role")[:48]
+        eorg = str(entry.get("org", comp_name) or comp_name)[:42]
+        eperiod = str(entry.get("period", "") or "")[:24]
+        # Circular timeline milestone dot
+        ops.append(f"q {BLUE_ACCENT[0]:.3f} {BLUE_ACCENT[1]:.3f} {BLUE_ACCENT[2]:.3f} rg 243 {ry + 3:.2f} 3.2 0 360 arc f Q")
+        # White center dot look
+        ops.append(
+            f"q {BLUE_ACCENT[0]:.3f} {BLUE_ACCENT[1]:.3f} {BLUE_ACCENT[2]:.3f} rg "
+            f"{_rounded_rect_path(239.5, ry - 0.5, 7, 7, 3.5)} f Q"
+        )
+        _draw_text(ops, 256.0, ry + 1.0, etitle, font="/F2", size=9.5, rgb=NAVY)
+        ops.append(f"q {BLUE_PILL[0]:.3f} {BLUE_PILL[1]:.3f} {BLUE_PILL[2]:.3f} rg {_rounded_rect_path(496, ry - 1, 65, 13, 6)} f Q")
+        _draw_text(ops, 528.5, ry + 2.5, etype[:12].upper(), font="/F2", size=6.8, rgb=BLUE_DARK, align="center")
+        _draw_text(ops, 256.0, ry - 12.0, f"{eorg}   •   {eperiod}".strip(" •"), font="/F1", size=8.4, rgb=SLATE)
+        ry -= 38.0
+
+    ry -= 10.0
+    if ry > 165:
+        ry = _right_section(ry, "HR RECORD & ACTIVITY SNAPSHOT")
+        cards_data = [
+            ("Work Sessions", f"{attendance_count} Logs"),
+            ("Leave Requests", f"{leave_count} Records"),
+            ("Payslips Issued", f"{payslip_count} Slips"),
+        ]
+        cx = 232.0
+        for clbl, cval in cards_data:
+            ops.append(f"q {CARD_BG[0]:.3f} {CARD_BG[1]:.3f} {CARD_BG[2]:.3f} rg {BORDER[0]:.3f} {BORDER[1]:.3f} {BORDER[2]:.3f} RG 0.7 w {_rounded_rect_path(cx, ry - 32, 104, 38, 6)} B Q")
+            _draw_text(ops, cx + 10.0, ry - 8.0, clbl.upper(), font="/F2", size=6.8, rgb=MUTED)
+            _draw_text(ops, cx + 10.0, ry - 22.0, cval, font="/F2", size=10.0, rgb=BLUE_DARK)
+            cx += 112.0
+        ry -= 52.0
+
+    if ry > 115:
+        ry = _right_section(ry, "PRIVATE & EMERGENCY DETAILS")
+        priv_rows = [
+            ("Private Address", (getattr(emp, "private_address", "") or "—")[:52]),
+            ("Emergency Contact", f"{getattr(emp, 'emergency_contact', '') or '—'}  {getattr(emp, 'emergency_phone', '') or ''}".strip()),
+            ("Passport / Bank", f"{getattr(emp, 'passport_id', '') or '—'}   |   {getattr(emp, 'bank_iban', '') or '—'}"[:54]),
+        ]
+        for plbl, pval in priv_rows:
+            if ry < 68:
+                break
+            _draw_text(ops, 232.0, ry, plbl, font="/F2", size=8.2, rgb=SLATE)
+            _draw_text(ops, 344.0, ry, pval or "—", font="/F1", size=8.4, rgb=NAVY)
+            ry -= 15.5
+
+    # 5. Footer (y = 24..46)
+    ops.append(f"q {BORDER[0]:.3f} {BORDER[1]:.3f} {BORDER[2]:.3f} RG 0.8 w 34 46 m 561 46 l S Q")
+    _draw_text(ops, 34.0, 28.0, f"Generated by NexusHRMS  •  Standard Employee Resume ({emp_code})", font="/F1", size=8.0, rgb=MUTED)
+    _draw_text(ops, 561.0, 28.0, f"Printed {datetime.now().strftime('%d %b %Y')}", font="/F1", size=8.0, rgb=MUTED, align="right")
+
+    return _assemble_pdf_pages(["\n".join(ops)], W, H, images=pdf_images)
