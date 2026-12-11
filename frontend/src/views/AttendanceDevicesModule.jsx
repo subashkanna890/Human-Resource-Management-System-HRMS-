@@ -90,12 +90,18 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
 
               <button
                 onClick={handlePunch}
-                className={`w-full py-3 rounded font-semibold text-sm text-white flex items-center justify-center gap-2 ${
-                  selectedEmp?.attendance_state === 'present' ? 'bg-amber-600 hover:bg-amber-700' : 'bg-indigo-600 hover:bg-[#0369a1]'
+                className={`w-full py-3 rounded font-semibold text-sm text-white flex items-center justify-center gap-2 cursor-pointer ${
+                  selectedEmp?.attendance_state === 'present'
+                    ? 'bg-amber-600 hover:bg-amber-700'
+                    : selectedEmp?.attendance_state === 'on_break'
+                      ? 'bg-emerald-600 hover:bg-emerald-700'
+                      : 'bg-indigo-600 hover:bg-[#0369a1]'
                 }`}
               >
                 {selectedEmp?.attendance_state === 'present' ? (
                   <><LogOut className="w-4 h-4" /> Check Out Now</>
+                ) : selectedEmp?.attendance_state === 'on_break' ? (
+                  <><LogIn className="w-4 h-4" /> Check In (End {selectedEmp?.active_break_name || 'Break'})</>
                 ) : (
                   <><LogIn className="w-4 h-4" /> Check In Now</>
                 )}
@@ -110,6 +116,7 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
                     <th className="p-4">Country</th>
                     <th className="p-4">Check In</th>
                     <th className="p-4">Check Out</th>
+                    <th className="p-4">Break</th>
                     <th className="p-4">Worked</th>
                     <th className="p-4">Mode</th>
                   </tr>
@@ -120,7 +127,21 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
                       <td className="p-4 font-bold text-gray-900">{a.employee_name}</td>
                       <td className="p-4">{a.country_code}</td>
                       <td className="p-4 font-mono text-xs">{a.check_in}</td>
-                      <td className="p-4 font-mono text-xs">{a.check_out || <span className="text-emerald-600 font-bold">Active</span>}</td>
+                      <td className="p-4 font-mono text-xs">
+                        {a.check_out ? (
+                          <span>
+                            {a.check_out}
+                            {a.check_out_type === 'break' && (
+                              <span className="ml-1.5 px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-sans font-semibold">
+                                {a.break_type_name || 'Break'}
+                              </span>
+                            )}
+                          </span>
+                        ) : (
+                          <span className="text-emerald-600 font-bold">Active</span>
+                        )}
+                      </td>
+                      <td className="p-4 text-xs text-slate-600">{a.break_minutes ? `${a.break_minutes}m` : '—'}</td>
                       <td className="p-4 font-semibold">{a.worked_hours} hrs</td>
                       <td className="p-4 capitalize">{a.in_mode.replace('_', ' ')}</td>
                     </tr>

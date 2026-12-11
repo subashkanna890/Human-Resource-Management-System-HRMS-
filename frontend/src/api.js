@@ -173,4 +173,11 @@ export const api = {
   listPayrollPayslips: (period = 'ALL') => request(`/payroll/payslips?period_code=${encodeURIComponent(period)}`),
   getPayrollReport: (key, params = '') => request(`/payroll/reports/${key}${params ? `?${params}` : ''}`),
   getPayrollAuditLogs: () => request('/payroll/audit-logs'),
+
+  // --- Employee Break Settings (Manager Create/Edit Only) ---
+  getBreakSettings: () => request('/employee-break-settings'),
+  createBreakOption: (payload) => request('/employee-break-settings/breaks', { method: 'POST', body: JSON.stringify(payload) }),
+  updateBreakOption: (id, payload) => request(`/employee-break-settings/breaks/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  deleteBreakOption: (id) => request(`/employee-break-settings/breaks/${id}`, { method: 'DELETE' }),
+  updateEmployeeBreakOverrides: (empId, overrides) => request(`/employee-break-settings/employee-overrides/${empId}`, { method: 'PUT', body: JSON.stringify({ overrides }) }),
 };

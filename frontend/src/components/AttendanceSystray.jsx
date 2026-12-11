@@ -1,29 +1,109 @@
-import React, { useState } from 'react';
-import { LogIn, LogOut, MapPin, Clock, ChevronDown, ChevronUp, AlertTriangle, Camera } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle, Camera, CheckCircle2, Clock, Coffee,
+  LogIn, LogOut, Timer, Utensils, X,
+} from 'lucide-react';
 import { api } from '../api';
+
+function formatCountdown(totalSeconds) {
+  const abs = Math.max(0, Math.floor(Math.abs(totalSeconds)));
+  const hrs = Math.floor(abs / 3600);
+  const mins = Math.floor((abs % 3600) / 60);
+  const secs = abs % 60;
+  const mm = String(mins).padStart(2, '0');
+  const ss = String(secs).padStart(2, '0');
+  return hrs > 0 ? `${hrs}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+function getBreakIcon(code = '') {
+  const c = String(code).toUpperCase();
+  if (c.includes('LUNCH')) return Utensils;
+  if (c.includes('TEA') || c.includes('SHORT') || c.includes('COFFEE')) return Coffee;
+  return Timer;
+}
 
 export default function AttendanceSystray({ user, data, refresh, notify }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState('attendance'); // attendance | timesheets
   const [gpsPrompt, setGpsPrompt] = useState(false);
-  const [expandedId, setExpandedId] = useState(null);
-  const [editSession, setEditSession] = useState({});
-  const [breakMin, setBreakMin] = useState(0);
+  const [selectedBreakCode, setSelectedBreakCode] = useState('');
+  const [breakReason, setBreakReason] = useState('');
+  const [pendingAction, setPendingAction] = useState('shift'); // shift | break
+  const [submitting, setSubmitting] = useState(false);
   const [tsForm, setTsForm] = useState({ project_name: 'HRMS Flutter App', task_name: '', unit_amount: 1.0 });
+
+  // Synced UTC tick for break countdown
+  const clockOffsetRef = useRef(0);
+  const [tickNow, setTickNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (data?.server_now_utc) {
+      const serverMs = Date.parse(data.server_now_utc);
+      if (!Number.isNaN(serverMs)) {
+        clockOffsetRef.current = serverMs - Date.now();
+        setTickNow(serverMs);
+      }
+    }
+  }, [data?.server_now_utc]);
 
   const settings = data?.settings || {};
   if (settings.attendances_from_backend === false) return null;
 
   const empId = user?.employee_id || 1;
   const emp = (data?.employees || []).find((e) => e.id === empId);
-  const isCheckedIn = emp?.attendance_state === 'present';
-  const mySessions = (data?.attendances || []).filter((a) => a.employee_id === empId).slice(0, 6);
-  const totalWorked = mySessions.reduce((acc, s) => acc + Number(s.worked_hours || 0), 0);
-  const totalBreak = mySessions.reduce((acc, s) => acc + Number(s.break_minutes || 0), 0);
+  const attState = emp?.attendance_state || 'absent';
+  const isCheckedIn = attState === 'present';
+  const isOnBreak = attState === 'on_break';
 
-  const executePunch = async (gpsCoords = '') => {
+  const mySessions = (data?.attendances || []).filter((a) => a.employee_id === empId);
+  const totalWorked = mySessions.slice(0, 6).reduce((acc, s) => acc + Number(s.worked_hours || 0), 0);
+  const totalBreak = mySessions.slice(0, 6).reduce((acc, s) => acc + Number(s.break_minutes || 0), 0);
+
+  const breakSettings = data?.break_settings || {};
+  const overridesForEmp = (breakSettings.employee_overrides || {})[String(empId)] || {};
+
+  const activeBreakOptions = useMemo(
+    () =>
+      (breakSettings.break_types || [])
+        .filter((b) => b.is_active !== false)
+        .map((b) => ({
+          ...b,
+          effective_minutes: Number(overridesForEmp[b.code] || b.duration_minutes || 15),
+        })),
+    [breakSettings.break_types, overridesForEmp],
+  );
+
+  const selectedBreak = activeBreakOptions.find((b) => b.code === selectedBreakCode) || null;
+
+  useEffect(() => {
+    if (!isOnBreak) return undefined;
+    setTickNow(Date.now() + clockOffsetRef.current);
+    const id = setInterval(() => {
+      setTickNow(Date.now() + clockOffsetRef.current);
+    }, 1000);
+    return () => clearInterval(id);
+  }, [isOnBreak, emp?.break_expected_end_at]);
+
+  // Compute remaining break countdown
+  const breakExpectedMs = emp?.break_expected_end_at ? Date.parse(emp.break_expected_end_at) : 0;
+  const breakStartMs = emp?.break_started_at ? Date.parse(emp.break_started_at) : 0;
+  const totalAllowedSecs = Math.max(60, Number(emp?.active_break_minutes || 15) * 60);
+  const remainingSecs = isOnBreak && breakExpectedMs
+    ? Math.floor((breakExpectedMs - tickNow) / 1000)
+    : totalAllowedSecs;
+  const isOverdue = isOnBreak && remainingSecs <= 0;
+  const remainingPct = isOnBreak
+    ? Math.max(0, Math.min(100, (remainingSecs / totalAllowedSecs) * 100))
+    : 0;
+  const elapsedSecs = isOnBreak && breakStartMs
+    ? Math.max(0, Math.floor((tickNow - breakStartMs) / 1000))
+    : 0;
+
+  const executePunch = async (gpsCoords = '', modeType = pendingAction) => {
     setGpsPrompt(false);
-    if (settings.take_pictures_on_checkin && !isCheckedIn) {
+    setSubmitting(true);
+    const useBreak = isCheckedIn && modeType === 'break' && selectedBreak;
+    if (settings.take_pictures_on_checkin && !isCheckedIn && !isOnBreak) {
       if (!navigator.mediaDevices?.getUserMedia) {
         notify('Camera not available — check-in recorded without picture.');
       }
@@ -35,71 +115,132 @@ export default function AttendanceSystray({ user, data, refresh, notify }) {
         location_name: gpsCoords ? `GPS (${gpsCoords})` : 'Web Systray',
         gps_coords: gpsCoords,
         browser_info: navigator.userAgent.slice(0, 60),
-        break_minutes: isCheckedIn && settings.break_management ? Number(breakMin || 0) : 0,
+        punch_type: useBreak ? 'break' : 'shift',
+        break_code: useBreak ? selectedBreak.code : '',
+        break_name: useBreak ? selectedBreak.name : '',
+        break_reason: useBreak ? breakReason : '',
       });
-      notify(`${res.action === 'check_in' ? 'Checked In' : 'Checked Out'} at ${res.time}`);
-      refresh();
+      if (res.server_now_utc) {
+        const sMs = Date.parse(res.server_now_utc);
+        if (!Number.isNaN(sMs)) clockOffsetRef.current = sMs - Date.now();
+      }
+      if (res.action === 'break_check_out') {
+        notify(`Break Check Out: ${res.break_name} (${res.allowed_minutes} min timer started)`);
+        setSelectedBreakCode('');
+        setBreakReason('');
+      } else if (res.action === 'check_in' && res.resumed_from_break) {
+        notify(`Checked In from ${res.break_name} (${res.actual_break_minutes} min break recorded)`);
+      } else {
+        notify(`${res.action === 'check_in' ? 'Checked In' : 'Checked Out'} at ${res.time}`);
+        setSelectedBreakCode('');
+        setBreakReason('');
+      }
+      await refresh();
     } catch (err) {
-      notify(err.message);
+      notify(err.message || 'Attendance punch failed');
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  const handlePunchClick = () => {
+  const handlePunchClick = (forceMode = null) => {
+    const modeType = forceMode || (isCheckedIn && selectedBreak ? 'break' : 'shift');
+    setPendingAction(modeType);
     if (isCheckedIn && settings.single_check_in) {
       notify("You've already checked in.");
       return;
     }
     if (settings.device_location_tracking && navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
-        (pos) => executePunch(`${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`),
+        (pos) => executePunch(`${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`, modeType),
         () => setGpsPrompt(true),
-        { timeout: 2500 }
+        { timeout: 2500 },
       );
     } else {
-      executePunch('');
+      executePunch('', modeType);
     }
   };
 
-  const handleSaveSession = async (id) => {
-    await api.updateAttendance(id, editSession);
-    setExpandedId(null);
-    notify('Attendance session updated');
-    refresh();
-  };
+  const statusBadgeClass = isOnBreak
+    ? 'bg-amber-100 text-amber-800 border border-amber-200'
+    : isCheckedIn
+      ? 'bg-emerald-100 text-emerald-800'
+      : 'bg-rose-100 text-rose-800';
+
+  const statusLabel = isOnBreak
+    ? `On ${emp?.active_break_name || 'Break'}`
+    : isCheckedIn
+      ? 'Checked In'
+      : 'Checked Out';
 
   return (
     <div className="relative">
-      {/* Red / Green Attendance Circle in Top Navbar */}
+      {/* Attendance Status Indicator in Top Navbar */}
       <button
+        type="button"
+        aria-label="Attendance Systray"
         onClick={() => setOpen(!open)}
-        className="p-2 rounded hover:bg-slate-100 flex items-center gap-1.5"
-        title={isCheckedIn ? 'Checked In (Click to Check Out)' : 'Not Checked In (Click to Check In)'}
+        className="px-2 py-1.5 rounded-lg hover:bg-slate-100 flex items-center gap-1.5 cursor-pointer"
+        title={
+          isOnBreak
+            ? `On ${emp?.active_break_name || 'Break'} — ${isOverdue ? 'Overdue' : `${formatCountdown(remainingSecs)} left`}`
+            : isCheckedIn
+              ? 'Checked In (Click for Break / Check Out)'
+              : 'Not Checked In (Click to Check In)'
+        }
       >
-        <span className={`w-3.5 h-3.5 rounded-full border-2 border-white ring-1 ring-slate-300 shadow-xs ${isCheckedIn ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+        <span
+          className={`w-3.5 h-3.5 rounded-full border-2 border-white ring-1 ring-slate-300 shadow-xs ${
+            isOnBreak
+              ? 'bg-amber-500 animate-pulse'
+              : isCheckedIn
+                ? 'bg-emerald-500'
+                : 'bg-rose-500'
+          }`}
+        />
+        {isOnBreak && (
+          <span className={`hidden md:inline text-[11px] font-mono font-bold px-1.5 py-0.5 rounded ${
+            isOverdue ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'
+          }`}>
+            {isOverdue ? `+${formatCountdown(remainingSecs)}` : formatCountdown(remainingSecs)}
+          </span>
+        )}
       </button>
 
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 mt-2 w-96 bg-white text-gray-800 rounded-md shadow-2xl border border-gray-200 z-50 overflow-hidden">
+          <div className="absolute right-0 mt-2 w-96 bg-white text-gray-800 rounded-xl shadow-2xl border border-slate-200 z-50 overflow-hidden">
             {/* Header */}
-            <div className="p-4 border-b border-gray-100 bg-gray-50 flex items-center justify-between">
+            <div className="p-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
               <div>
-                <div className="font-bold text-sm text-gray-900">Welcome, {emp?.name || user.name}!</div>
-                <div className="text-xs text-gray-500">{new Date().toDateString()}</div>
+                <div className="font-bold text-sm text-slate-900">Welcome, {emp?.name || user.name}!</div>
+                <div className="text-xs text-slate-500">{new Date().toDateString()}</div>
               </div>
-              <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${isCheckedIn ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
-                {isCheckedIn ? 'Checked In' : 'Checked Out'}
+              <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${statusBadgeClass}`}>
+                {statusLabel}
               </span>
             </div>
 
-            {/* Tabs when Checked In */}
-            {isCheckedIn && (
-              <div className="flex border-b border-gray-200 text-xs font-semibold">
-                <button onClick={() => setTab('attendance')} className={`flex-1 py-2 border-b-2 ${tab === 'attendance' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-gray-500'}`}>
+            {/* Tabs when Checked In or On Break */}
+            {(isCheckedIn || isOnBreak) && (
+              <div className="flex border-b border-slate-200 text-xs font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setTab('attendance')}
+                  className={`flex-1 py-2 border-b-2 cursor-pointer ${
+                    tab === 'attendance' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500'
+                  }`}
+                >
                   Attendance
                 </button>
-                <button onClick={() => setTab('timesheets')} className={`flex-1 py-2 border-b-2 ${tab === 'timesheets' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-gray-500'}`}>
+                <button
+                  type="button"
+                  onClick={() => setTab('timesheets')}
+                  className={`flex-1 py-2 border-b-2 cursor-pointer ${
+                    tab === 'timesheets' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500'
+                  }`}
+                >
                   Timesheets
                 </button>
               </div>
@@ -107,91 +248,239 @@ export default function AttendanceSystray({ user, data, refresh, notify }) {
 
             {tab === 'attendance' ? (
               <div className="p-4 space-y-4">
-                {isCheckedIn && settings.break_management && !settings.single_check_in && (
-                  <div className="flex items-center justify-between text-xs bg-gray-50 p-2 rounded border">
-                    <span className="font-semibold text-gray-700">Break Duration (mins)</span>
-                    <input type="number" min="0" value={breakMin} onChange={(e) => setBreakMin(e.target.value)} className="w-20 border rounded px-2 py-1 text-right" />
-                  </div>
-                )}
-
                 {gpsPrompt ? (
-                  <div className="bg-amber-50 border border-amber-200 rounded p-3 text-xs space-y-2">
+                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs space-y-2">
                     <div className="flex items-center gap-1.5 font-bold text-amber-800">
                       <AlertTriangle className="w-4 h-4" /> Location permission unavailable
                     </div>
                     <p className="text-amber-700">No valid GPS coordinates could be retrieved. Proceed anyway?</p>
                     <div className="flex gap-2">
-                      <button onClick={() => executePunch('')} className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-3 py-1 rounded font-semibold">Proceed Anyway</button>
-                      <button onClick={() => setGpsPrompt(false)} className="o_btn_secondary px-3 py-1">Cancel</button>
+                      <button
+                        type="button"
+                        onClick={() => executePunch('', pendingAction)}
+                        className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-3 py-1.5 rounded-lg cursor-pointer"
+                      >
+                        Proceed Anyway
+                      </button>
+                      <button type="button" onClick={() => setGpsPrompt(false)} className="o_btn_secondary px-3 py-1.5 cursor-pointer">
+                        Cancel
+                      </button>
                     </div>
                   </div>
-                ) : (
-                  <div className="flex items-center justify-between gap-3">
-                    <button
-                      onClick={handlePunchClick}
-                      className={`flex-1 py-2.5 rounded font-semibold text-sm text-white flex items-center justify-center gap-2 ${
-                        isCheckedIn ? 'bg-amber-600 hover:bg-amber-700' : 'bg-indigo-600 hover:bg-[#016469]'
-                      }`}
-                    >
-                      {isCheckedIn ? <><LogOut className="w-4 h-4" /> Check out</> : <><LogIn className="w-4 h-4" /> Check in</>}
-                    </button>
-                    {mySessions.length > 1 && (
-                      <div className="text-right text-xs">
-                        <div className="font-bold text-gray-800">Worked: {totalWorked.toFixed(1)}h</div>
-                        {settings.break_management && <div className="text-gray-500">Break: {totalBreak}m</div>}
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {settings.take_pictures_on_checkin && !isCheckedIn && (
-                  <div className="text-[11px] text-gray-500 flex items-center gap-1">
-                    <Camera className="w-3.5 h-3.5 text-indigo-600" /> Picture capture enabled on check-in
-                  </div>
-                )}
-
-                {/* Today's Sessions */}
-                <div className="space-y-2 max-h-56 overflow-y-auto border-t pt-3">
-                  <div className="text-[11px] font-bold uppercase text-gray-500">Recent Sessions</div>
-                  {mySessions.map((s) => (
-                    <div key={s.id} className="border border-gray-200 rounded p-2.5 text-xs">
-                      <div
-                        onClick={() => {
-                          setExpandedId(expandedId === s.id ? null : s.id);
-                          setEditSession({ check_in: s.check_in, check_out: s.check_out, break_minutes: s.break_minutes || 0 });
-                        }}
-                        className="flex items-center justify-between cursor-pointer"
-                      >
-                        <div>
-                          <span className="font-mono font-semibold">{s.check_in.slice(11, 16)}</span> →{' '}
-                          <span className="font-mono font-semibold">{s.check_out ? s.check_out.slice(11, 16) : 'Now'}</span>
-                          <span className="ml-2 px-1.5 py-0.5 rounded bg-gray-100 text-[10px] font-bold text-indigo-600">WORK100</span>
+                ) : isOnBreak ? (
+                  /* ON BREAK: Live Remaining Time Countdown Loading Screen until Check In */
+                  <div className="space-y-4">
+                    <div className={`rounded-xl border p-4 space-y-3 ${
+                      isOverdue ? 'bg-rose-50/70 border-rose-200' : 'bg-amber-50/60 border-amber-200'
+                    }`}>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className={`w-2.5 h-2.5 rounded-full animate-ping ${isOverdue ? 'bg-rose-600' : 'bg-amber-500'}`} />
+                          <span className="font-bold text-xs uppercase tracking-wider text-slate-800">
+                            {emp?.active_break_name || 'Break'} Active
+                          </span>
                         </div>
-                        <div className="flex items-center gap-1 font-semibold text-indigo-600">
-                          {s.worked_hours}h {expandedId === s.id ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                        </div>
+                        <span className="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[11px] font-semibold text-slate-700">
+                          Limit: {emp?.active_break_minutes || 15} min
+                        </span>
                       </div>
 
-                      {expandedId === s.id && (
-                        <div className="mt-2 pt-2 border-t space-y-2 text-[11px]">
-                          <div className="text-gray-500 flex items-center gap-1">
-                            <MapPin className="w-3 h-3" /> {s.location_name} {s.gps_coords ? `(${s.gps_coords})` : ''}
-                          </div>
-                          {settings.self_attendance_edit && !s.validated && (
-                            <div className="space-y-1.5">
-                              <input value={editSession.check_in || ''} onChange={(e) => setEditSession({ ...editSession, check_in: e.target.value })} className="w-full border rounded px-2 py-1 font-mono" placeholder="Check In" />
-                              <input value={editSession.check_out || ''} onChange={(e) => setEditSession({ ...editSession, check_out: e.target.value })} className="w-full border rounded px-2 py-1 font-mono" placeholder="Check Out" />
-                              <div className="flex gap-1.5">
-                                <button onClick={() => handleSaveSession(s.id)} className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-2.5 py-1 rounded font-semibold">Save</button>
-                                <button onClick={() => setExpandedId(null)} className="o_btn_secondary px-2.5 py-1">Discard</button>
-                              </div>
-                            </div>
+                      <div className="text-center py-1">
+                        <div className="text-[11px] font-medium text-slate-600 uppercase tracking-wide">
+                          {isOverdue ? 'Break Time Exceeded — Ready to Check In' : 'Remaining Time for Check In'}
+                        </div>
+                        <div
+                          data-testid="break-remaining-countdown"
+                          className={`text-3xl font-mono font-extrabold tracking-tight mt-1 ${
+                            isOverdue ? 'text-rose-600' : 'text-slate-900'
+                          }`}
+                        >
+                          {isOverdue ? `+${formatCountdown(remainingSecs)}` : formatCountdown(remainingSecs)}
+                        </div>
+                        <div className="text-[11px] text-slate-500 mt-1 flex items-center justify-center gap-2">
+                          <span>Elapsed: {formatCountdown(elapsedSecs)}</span>
+                          {breakExpectedMs > 0 && (
+                            <>
+                              <span>•</span>
+                              <span>
+                                Return by {new Date(breakExpectedMs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                              </span>
+                            </>
                           )}
+                        </div>
+                      </div>
+
+                      {/* Animated loading / countdown progress bar */}
+                      <div className="space-y-1">
+                        <div className="w-full h-2.5 bg-white/90 border border-slate-200 rounded-full overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all duration-700 ${
+                              isOverdue
+                                ? 'bg-rose-500 w-full animate-pulse'
+                                : remainingPct <= 25
+                                  ? 'bg-amber-500'
+                                  : 'bg-blue-600'
+                            }`}
+                            style={{ width: isOverdue ? '100%' : `${Math.max(4, remainingPct)}%` }}
+                          />
+                        </div>
+                        {emp?.break_reason && (
+                          <div className="text-[11px] text-slate-600 pt-0.5 truncate" title={emp.break_reason}>
+                            Note: {emp.break_reason}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => handlePunchClick('shift')}
+                      className="w-full py-2.5 rounded-lg font-semibold text-sm text-white bg-emerald-600 hover:bg-emerald-700 flex items-center justify-center gap-2 shadow-xs cursor-pointer disabled:opacity-60"
+                    >
+                      <LogIn className="w-4 h-4" />
+                      {submitting ? 'Checking In...' : 'Check In (End Break)'}
+                    </button>
+                  </div>
+                ) : (
+                  /* CHECKED IN OR CHECKED OUT */
+                  <>
+                    <div className="flex items-center justify-between gap-3">
+                      <button
+                        type="button"
+                        disabled={submitting}
+                        onClick={() => handlePunchClick()}
+                        className={`flex-1 py-2.5 rounded-lg font-semibold text-sm text-white flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 ${
+                          isCheckedIn
+                            ? selectedBreak
+                              ? 'bg-amber-600 hover:bg-amber-700'
+                              : 'bg-amber-600 hover:bg-amber-700'
+                            : 'bg-blue-600 hover:bg-blue-700'
+                        }`}
+                      >
+                        {isCheckedIn ? (
+                          <>
+                            <LogOut className="w-4 h-4" />
+                            {selectedBreak
+                              ? `Check out (${selectedBreak.name} · ${selectedBreak.effective_minutes}m)`
+                              : 'Check out'}
+                          </>
+                        ) : (
+                          <>
+                            <LogIn className="w-4 h-4" /> Check in
+                          </>
+                        )}
+                      </button>
+
+                      {mySessions.length > 0 && (
+                        <div className="text-right text-xs shrink-0">
+                          <div className="font-bold text-slate-800">Worked: {totalWorked.toFixed(1)}h</div>
+                          <div className="text-slate-500">Break: {totalBreak}m</div>
                         </div>
                       )}
                     </div>
-                  ))}
-                </div>
+
+                    {settings.take_pictures_on_checkin && !isCheckedIn && (
+                      <div className="text-[11px] text-slate-500 flex items-center gap-1">
+                        <Camera className="w-3.5 h-3.5 text-blue-600" /> Picture capture enabled on check-in
+                      </div>
+                    )}
+
+                    {/* Break Check Out Selector (Replaces Recent Sessions) */}
+                    {isCheckedIn && !settings.single_check_in ? (
+                      <div className="space-y-2.5 border-t border-slate-200 pt-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                            <Clock className="w-3.5 h-3.5 text-amber-600" /> Break Check Out
+                          </span>
+                          {selectedBreak && (
+                            <button
+                              type="button"
+                              onClick={() => { setSelectedBreakCode(''); setBreakReason(''); }}
+                              className="text-[11px] text-slate-500 hover:text-slate-800 inline-flex items-center gap-0.5 cursor-pointer"
+                            >
+                              <X className="w-3 h-3" /> Clear
+                            </button>
+                          )}
+                        </div>
+
+                        {activeBreakOptions.length === 0 ? (
+                          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-500">
+                            No active break options configured. Ask a Manager to add breaks in Employee Settings.
+                          </div>
+                        ) : (
+                          <div className="space-y-1.5 max-h-52 overflow-y-auto pr-0.5">
+                            {activeBreakOptions.map((brk) => {
+                              const Icon = getBreakIcon(brk.code);
+                              const isSel = selectedBreakCode === brk.code;
+                              return (
+                                <button
+                                  key={brk.code}
+                                  type="button"
+                                  onClick={() => setSelectedBreakCode(isSel ? '' : brk.code)}
+                                  className={`w-full text-left px-3 py-2.5 rounded-lg border transition flex items-center justify-between gap-2 cursor-pointer ${
+                                    isSel
+                                      ? 'border-blue-600 bg-blue-50/70 ring-1 ring-blue-500/20'
+                                      : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
+                                  }`}
+                                >
+                                  <div className="flex items-center gap-2.5 min-w-0">
+                                    <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                                      isSel ? 'bg-blue-600 text-white' : 'bg-amber-50 text-amber-700 border border-amber-200'
+                                    }`}>
+                                      <Icon className="w-3.5 h-3.5" />
+                                    </div>
+                                    <div className="min-w-0">
+                                      <div className="text-xs font-semibold text-slate-900 truncate flex items-center gap-1.5">
+                                        {brk.name}
+                                        {isSel && <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 shrink-0" />}
+                                      </div>
+                                      <div className="text-[11px] text-slate-500 truncate">
+                                        {brk.description || 'Temporary break check out'}
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <span className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold shrink-0 ${
+                                    isSel ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'
+                                  }`}>
+                                    {brk.effective_minutes}m
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        {selectedBreak && (
+                          <div className="space-y-2 pt-1">
+                            <input
+                              type="text"
+                              value={breakReason}
+                              onChange={(e) => setBreakReason(e.target.value)}
+                              placeholder={`Optional note for ${selectedBreak.name}...`}
+                              className="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-blue-500"
+                            />
+                            <button
+                              type="button"
+                              disabled={submitting}
+                              onClick={() => handlePunchClick('break')}
+                              className="w-full py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                            >
+                              <Timer className="w-3.5 h-3.5" />
+                              Start {selectedBreak.name} Check Out ({selectedBreak.effective_minutes} min countdown)
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      !isCheckedIn && (
+                        <div className="border-t border-slate-100 pt-3 text-[11px] text-slate-500">
+                          Check in first to access Lunch Break and Other Break check-out options.
+                        </div>
+                      )
+                    )}
+                  </>
+                )}
               </div>
             ) : (
               /* Timesheets Tab inside Systray */
@@ -217,7 +506,7 @@ export default function AttendanceSystray({ user, data, refresh, notify }) {
                   <label className="font-semibold block mb-1">Hours</label>
                   <input type="number" step="0.5" value={tsForm.unit_amount} onChange={(e) => setTsForm({ ...tsForm, unit_amount: Number(e.target.value) })} className="w-full border rounded px-2.5 py-1.5" />
                 </div>
-                <button type="submit" className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 rounded font-semibold">Record Time</button>
+                <button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg cursor-pointer">Record Time</button>
               </form>
             )}
           </div>

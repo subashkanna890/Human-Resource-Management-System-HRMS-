@@ -54,7 +54,14 @@ class HrEmployee(Base):
     manager_id = Column(Integer, nullable=True)
     manager_name = Column(String(120), default="")
     work_location_type = Column(String(20), default="office")  # office, home, other
-    attendance_state = Column(String(30), default="absent")  # present, absent, out_of_working_hour, archive
+    attendance_state = Column(String(30), default="absent")  # present, on_break, absent, out_of_working_hour, archive
+    active_break_code = Column(String(40), default="")
+    active_break_name = Column(String(80), default="")
+    active_break_minutes = Column(Integer, default=0)
+    break_started_at = Column(String(40), default="")
+    break_expected_end_at = Column(String(40), default="")
+    active_break_att_id = Column(Integer, default=0)
+    break_reason = Column(String(200), default="")
     biometric_id = Column(String(40), default="")
     nationality = Column(String(60), default="")
     is_national = Column(Boolean, default=True)
@@ -109,6 +116,11 @@ class HrAttendance(Base):
     worked_hours = Column(Float, default=0.0)
     overtime_hours = Column(Float, default=0.0)
     break_minutes = Column(Integer, default=0)
+    check_out_type = Column(String(30), default="shift")  # shift | break
+    break_type_code = Column(String(40), default="")
+    break_type_name = Column(String(80), default="")
+    allowed_break_minutes = Column(Integer, default=0)
+    break_started_at = Column(String(40), default="")
     in_mode = Column(String(30), default="web_kiosk")  # mobile_app, biometric, web_kiosk, systray
     location_name = Column(String(100), default="Main Office")
     gps_coords = Column(String(80), default="")

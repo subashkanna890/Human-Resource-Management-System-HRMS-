@@ -539,6 +539,7 @@ export default function App() {
 
           {activeApp === 'employees' && (
             <EmployeesModule
+              user={user}
               data={data}
               refresh={refresh}
               notify={notify}

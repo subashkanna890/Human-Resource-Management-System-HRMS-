@@ -7,9 +7,10 @@ import {
 } from 'lucide-react';
 import { api } from '../api';
 import OdooChatter from '../components/OdooChatter';
+import EmployeeBreakSettingsPanel from './EmployeeBreakSettingsPanel';
 
 export default function EmployeesModule({
-  data, refresh, notify, onNavigateApp, initialEmployeeId, initialFilter, subMenuOverride, onSubMenuChange
+  user, data, refresh, notify, onNavigateApp, initialEmployeeId, initialFilter, subMenuOverride, onSubMenuChange
 }) {
   const [subMenu, setSubMenu] = useState(subMenuOverride || 'employees'); // employees | departments | jobs | org
   const [viewMode, setViewMode] = useState('kanban'); // kanban | list | form
@@ -254,6 +255,42 @@ export default function EmployeesModule({
 
   return (
     <div className="flex-1 flex flex-col bg-white">
+      {/* Compact Sub-Navigation Strip for Employees & Employee Settings */}
+      <div className="bg-white border-b border-slate-200 px-5 py-2 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-1.5 overflow-x-auto">
+          {[
+            { id: 'employees', label: 'Employees' },
+            { id: 'departments', label: 'Departments' },
+            { id: 'org', label: 'Org Chart' },
+            { id: 'break_settings', label: 'Employee Settings' },
+          ].map((nav) => (
+            <button
+              key={nav.id}
+              type="button"
+              onClick={() => {
+                setSubMenu(nav.id);
+                onSubMenuChange?.(nav.id);
+                if (nav.id === 'employees') setViewMode('kanban');
+              }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
+                subMenu === nav.id
+                  ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                  : 'text-slate-600 hover:bg-slate-100 border border-transparent'
+              }`}
+            >
+              {nav.label}
+            </button>
+          ))}
+        </div>
+        <div className="text-[11px] text-slate-500 hidden sm:flex items-center gap-1.5">
+          <Settings className="w-3.5 h-3.5 text-slate-400" />
+          <span>Break Settings Access:</span>
+          <span className={`font-semibold ${user?.role_key === 'manager' ? 'text-emerald-700' : 'text-slate-700'}`}>
+            {user?.role_key === 'manager' ? 'Manager (Create & Edit)' : 'View Only (Manager Only)'}
+          </span>
+        </div>
+      </div>
+
       {/* Control Panel (Screenshots 2, 3, 4, 5, 6) */}
       {subMenu === 'employees' && (
         <div className="bg-white border-b border-slate-200 px-5 py-2.5">
@@ -467,7 +504,16 @@ export default function EmployeesModule({
                       <div>
                         <div className="flex items-center justify-between gap-2">
                           <h3 className="font-bold text-slate-900 text-sm truncate">{emp.name}</h3>
-                          <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${emp.attendance_state === 'present' ? 'bg-emerald-500' : 'bg-amber-400'}`} />
+                          <span
+                            title={emp.attendance_state === 'on_break' ? `On ${emp.active_break_name || 'Break'}` : emp.attendance_state === 'present' ? 'Checked In' : 'Checked Out'}
+                            className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                              emp.attendance_state === 'present'
+                                ? 'bg-emerald-500'
+                                : emp.attendance_state === 'on_break'
+                                  ? 'bg-amber-500 animate-pulse'
+                                  : 'bg-slate-300'
+                            }`}
+                          />
                         </div>
                         <p className="text-slate-600 truncate">{emp.job_title}</p>
                         <p className="text-slate-500 truncate mt-0.5">{emp.work_email}</p>
@@ -532,8 +578,20 @@ export default function EmployeesModule({
             {/* Smart Buttons Strip (Screenshot 5) */}
             <div className="border-b border-slate-200 flex flex-wrap items-stretch divide-x divide-slate-200 bg-white relative">
               <div className="px-4 py-2.5 flex items-center gap-2 text-xs text-slate-700">
-                <span className={`w-3.5 h-3.5 rounded-full ${selected.attendance_state === 'present' ? 'bg-emerald-500' : 'bg-amber-400'}`} />
-                <span>{selected.attendance_state === 'present' ? 'Connected' : 'Not Connected'}</span>
+                <span className={`w-3.5 h-3.5 rounded-full ${
+                  selected.attendance_state === 'present'
+                    ? 'bg-emerald-500'
+                    : selected.attendance_state === 'on_break'
+                      ? 'bg-amber-500 animate-pulse'
+                      : 'bg-rose-400'
+                }`} />
+                <span>
+                  {selected.attendance_state === 'present'
+                    ? 'Connected'
+                    : selected.attendance_state === 'on_break'
+                      ? `On ${selected.active_break_name || 'Break'}`
+                      : 'Not Connected'}
+                </span>
               </div>
               {[
                 { icon: ClipboardList, val: '1', label: 'Contracts', fn: () => setActiveTab('hr') },
@@ -845,26 +903,62 @@ export default function EmployeesModule({
 
               {/* TAB 4: HR SETTINGS */}
               {activeTab === 'hr' && (
-                <div className="grid md:grid-cols-2 gap-8 pt-2 text-sm">
-                  {[
-                    { key: 'employee_type', label: 'Employee Type' },
-                    { key: 'wage', label: 'Basic Wage', type: 'number' },
-                    { key: 'allowances', label: 'Allowances', type: 'number' },
-                    { key: 'contract_end', label: 'Contract End' },
-                    { key: 'pin_code', label: 'PIN Code' },
-                    { key: 'biometric_id', label: 'Badge / Biometric ID' },
-                  ].map((f) => (
-                    <div key={f.key} className="grid grid-cols-3 items-center gap-2">
-                      <span className="font-bold text-slate-800">{f.label}</span>
-                      <div className="col-span-2 border-l border-slate-200 pl-3">
-                        {editMode ? (
-                          <input type={f.type || 'text'} value={editForm[f.key] ?? ''} onChange={(e) => setEditForm({ ...editForm, [f.key]: f.type === 'number' ? Number(e.target.value) : e.target.value })} className="w-full border border-slate-300 rounded-xs px-2 py-1 text-sm" />
-                        ) : (
-                          <span>{selected[f.key] || '—'}</span>
-                        )}
+                <div className="space-y-6 pt-2 text-sm">
+                  <div className="grid md:grid-cols-2 gap-8">
+                    {[
+                      { key: 'employee_type', label: 'Employee Type' },
+                      { key: 'wage', label: 'Basic Wage', type: 'number' },
+                      { key: 'allowances', label: 'Allowances', type: 'number' },
+                      { key: 'contract_end', label: 'Contract End' },
+                      { key: 'pin_code', label: 'PIN Code' },
+                      { key: 'biometric_id', label: 'Badge / Biometric ID' },
+                    ].map((f) => (
+                      <div key={f.key} className="grid grid-cols-3 items-center gap-2">
+                        <span className="font-bold text-slate-800">{f.label}</span>
+                        <div className="col-span-2 border-l border-slate-200 pl-3">
+                          {editMode ? (
+                            <input type={f.type || 'text'} value={editForm[f.key] ?? ''} onChange={(e) => setEditForm({ ...editForm, [f.key]: f.type === 'number' ? Number(e.target.value) : e.target.value })} className="w-full border border-slate-300 rounded-xs px-2 py-1 text-sm" />
+                          ) : (
+                            <span>{selected[f.key] || '—'}</span>
+                          )}
+                        </div>
                       </div>
+                    ))}
+                  </div>
+
+                  {/* Break Time Allowance Summary (Manager Editable via Employee Settings) */}
+                  <div className="border border-slate-200 rounded-lg p-4 bg-slate-50/60 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="font-bold text-xs uppercase tracking-wider text-slate-700">
+                          Break Check-Out Time Allowance
+                        </div>
+                        <div className="text-[11px] text-slate-500">
+                          Configured in Employee Settings (Create &amp; Edit restricted to Manager role).
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => { setSubMenu('break_settings'); onSubMenuChange?.('break_settings'); }}
+                        className="px-3 py-1.5 rounded-lg border border-blue-200 bg-white hover:bg-blue-50 text-blue-700 text-xs font-semibold cursor-pointer"
+                      >
+                        {user?.role_key === 'manager' ? 'Configure Break Settings' : 'View Break Settings'}
+                      </button>
                     </div>
-                  ))}
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+                      {((data?.break_settings?.break_types) || []).filter((b) => b.is_active !== false).map((b) => {
+                        const empOv = ((data?.break_settings?.employee_overrides || {})[String(selected.id)] || {})[b.code];
+                        return (
+                          <div key={b.code} className="bg-white border border-slate-200 rounded-lg px-3 py-2 flex items-center justify-between">
+                            <span className="font-medium text-slate-700">{b.name}</span>
+                            <span className="font-mono font-bold text-blue-700">
+                              {empOv ? `${empOv}m *` : `${b.duration_minutes}m`}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
@@ -909,6 +1003,11 @@ export default function EmployeesModule({
             ))}
           </div>
         </div>
+      )}
+
+      {/* EMPLOYEE BREAK SETTINGS */}
+      {subMenu === 'break_settings' && (
+        <EmployeeBreakSettingsPanel user={user} data={data} refresh={refresh} notify={notify} />
       )}
 
       {/* ORG CHART */}

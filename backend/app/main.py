@@ -1,6 +1,7 @@
 import json
+import re
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 from fastapi import FastAPI, Depends, HTTPException, Header
 from fastapi.middleware.cors import CORSMiddleware
@@ -39,16 +40,104 @@ from app.services.rbac import (
 )
 
 
+DEFAULT_EMPLOYEE_BREAK_SETTINGS = {
+    "break_types": [
+        {
+            "id": 1,
+            "name": "Lunch Break",
+            "code": "LUNCH_BREAK",
+            "duration_minutes": 45,
+            "description": "Standard scheduled lunch break",
+            "is_active": True,
+            "color": "amber",
+        },
+        {
+            "id": 2,
+            "name": "Tea / Short Break",
+            "code": "SHORT_BREAK",
+            "duration_minutes": 15,
+            "description": "Morning or evening short refreshment break",
+            "is_active": True,
+            "color": "blue",
+        },
+        {
+            "id": 3,
+            "name": "Other Break",
+            "code": "OTHER_BREAK",
+            "duration_minutes": 20,
+            "description": "Other temporary break check out (medical, personal, urgent)",
+            "is_active": True,
+            "color": "slate",
+        },
+    ],
+    "employee_overrides": {},
+}
+
+
+def _get_break_settings(db: Session) -> dict:
+    row = db.query(SystemSetting).filter(SystemSetting.key == "employee_break_settings").first()
+    if not row:
+        data = {
+            "break_types": [dict(x) for x in DEFAULT_EMPLOYEE_BREAK_SETTINGS["break_types"]],
+            "employee_overrides": {},
+        }
+        db.add(SystemSetting(key="employee_break_settings", value_json=json.dumps(data)))
+        db.commit()
+        return data
+    try:
+        data = json.loads(row.value_json or "{}")
+    except Exception:
+        data = {}
+    if not isinstance(data.get("break_types"), list) or len(data["break_types"]) == 0:
+        data["break_types"] = [dict(x) for x in DEFAULT_EMPLOYEE_BREAK_SETTINGS["break_types"]]
+    data.setdefault("employee_overrides", {})
+    return data
+
+
+def _save_break_settings(db: Session, payload: dict) -> dict:
+    return set_json_setting(db, "employee_break_settings", payload)
+
+
+def _require_manager_break_access(db: Session, current_user: dict, action: str):
+    if current_user.get("role_key") != "manager":
+        raise HTTPException(
+            status_code=403,
+            detail="Only users with Manager role can create or edit Employee Break Settings.",
+        )
+    return require_permission(db, current_user, "break_settings", action)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
     migrate_payroll_columns(engine)
     with engine.connect() as conn:
         cols = [r[1] for r in conn.execute(text("PRAGMA table_info(hr_employee)")).fetchall()]
-        if "avatar_url" not in cols:
-            conn.execute(text("ALTER TABLE hr_employee ADD COLUMN avatar_url TEXT DEFAULT ''"))
+        for cname, ctype in [
+            ("avatar_url", "TEXT DEFAULT ''"),
+            ("active_break_code", "VARCHAR(40) DEFAULT ''"),
+            ("active_break_name", "VARCHAR(80) DEFAULT ''"),
+            ("active_break_minutes", "INTEGER DEFAULT 0"),
+            ("break_started_at", "VARCHAR(40) DEFAULT ''"),
+            ("break_expected_end_at", "VARCHAR(40) DEFAULT ''"),
+            ("active_break_att_id", "INTEGER DEFAULT 0"),
+            ("break_reason", "VARCHAR(200) DEFAULT ''"),
+        ]:
+            if cname not in cols:
+                conn.execute(text(f"ALTER TABLE hr_employee ADD COLUMN {cname} {ctype}"))
         att_cols = [r[1] for r in conn.execute(text("PRAGMA table_info(hr_attendance)")).fetchall()]
-        for cname, ctype in [("break_minutes", "INTEGER DEFAULT 0"), ("gps_coords", "VARCHAR(80) DEFAULT ''"), ("browser_info", "VARCHAR(120) DEFAULT ''"), ("ip_address", "VARCHAR(45) DEFAULT '127.0.0.1'"), ("validated", "BOOLEAN DEFAULT 0")]:
+        for cname, ctype in [
+            ("break_minutes", "INTEGER DEFAULT 0"),
+            ("gps_coords", "VARCHAR(80) DEFAULT ''"),
+            ("browser_info", "VARCHAR(120) DEFAULT ''"),
+            ("ip_address", "VARCHAR(45) DEFAULT '127.0.0.1'"),
+            ("validated", "BOOLEAN DEFAULT 0"),
+            ("check_out_type", "VARCHAR(30) DEFAULT 'shift'"),
+            ("break_type_code", "VARCHAR(40) DEFAULT ''"),
+            ("break_type_name", "VARCHAR(80) DEFAULT ''"),
+            ("allowed_break_minutes", "INTEGER DEFAULT 0"),
+            ("break_started_at", "VARCHAR(40) DEFAULT ''"),
+        ]:
             if cname not in att_cols:
                 conn.execute(text(f"ALTER TABLE hr_attendance ADD COLUMN {cname} {ctype}"))
         conn.commit()
@@ -76,6 +165,7 @@ async def lifespan(app: FastAPI):
         seed_payroll_engine(db)
         seed_odoo_payroll_metadata(db)
         upgrade_rbac_for_payroll(db)
+        _get_break_settings(db)
     finally:
         db.close()
     yield
@@ -149,6 +239,23 @@ class PunchRequest(BaseModel):
     gps_coords: str = ""
     browser_info: str = ""
     break_minutes: int = 0
+    punch_type: str = "shift"  # shift | break
+    break_code: str = ""
+    break_name: str = ""
+    break_reason: str = ""
+
+
+class BreakOptionPayload(BaseModel):
+    name: str
+    code: str = ""
+    duration_minutes: int = 15
+    description: str = ""
+    is_active: bool = True
+    color: str = "amber"
+
+
+class EmployeeBreakOverridePayload(BaseModel):
+    overrides: dict = {}
 
 
 class LeaveCreate(BaseModel):
@@ -333,6 +440,8 @@ def bootstrap(country: str = "ALL", current_user: dict = Depends(get_current_use
         "separations": [to_dict(s) for s in db.query(HrSeparation).all()],
         "users": [to_dict(u) for u in db.query(SysUser).all()],
         "settings": att_settings,
+        "break_settings": _get_break_settings(db),
+        "server_now_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "rbac_config": get_rbac_config(db),
         "approval_workflows": get_approval_workflows(db),
         "notifications": scoped_notifs[:25],
@@ -460,25 +569,185 @@ def punch_attendance(req: PunchRequest, db: Session = Depends(get_db)):
         raise HTTPException(404, "Employee not found")
     setting_row = db.query(SystemSetting).filter(SystemSetting.key == "attendance_config").first()
     cfg = json.loads(setting_row.value_json) if setting_row else {}
-    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    open_att = db.query(HrAttendance).filter(HrAttendance.employee_id == emp.id, HrAttendance.check_out == "").order_by(HrAttendance.id.desc()).first()
-    if open_att and emp.attendance_state == "present":
+    break_cfg = _get_break_settings(db)
+    now_local = datetime.now()
+    now_str = now_local.strftime("%Y-%m-%d %H:%M:%S")
+    now_utc = datetime.now(timezone.utc)
+    now_utc_str = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    open_att = (
+        db.query(HrAttendance)
+        .filter(HrAttendance.employee_id == emp.id, HrAttendance.check_out == "")
+        .order_by(HrAttendance.id.desc())
+        .first()
+    )
+
+    if emp.attendance_state == "on_break":
+        actual_break_mins = 0
+        if getattr(emp, "break_started_at", ""):
+            try:
+                dt_start = datetime.strptime(emp.break_started_at, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+                secs = max(0.0, (now_utc - dt_start).total_seconds())
+                actual_break_mins = max(1, round(secs / 60.0)) if secs >= 30 else 0
+            except Exception:
+                actual_break_mins = int(getattr(emp, "active_break_minutes", 0) or 0)
+        if getattr(emp, "active_break_att_id", 0):
+            prev_att = db.query(HrAttendance).filter(HrAttendance.id == emp.active_break_att_id).first()
+            if prev_att:
+                prev_att.break_minutes = int(prev_att.break_minutes or 0) + actual_break_mins
+        resumed_break = emp.active_break_name or emp.active_break_code or "Break"
+        emp.active_break_code = ""
+        emp.active_break_name = ""
+        emp.active_break_minutes = 0
+        emp.break_started_at = ""
+        emp.break_expected_end_at = ""
+        emp.active_break_att_id = 0
+        emp.break_reason = ""
+        emp.attendance_state = "present"
+        att = HrAttendance(
+            employee_id=emp.id,
+            employee_name=emp.name,
+            country_code=emp.country_code,
+            check_in=now_str,
+            in_mode=req.mode,
+            location_name=req.location_name,
+            gps_coords=req.gps_coords,
+            browser_info=req.browser_info,
+            break_type_name=f"Resumed from {resumed_break}",
+        )
+        db.add(att)
+        db.commit()
+        return {
+            "action": "check_in",
+            "resumed_from_break": True,
+            "break_name": resumed_break,
+            "actual_break_minutes": actual_break_mins,
+            "employee": emp.name,
+            "time": now_str,
+            "server_now_utc": now_utc_str,
+        }
+
+    if emp.attendance_state == "present":
         if cfg.get("single_check_in") and req.mode == "systray":
             raise HTTPException(400, "You've already checked in. Single Check-In mode is enabled.")
-        open_att.check_out = now_str
-        open_att.break_minutes = req.break_minutes
-        try:
-            dt_in = datetime.strptime(open_att.check_in, "%Y-%m-%d %H:%M:%S")
-            dt_out = datetime.strptime(now_str, "%Y-%m-%d %H:%M:%S")
-            hrs = max(0.05, round((dt_out - dt_in).total_seconds() / 3600.0 - (req.break_minutes / 60.0), 2))
-        except Exception:
-            hrs = 8.0
-        open_att.worked_hours = hrs
-        open_att.overtime_hours = max(0.0, round(hrs - 8.0, 2))
+
+        if req.punch_type == "break":
+            req_code = (req.break_code or "").upper().strip()
+            active_breaks = [b for b in break_cfg.get("break_types", []) if b.get("is_active", True)]
+            matched = next(
+                (
+                    b for b in active_breaks
+                    if (req_code and str(b.get("code", "")).upper() == req_code)
+                    or (req.break_name and str(b.get("name", "")).lower() == req.break_name.strip().lower())
+                ),
+                None,
+            )
+            if not matched:
+                if req_code:
+                    raise HTTPException(400, f"Selected break option '{req.break_code}' is unavailable or inactive.")
+                if not active_breaks:
+                    raise HTTPException(400, "No active break options configured in Employee Settings.")
+                matched = active_breaks[0]
+
+            b_code = str(matched["code"]).upper()
+            b_name = matched["name"]
+            emp_overrides = (break_cfg.get("employee_overrides") or {}).get(str(emp.id), {})
+            allowed_mins = max(1, int(emp_overrides.get(b_code) or matched.get("duration_minutes") or 15))
+            hrs = 0.0
+            if open_att:
+                open_att.check_out = now_str
+                open_att.check_out_type = "break"
+                open_att.break_type_code = b_code
+                open_att.break_type_name = b_name
+                open_att.allowed_break_minutes = allowed_mins
+                open_att.break_started_at = now_utc_str
+                try:
+                    dt_in = datetime.strptime(open_att.check_in, "%Y-%m-%d %H:%M:%S")
+                    dt_out = datetime.strptime(now_str, "%Y-%m-%d %H:%M:%S")
+                    hrs = max(0.05, round((dt_out - dt_in).total_seconds() / 3600.0, 2))
+                except Exception:
+                    hrs = 0.25
+                open_att.worked_hours = hrs
+                db.add(HrWorkEntry(
+                    employee_id=emp.id,
+                    employee_name=emp.name,
+                    name=f"Work Session (Before {b_name})",
+                    work_entry_type="WORK100",
+                    date_start=open_att.check_in,
+                    date_stop=now_str,
+                    duration_hours=hrs,
+                    state="draft",
+                ))
+                closed_att = open_att
+            else:
+                closed_att = HrAttendance(
+                    employee_id=emp.id,
+                    employee_name=emp.name,
+                    country_code=emp.country_code,
+                    check_in=now_str,
+                    check_out=now_str,
+                    worked_hours=0.0,
+                    in_mode=req.mode,
+                    location_name=req.location_name,
+                    gps_coords=req.gps_coords,
+                    browser_info=req.browser_info,
+                    check_out_type="break",
+                    break_type_code=b_code,
+                    break_type_name=b_name,
+                    allowed_break_minutes=allowed_mins,
+                    break_started_at=now_utc_str,
+                )
+                db.add(closed_att)
+                db.flush()
+
+            expected_end_utc = now_utc + timedelta(minutes=allowed_mins)
+            emp.attendance_state = "on_break"
+            emp.active_break_code = b_code
+            emp.active_break_name = b_name
+            emp.active_break_minutes = allowed_mins
+            emp.break_started_at = now_utc_str
+            emp.break_expected_end_at = expected_end_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
+            emp.active_break_att_id = closed_att.id
+            emp.break_reason = (req.break_reason or "").strip()[:200]
+            db.commit()
+            return {
+                "action": "break_check_out",
+                "employee": emp.name,
+                "time": now_str,
+                "break_code": b_code,
+                "break_name": b_name,
+                "allowed_minutes": allowed_mins,
+                "break_started_at": emp.break_started_at,
+                "break_expected_end_at": emp.break_expected_end_at,
+                "server_now_utc": now_utc_str,
+                "worked_hours": hrs,
+            }
+
+        if open_att:
+            open_att.check_out = now_str
+            open_att.check_out_type = "shift"
+            open_att.break_minutes = req.break_minutes
+            try:
+                dt_in = datetime.strptime(open_att.check_in, "%Y-%m-%d %H:%M:%S")
+                dt_out = datetime.strptime(now_str, "%Y-%m-%d %H:%M:%S")
+                hrs = max(0.05, round((dt_out - dt_in).total_seconds() / 3600.0 - (req.break_minutes / 60.0), 2))
+            except Exception:
+                hrs = 8.0
+            open_att.worked_hours = hrs
+            open_att.overtime_hours = max(0.0, round(hrs - 8.0, 2))
+            db.add(HrWorkEntry(employee_id=emp.id, employee_name=emp.name, name="Attendance Work Entry", work_entry_type="WORK100", date_start=open_att.check_in, date_stop=now_str, duration_hours=hrs, state="draft"))
+        else:
+            hrs = 0.0
         emp.attendance_state = "out_of_working_hour"
-        db.add(HrWorkEntry(employee_id=emp.id, employee_name=emp.name, name="Attendance Work Entry", work_entry_type="WORK100", date_start=open_att.check_in, date_stop=now_str, duration_hours=hrs, state="draft"))
+        emp.active_break_code = ""
+        emp.active_break_name = ""
+        emp.active_break_minutes = 0
+        emp.break_started_at = ""
+        emp.break_expected_end_at = ""
+        emp.active_break_att_id = 0
+        emp.break_reason = ""
         db.commit()
-        return {"action": "check_out", "employee": emp.name, "time": now_str, "worked_hours": hrs}
+        return {"action": "check_out", "employee": emp.name, "time": now_str, "worked_hours": hrs, "server_now_utc": now_utc_str}
     else:
         att = HrAttendance(
             employee_id=emp.id, employee_name=emp.name, country_code=emp.country_code,
@@ -486,9 +755,143 @@ def punch_attendance(req: PunchRequest, db: Session = Depends(get_db)):
             gps_coords=req.gps_coords, browser_info=req.browser_info,
         )
         emp.attendance_state = "present"
+        emp.active_break_code = ""
+        emp.active_break_name = ""
+        emp.active_break_minutes = 0
+        emp.break_started_at = ""
+        emp.break_expected_end_at = ""
+        emp.active_break_att_id = 0
+        emp.break_reason = ""
         db.add(att)
         db.commit()
-        return {"action": "check_in", "employee": emp.name, "time": now_str}
+        return {"action": "check_in", "employee": emp.name, "time": now_str, "server_now_utc": now_utc_str}
+
+
+@app.get("/api/v1/employee-break-settings")
+def get_employee_break_settings(current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    cfg = _get_break_settings(db)
+    return {
+        "break_types": cfg.get("break_types", []),
+        "employee_overrides": cfg.get("employee_overrides", {}),
+        "can_manage": current_user.get("role_key") == "manager",
+    }
+
+
+@app.post("/api/v1/employee-break-settings/breaks")
+def create_employee_break_option(
+    payload: BreakOptionPayload,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    _require_manager_break_access(db, current_user, "create")
+    name = (payload.name or "").strip()
+    if not name:
+        raise HTTPException(400, "Break option name is required.")
+    duration = int(payload.duration_minutes or 0)
+    if duration < 1 or duration > 480:
+        raise HTTPException(400, "Break duration must be between 1 and 480 minutes.")
+    cfg = _get_break_settings(db)
+    breaks = cfg.get("break_types", [])
+    raw_code = (payload.code or name).upper().strip()
+    code = re.sub(r"[^A-Z0-9]+", "_", raw_code).strip("_") or f"BREAK_{len(breaks) + 1}"
+    if any(str(b.get("code", "")).upper() == code for b in breaks):
+        code = f"{code}_{len(breaks) + 1}"
+    next_id = max((int(b.get("id", 0)) for b in breaks), default=0) + 1
+    new_item = {
+        "id": next_id,
+        "name": name,
+        "code": code,
+        "duration_minutes": duration,
+        "description": (payload.description or "").strip(),
+        "is_active": bool(payload.is_active),
+        "color": payload.color or "amber",
+    }
+    breaks.append(new_item)
+    cfg["break_types"] = breaks
+    saved = _save_break_settings(db, cfg)
+    log_audit(db, current_user, "CREATE_BREAK_OPTION", "employee_break_settings", record_id=str(next_id), new_val=f"{name} ({duration}m)")
+    return {"item": new_item, **saved, "can_manage": True}
+
+
+@app.put("/api/v1/employee-break-settings/breaks/{break_id}")
+def update_employee_break_option(
+    break_id: int,
+    payload: BreakOptionPayload,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    _require_manager_break_access(db, current_user, "edit")
+    name = (payload.name or "").strip()
+    if not name:
+        raise HTTPException(400, "Break option name is required.")
+    duration = int(payload.duration_minutes or 0)
+    if duration < 1 or duration > 480:
+        raise HTTPException(400, "Break duration must be between 1 and 480 minutes.")
+    cfg = _get_break_settings(db)
+    breaks = cfg.get("break_types", [])
+    target = next((b for b in breaks if int(b.get("id", 0)) == break_id), None)
+    if not target:
+        raise HTTPException(404, "Break option not found.")
+    prev = f"{target.get('name')} ({target.get('duration_minutes')}m)"
+    target["name"] = name
+    target["duration_minutes"] = duration
+    target["description"] = (payload.description or "").strip()
+    target["is_active"] = bool(payload.is_active)
+    target["color"] = payload.color or target.get("color", "amber")
+    saved = _save_break_settings(db, cfg)
+    log_audit(db, current_user, "UPDATE_BREAK_OPTION", "employee_break_settings", record_id=str(break_id), prev_val=prev, new_val=f"{name} ({duration}m)")
+    return {"item": target, **saved, "can_manage": True}
+
+
+@app.delete("/api/v1/employee-break-settings/breaks/{break_id}")
+def delete_employee_break_option(
+    break_id: int,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    _require_manager_break_access(db, current_user, "delete")
+    cfg = _get_break_settings(db)
+    breaks = cfg.get("break_types", [])
+    target = next((b for b in breaks if int(b.get("id", 0)) == break_id), None)
+    if not target:
+        raise HTTPException(404, "Break option not found.")
+    remaining = [b for b in breaks if int(b.get("id", 0)) != break_id]
+    if not any(b.get("is_active", True) for b in remaining):
+        raise HTTPException(400, "At least one active break option must remain configured.")
+    cfg["break_types"] = remaining
+    saved = _save_break_settings(db, cfg)
+    log_audit(db, current_user, "DELETE_BREAK_OPTION", "employee_break_settings", record_id=str(break_id), prev_val=str(target.get("name")))
+    return {**saved, "can_manage": True}
+
+
+@app.put("/api/v1/employee-break-settings/employee-overrides/{emp_id}")
+def update_employee_break_overrides(
+    emp_id: int,
+    payload: EmployeeBreakOverridePayload,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    _require_manager_break_access(db, current_user, "edit")
+    emp = db.query(HrEmployee).filter(HrEmployee.id == emp_id).first()
+    if not emp:
+        raise HTTPException(404, "Employee not found.")
+    cfg = _get_break_settings(db)
+    overrides = cfg.setdefault("employee_overrides", {})
+    clean_map = {}
+    for code, mins in (payload.overrides or {}).items():
+        if mins is None or mins == "":
+            continue
+        m_int = int(mins)
+        if m_int < 1 or m_int > 480:
+            raise HTTPException(400, f"Override for {code} must be between 1 and 480 minutes.")
+        clean_map[str(code).upper().strip()] = m_int
+    if clean_map:
+        overrides[str(emp_id)] = clean_map
+    else:
+        overrides.pop(str(emp_id), None)
+    saved = _save_break_settings(db, cfg)
+    log_audit(db, current_user, "UPDATE_EMP_BREAK_OVERRIDE", "employee_break_settings", record_id=str(emp_id), new_val=json.dumps(clean_map))
+    return {**saved, "can_manage": True}
 
 
 @app.put("/api/v1/attendance/{att_id}")

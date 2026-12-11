@@ -29,6 +29,7 @@ DEFAULT_ROLE_PERMISSIONS = {
             "separation": {"view": False, "create": False, "approve": False, "scope": "none"},
             "companies": {"view": False, "create": False, "edit": False, "scope": "none"},
             "settings": {"view": False, "edit": False, "configure": False, "scope": "none"},
+            "break_settings": {"view": True, "create": False, "edit": False, "delete": False, "scope": "own"},
         },
     },
     "manager": {
@@ -46,6 +47,7 @@ DEFAULT_ROLE_PERMISSIONS = {
             "separation": {"view": False, "create": False, "approve": False, "scope": "none"},
             "companies": {"view": False, "create": False, "edit": False, "scope": "none"},
             "settings": {"view": False, "edit": False, "configure": False, "scope": "none"},
+            "break_settings": {"view": True, "create": True, "edit": True, "delete": True, "scope": "assigned_team"},
         },
     },
     "hr_admin": {
@@ -66,6 +68,7 @@ DEFAULT_ROLE_PERMISSIONS = {
             "separation": {"view": True, "create": True, "approve": True, "scope": "company"},
             "companies": {"view": True, "create": False, "edit": False, "scope": "company"},
             "settings": {"view": False, "edit": False, "configure": False, "scope": "none"},
+            "break_settings": {"view": True, "create": False, "edit": False, "delete": False, "scope": "company"},
         },
     },
     "system_admin": {
@@ -83,6 +86,7 @@ DEFAULT_ROLE_PERMISSIONS = {
             "separation": {"view": False, "create": False, "approve": False, "scope": "none"},
             "companies": {"view": True, "create": True, "edit": True, "scope": "system"},
             "settings": {"view": True, "edit": True, "configure": True, "scope": "system"},
+            "break_settings": {"view": True, "create": False, "edit": False, "delete": False, "scope": "system"},
         },
     },
 }
@@ -306,6 +310,9 @@ def upgrade_rbac_for_payroll(db: Session):
         mod_map = cfg[rk].setdefault("modules", {})
         if mod_map.get("payroll") != default_role["modules"]["payroll"]:
             mod_map["payroll"] = default_role["modules"]["payroll"]
+            changed = True
+        if mod_map.get("break_settings") != default_role["modules"]["break_settings"]:
+            mod_map["break_settings"] = default_role["modules"]["break_settings"]
             changed = True
     if changed:
         row.value_json = json.dumps(cfg)
