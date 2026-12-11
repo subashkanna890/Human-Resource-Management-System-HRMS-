@@ -628,9 +628,6 @@ def punch_attendance(req: PunchRequest, db: Session = Depends(get_db)):
         }
 
     if emp.attendance_state == "present":
-        if cfg.get("single_check_in") and req.mode == "systray":
-            raise HTTPException(400, "You've already checked in. Single Check-In mode is enabled.")
-
         if req.punch_type == "break":
             req_code = (req.break_code or "").upper().strip()
             active_breaks = [b for b in break_cfg.get("break_types", []) if b.get("is_active", True)]

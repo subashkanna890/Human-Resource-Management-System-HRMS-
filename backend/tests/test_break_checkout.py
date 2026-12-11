@@ -23,7 +23,7 @@ from app.main import (
 )
 from app.models.models import HrAttendance, HrEmployee
 from app.services.payroll_seed import seed_odoo_payroll_metadata, seed_payroll_engine
-from app.services.rbac import PERSONA_DIRECTORY, upgrade_rbac_for_payroll
+from app.services.rbac import PERSONA_DIRECTORY, set_json_setting, upgrade_rbac_for_payroll
 from app.services.seed import seed_database
 
 
@@ -204,6 +204,28 @@ class TestEmployeeBreakCheckoutAndSettings(unittest.TestCase):
         self.assertEqual(other_out["allowed_minutes"], 20)
         self.db.refresh(emp1)
         self.assertEqual(emp1.break_reason, "Pharmacy visit")
+
+        # Resume work, then enable single_check_in=True and verify systray Check Out & Break Check Out still succeed
+        punch_attendance(PunchRequest(employee_id=1, mode="systray"), db=self.db)
+        set_json_setting(self.db, "attendance_config", {
+            "attendances_from_backend": True,
+            "device_location_tracking": True,
+            "break_management": True,
+            "single_check_in": True,
+        })
+        lunch_with_single = punch_attendance(
+            PunchRequest(employee_id=1, mode="systray", punch_type="break", break_code="LUNCH_BREAK"),
+            db=self.db,
+        )
+        self.assertEqual(lunch_with_single["action"], "break_check_out")
+        punch_attendance(PunchRequest(employee_id=1, mode="systray"), db=self.db)
+        shift_out = punch_attendance(
+            PunchRequest(employee_id=1, mode="systray", punch_type="shift"),
+            db=self.db,
+        )
+        self.assertEqual(shift_out["action"], "check_out")
+        self.db.refresh(emp1)
+        self.assertEqual(emp1.attendance_state, "out_of_working_hour")
 
 
 if __name__ == "__main__":

@@ -146,15 +146,11 @@ export default function AttendanceSystray({ user, data, refresh, notify }) {
   const handlePunchClick = (forceMode = null) => {
     const modeType = forceMode || (isCheckedIn && selectedBreak ? 'break' : 'shift');
     setPendingAction(modeType);
-    if (isCheckedIn && settings.single_check_in) {
-      notify("You've already checked in.");
-      return;
-    }
     if (settings.device_location_tracking && navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (pos) => executePunch(`${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`, modeType),
-        () => setGpsPrompt(true),
-        { timeout: 2500 },
+        () => executePunch('', modeType),
+        { timeout: 1500 },
       );
     } else {
       executePunch('', modeType);
@@ -387,7 +383,7 @@ export default function AttendanceSystray({ user, data, refresh, notify }) {
                     )}
 
                     {/* Break Check Out Selector (Replaces Recent Sessions) */}
-                    {isCheckedIn && !settings.single_check_in ? (
+                    {isCheckedIn ? (
                       <div className="space-y-2.5 border-t border-slate-200 pt-3">
                         <div className="flex items-center justify-between">
                           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
