@@ -233,7 +233,9 @@ class EmployeeCreate(BaseModel):
 
 
 class PunchRequest(BaseModel):
-    employee_id: int
+    employee_id: int = 0
+    user_email: str = ""
+    user_name: str = ""
     mode: str = "systray"  # mobile_app, biometric, web_kiosk, systray
     location_name: str = "Main Office"
     gps_coords: str = ""
@@ -337,7 +339,7 @@ def login(req: LoginRequest, db: Session = Depends(get_db)):
         if sys_u:
             rk = "system_admin" if "sys" in sys_u.role.lower() else "hr_admin" if "admin" in sys_u.role.lower() else "manager" if "manager" in sys_u.role.lower() else "employee"
             emp = db.query(HrEmployee).filter(HrEmployee.work_email.ilike(email)).first()
-            base = {"name": sys_u.name, "role": ROLE_LABELS[rk], "role_key": rk, "country_scope": "ALL", "employee_id": emp.id if emp else 1}
+            base = {"name": sys_u.name, "role": ROLE_LABELS[rk], "role_key": rk, "country_scope": "ALL", "employee_id": emp.id if emp else 0}
         else:
             base = {"name": email.split("@")[0].title(), "role": "Employee", "role_key": "employee", "country_scope": "ALL", "employee_id": 5}
     rbac = get_rbac_config(db)
@@ -419,11 +421,32 @@ def bootstrap(country: str = "ALL", current_user: dict = Depends(get_current_use
     if role_key == "employee":
         corrections = [c for c in corrections if c.get("employee_id") == emp_id]
 
+    current_emp_dict = None
+    current_atts = []
+    if emp_id and emp_id > 0:
+        cur_emp_obj = db.query(HrEmployee).filter(HrEmployee.id == emp_id).first()
+        if cur_emp_obj:
+            current_emp_dict = to_dict(cur_emp_obj)
+            current_atts = [
+                to_dict(a)
+                for a in db.query(HrAttendance)
+                .filter(HrAttendance.employee_id == emp_id)
+                .order_by(HrAttendance.id.desc())
+                .limit(20)
+                .all()
+            ]
+    if not current_emp_dict:
+        virt = _get_virtual_user_profile(db, current_user.get("email", ""), current_user.get("name", "User"))
+        current_emp_dict = {k: v for k, v in virt.items() if k != "sessions"}
+        current_atts = virt.get("sessions", [])[:20]
+
     return {
         "companies": companies,
         "departments": [to_dict(d) for d in db.query(HrDepartment).all()],
         "jobs": [to_dict(j) for j in db.query(HrJob).all()],
         "employees": employees,
+        "current_employee": current_emp_dict,
+        "current_attendances": current_atts,
         "devices": [to_dict(d) for d in db.query(BiometricDevice).all()],
         "attendances": attendances,
         "attendance_corrections": corrections,
@@ -562,18 +585,169 @@ def create_employee(req: EmployeeCreate, db: Session = Depends(get_db)):
     return to_dict(emp)
 
 
+def _resolve_break_choice(break_cfg: dict, req: PunchRequest, override_key: str):
+    req_code = (req.break_code or "").upper().strip()
+    active_breaks = [b for b in break_cfg.get("break_types", []) if b.get("is_active", True)]
+    matched = next(
+        (
+            b for b in active_breaks
+            if (req_code and str(b.get("code", "")).upper() == req_code)
+            or (req.break_name and str(b.get("name", "")).lower() == req.break_name.strip().lower())
+        ),
+        None,
+    )
+    if not matched:
+        if req_code:
+            raise HTTPException(400, f"Selected break option '{req.break_code}' is unavailable or inactive.")
+        if not active_breaks:
+            raise HTTPException(400, "No active break options configured in Break Checkout Settings.")
+        matched = active_breaks[0]
+
+    b_code = str(matched["code"]).upper()
+    b_name = matched["name"]
+    emp_overrides = (break_cfg.get("employee_overrides") or {}).get(override_key, {})
+    allowed_mins = max(1, int(emp_overrides.get(b_code) or matched.get("duration_minutes") or 15))
+    return b_code, b_name, allowed_mins
+
+
+def _get_virtual_user_profile(db: Session, email: str, name: str) -> dict:
+    key = (email or "system@nexushrms.com").lower().strip()
+    all_states = get_json_setting(db, "user_systray_states", {})
+    if key not in all_states:
+        all_states[key] = {
+            "id": 0,
+            "employee_code": "USER",
+            "name": name or key.split("@")[0].title(),
+            "attendance_state": "present",
+            "active_break_code": "",
+            "active_break_name": "",
+            "active_break_minutes": 0,
+            "break_started_at": "",
+            "break_expected_end_at": "",
+            "break_reason": "",
+            "sessions": [],
+        }
+        set_json_setting(db, "user_systray_states", all_states)
+    return all_states[key]
+
+
+def _punch_virtual_user(db: Session, req: PunchRequest, break_cfg: dict, now_str: str, now_utc: datetime, now_utc_str: str) -> dict:
+    key = (req.user_email or "system@nexushrms.com").lower().strip()
+    all_states = get_json_setting(db, "user_systray_states", {})
+    st = all_states.get(key) or _get_virtual_user_profile(db, key, req.user_name)
+    sessions = st.setdefault("sessions", [])
+
+    if st.get("attendance_state") == "on_break":
+        actual_break_mins = 0
+        if st.get("break_started_at"):
+            try:
+                dt_start = datetime.strptime(st["break_started_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+                secs = max(0.0, (now_utc - dt_start).total_seconds())
+                actual_break_mins = max(1, round(secs / 60.0)) if secs >= 30 else 0
+            except Exception:
+                actual_break_mins = int(st.get("active_break_minutes", 0) or 0)
+        if sessions:
+            sessions[0]["break_minutes"] = int(sessions[0].get("break_minutes", 0) or 0) + actual_break_mins
+        resumed = st.get("active_break_name") or "Break"
+        st.update({
+            "attendance_state": "present",
+            "active_break_code": "",
+            "active_break_name": "",
+            "active_break_minutes": 0,
+            "break_started_at": "",
+            "break_expected_end_at": "",
+            "break_reason": "",
+        })
+        all_states[key] = st
+        set_json_setting(db, "user_systray_states", all_states)
+        return {
+            "action": "check_in",
+            "resumed_from_break": True,
+            "break_name": resumed,
+            "actual_break_minutes": actual_break_mins,
+            "employee": st["name"],
+            "time": now_str,
+            "server_now_utc": now_utc_str,
+        }
+
+    if st.get("attendance_state") == "present":
+        if req.punch_type == "break":
+            b_code, b_name, allowed_mins = _resolve_break_choice(break_cfg, req, f"user:{key}")
+            expected_end_utc = now_utc + timedelta(minutes=allowed_mins)
+            st.update({
+                "attendance_state": "on_break",
+                "active_break_code": b_code,
+                "active_break_name": b_name,
+                "active_break_minutes": allowed_mins,
+                "break_started_at": now_utc_str,
+                "break_expected_end_at": expected_end_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "break_reason": (req.break_reason or "").strip()[:200],
+            })
+            sessions.insert(0, {
+                "id": len(sessions) + 1,
+                "check_in": now_str,
+                "check_out": now_str,
+                "check_out_type": "break",
+                "break_type_name": b_name,
+                "worked_hours": 0.0,
+                "break_minutes": 0,
+            })
+            all_states[key] = st
+            set_json_setting(db, "user_systray_states", all_states)
+            return {
+                "action": "break_check_out",
+                "employee": st["name"],
+                "time": now_str,
+                "break_code": b_code,
+                "break_name": b_name,
+                "allowed_minutes": allowed_mins,
+                "break_started_at": st["break_started_at"],
+                "break_expected_end_at": st["break_expected_end_at"],
+                "server_now_utc": now_utc_str,
+                "worked_hours": 0.0,
+            }
+
+        st.update({
+            "attendance_state": "out_of_working_hour",
+            "active_break_code": "",
+            "active_break_name": "",
+            "active_break_minutes": 0,
+            "break_started_at": "",
+            "break_expected_end_at": "",
+            "break_reason": "",
+        })
+        all_states[key] = st
+        set_json_setting(db, "user_systray_states", all_states)
+        return {"action": "check_out", "employee": st["name"], "time": now_str, "worked_hours": 0.0, "server_now_utc": now_utc_str}
+
+    st.update({
+        "attendance_state": "present",
+        "active_break_code": "",
+        "active_break_name": "",
+        "active_break_minutes": 0,
+        "break_started_at": "",
+        "break_expected_end_at": "",
+        "break_reason": "",
+    })
+    all_states[key] = st
+    set_json_setting(db, "user_systray_states", all_states)
+    return {"action": "check_in", "employee": st["name"], "time": now_str, "server_now_utc": now_utc_str}
+
+
 @app.post("/api/v1/attendance/punch")
 def punch_attendance(req: PunchRequest, db: Session = Depends(get_db)):
-    emp = db.query(HrEmployee).filter(HrEmployee.id == req.employee_id).first()
-    if not emp:
-        raise HTTPException(404, "Employee not found")
-    setting_row = db.query(SystemSetting).filter(SystemSetting.key == "attendance_config").first()
-    cfg = json.loads(setting_row.value_json) if setting_row else {}
     break_cfg = _get_break_settings(db)
     now_local = datetime.now()
     now_str = now_local.strftime("%Y-%m-%d %H:%M:%S")
     now_utc = datetime.now(timezone.utc)
     now_utc_str = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    if not req.employee_id or req.employee_id <= 0:
+        return _punch_virtual_user(db, req, break_cfg, now_str, now_utc, now_utc_str)
+
+    emp = db.query(HrEmployee).filter(HrEmployee.id == req.employee_id).first()
+    if not emp:
+        raise HTTPException(404, "Employee not found")
 
     open_att = (
         db.query(HrAttendance)
@@ -629,27 +803,7 @@ def punch_attendance(req: PunchRequest, db: Session = Depends(get_db)):
 
     if emp.attendance_state == "present":
         if req.punch_type == "break":
-            req_code = (req.break_code or "").upper().strip()
-            active_breaks = [b for b in break_cfg.get("break_types", []) if b.get("is_active", True)]
-            matched = next(
-                (
-                    b for b in active_breaks
-                    if (req_code and str(b.get("code", "")).upper() == req_code)
-                    or (req.break_name and str(b.get("name", "")).lower() == req.break_name.strip().lower())
-                ),
-                None,
-            )
-            if not matched:
-                if req_code:
-                    raise HTTPException(400, f"Selected break option '{req.break_code}' is unavailable or inactive.")
-                if not active_breaks:
-                    raise HTTPException(400, "No active break options configured in Employee Settings.")
-                matched = active_breaks[0]
-
-            b_code = str(matched["code"]).upper()
-            b_name = matched["name"]
-            emp_overrides = (break_cfg.get("employee_overrides") or {}).get(str(emp.id), {})
-            allowed_mins = max(1, int(emp_overrides.get(b_code) or matched.get("duration_minutes") or 15))
+            b_code, b_name, allowed_mins = _resolve_break_choice(break_cfg, req, str(emp.id))
             hrs = 0.0
             if open_att:
                 open_att.check_out = now_str

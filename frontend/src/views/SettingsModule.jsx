@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Settings, Users, Shield, Globe, Check, Building2, Plus, Trash2, GitBranch, Activity } from 'lucide-react';
 import { api } from '../api';
 import CompanyBrandingSettingsPanel from './payroll/CompanyBrandingSettingsPanel';
+import EmployeeBreakSettingsPanel from './EmployeeBreakSettingsPanel';
 
 const DEFAULT_ACCESS_RULES = [
   { name: 'hr.employee.user', model: 'Employee Directory', r: true, w: false, c: false, d: false },
@@ -11,7 +12,7 @@ const DEFAULT_ACCESS_RULES = [
   { name: 'hr.payroll.officer', model: 'Payslips & Statutory', r: true, w: true, c: true, d: false },
 ];
 
-export default function SettingsModule({ data, refresh, notify }) {
+export default function SettingsModule({ user, data, refresh, notify }) {
   const [section, setSection] = useState('attendances'); // attendances | users | portal | access
   const [cfg, setCfg] = useState(data?.settings || {});
   const [inviteEmail, setInviteEmail] = useState('');
@@ -132,9 +133,9 @@ export default function SettingsModule({ data, refresh, notify }) {
                 { key: 'attendances_from_backend', title: 'Attendances from Backend', desc: 'Show the red/green Attendance icon in the top navbar for direct Check-In and Check-Out.' },
                 { key: 'device_location_tracking', title: 'Device & Location Tracking', desc: 'Log IP address, browser details, and GPS coordinates on check-in and check-out.' },
                 { key: 'take_pictures_on_checkin', title: 'Take Pictures on Check-In', desc: 'Capture a webcam photo on check-in (gracefully falls back if camera unavailable).' },
-                { key: 'break_management', title: 'Break Management on Checkout', desc: 'Allow employees to record break duration when checking out.' },
+                { key: 'break_management', title: 'Break Check-Out & Timer', desc: 'Enable Lunch Break, Short Break & Other Break checkout options with countdown timer in Systray for all users.' },
                 { key: 'self_attendance_edit', title: 'Self Attendance Edit', desc: 'Allow employees to edit their unvalidated Check-In / Check-Out times in the widget.' },
-                { key: 'single_check_in', title: 'Single Check-In Attendance System', desc: 'Prevent manual check-out from the widget once checked in.' },
+                { key: 'single_check_in', title: 'Single Check-In Mode', desc: 'Encourage single daily shift check-in while still allowing Lunch/Other Break check-outs and end-of-shift Check out.' },
                 { key: 'must_validate_attendances', title: 'Validate Attendances', desc: 'Lock validated attendances so employees can no longer modify them.' },
               ].map((opt) => (
                 <label key={opt.key} className="p-4 flex items-start gap-4 cursor-pointer hover:bg-gray-50">
@@ -150,6 +151,10 @@ export default function SettingsModule({ data, refresh, notify }) {
                   </div>
                 </label>
               ))}
+            </div>
+
+            <div className="bg-white border border-[#E2E8F0] rounded p-5">
+              <EmployeeBreakSettingsPanel user={user} data={data} refresh={refresh} notify={notify} embedded />
             </div>
           </div>
         )}

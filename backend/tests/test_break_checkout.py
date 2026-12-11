@@ -227,6 +227,63 @@ class TestEmployeeBreakCheckoutAndSettings(unittest.TestCase):
         self.db.refresh(emp1)
         self.assertEqual(emp1.attendance_state, "out_of_working_hour")
 
+    def test_03_all_roles_and_virtual_admin_break_checkout_across_country_filters(self):
+        # 1. admin01 (employee_id=0) gets independent current_employee & Break Check Out without affecting emp #1
+        boot_admin = bootstrap(country="IN", current_user=self.admin_user, db=self.db)
+        self.assertIsNotNone(boot_admin.get("current_employee"))
+        self.assertEqual(boot_admin["current_employee"]["id"], 0)
+        self.assertEqual(boot_admin["current_employee"]["attendance_state"], "present")
+
+        admin_brk = punch_attendance(
+            PunchRequest(
+                employee_id=0,
+                user_email=self.admin_user["email"],
+                user_name=self.admin_user["name"],
+                mode="systray",
+                punch_type="break",
+                break_code="LUNCH_BREAK",
+            ),
+            db=self.db,
+        )
+        self.assertEqual(admin_brk["action"], "break_check_out")
+        self.assertEqual(admin_brk["allowed_minutes"], 45)
+        boot_admin_after = bootstrap(country="IN", current_user=self.admin_user, db=self.db)
+        self.assertEqual(boot_admin_after["current_employee"]["attendance_state"], "on_break")
+        self.assertEqual(boot_admin_after["current_employee"]["active_break_name"], "Lunch Break")
+        # Emp #1 (Arjun Mehta) remains untouched by admin01's virtual break
+        emp1 = self.db.query(HrEmployee).filter(HrEmployee.id == 1).first()
+        self.assertEqual(emp1.attendance_state, "present")
+
+        # admin01 checks back in
+        admin_in = punch_attendance(
+            PunchRequest(employee_id=0, user_email=self.admin_user["email"], user_name=self.admin_user["name"], mode="systray"),
+            db=self.db,
+        )
+        self.assertEqual(admin_in["action"], "check_in")
+        self.assertTrue(admin_in["resumed_from_break"])
+
+        # 2. employee01 (Rohan Verma, country SA, employee_id=5) still receives current_employee even if country="IN"
+        boot_emp = bootstrap(country="IN", current_user=self.emp_user, db=self.db)
+        self.assertIsNotNone(boot_emp.get("current_employee"))
+        self.assertEqual(boot_emp["current_employee"]["id"], 5)
+        self.assertEqual(boot_emp["current_employee"]["name"], "Rohan Verma")
+        # Rohan checks in and starts Other Break
+        punch_attendance(PunchRequest(employee_id=5, mode="systray"), db=self.db)
+        emp_brk = punch_attendance(
+            PunchRequest(employee_id=5, mode="systray", punch_type="break", break_code="OTHER_BREAK"),
+            db=self.db,
+        )
+        self.assertEqual(emp_brk["action"], "break_check_out")
+        self.assertEqual(emp_brk["allowed_minutes"], 20)
+
+        # 3. HR Admin (hradmin01, employee_id=2) can also use Lunch Break check out
+        hr_brk = punch_attendance(
+            PunchRequest(employee_id=2, mode="systray", punch_type="break", break_code="LUNCH_BREAK"),
+            db=self.db,
+        )
+        self.assertEqual(hr_brk["action"], "break_check_out")
+        self.assertEqual(hr_brk["allowed_minutes"], 45)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -4,7 +4,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api';
 
-export default function EmployeeBreakSettingsPanel({ user, data, refresh, notify }) {
+export default function EmployeeBreakSettingsPanel({ user, data, refresh, notify, embedded = false }) {
   const isManager = user?.role_key === 'manager';
   const breakSettings = data?.break_settings || {};
   const breakTypes = breakSettings.break_types || [];
@@ -107,16 +107,16 @@ export default function EmployeeBreakSettingsPanel({ user, data, refresh, notify
   };
 
   return (
-    <div className="p-5 lg:p-7 max-w-6xl mx-auto w-full space-y-6">
+    <div className={embedded ? 'w-full space-y-5 pt-2' : 'p-5 lg:p-7 max-w-6xl mx-auto w-full space-y-6'}>
       {/* Header & Access Banner */}
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
           <div className="flex items-center gap-2">
             <Clock className="w-5 h-5 text-blue-600" />
-            <h2 className="text-lg font-bold text-slate-900">Employee Settings — Break Check-Out Configuration</h2>
+            <h2 className="text-lg font-bold text-slate-900">Break Checkout Time Settings</h2>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Configure Break Check-Out options (Lunch Break, Short Break, Other Break) and countdown durations shown in the Attendance systray until Check In.
+            Configure Break Check-Out options (Lunch Break, Short Break, Other Break) and countdown durations shown in the Attendance systray for all users. Create &amp; edit access restricted to Manager.
           </p>
         </div>
 

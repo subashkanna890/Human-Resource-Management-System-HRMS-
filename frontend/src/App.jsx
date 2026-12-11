@@ -149,7 +149,7 @@ export default function App() {
 
   useEffect(() => {
     refresh(country);
-  }, [country, refresh]);
+  }, [country, user?.email, refresh]);
 
   const navigateTo = useCallback((nextApp, filterPreset = 'all') => {
     if (nextApp === 'employees') {
@@ -554,7 +554,7 @@ export default function App() {
           {['recruitment', 'expenses', 'timesheets_fleet', 'separation', 'companies'].includes(activeApp) && (
             <HrOperationsModules activeApp={activeApp} data={data} refresh={refresh} notify={notify} />
           )}
-          {activeApp === 'settings' && <SettingsModule data={data} refresh={refresh} notify={notify} />}
+          {activeApp === 'settings' && <SettingsModule user={user} data={data} refresh={refresh} notify={notify} />}
         </main>
       </div>
 

@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Clock, Fingerprint, RefreshCw, Smartphone, LogIn, LogOut, Plus } from 'lucide-react';
 import { api } from '../api';
+import EmployeeBreakSettingsPanel from './EmployeeBreakSettingsPanel';
 
 export default function AttendanceDevicesModule({ data, refresh, notify, currentUser }) {
-  const [subMenu, setSubMenu] = useState('kiosk'); // kiosk | devices | overtime
+  const [subMenu, setSubMenu] = useState('kiosk'); // kiosk | devices | overtime | break_settings
   const [selectedEmpId, setSelectedEmpId] = useState(currentUser?.employee_id || 1);
   const [mode, setMode] = useState('mobile_app');
   const [syncingId, setSyncingId] = useState(null);
@@ -33,16 +34,17 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
     <div className="space-y-5">
       {/* Sub-Menu Bar */}
       <div className="bg-white border-b border-[#E2E8F0] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 overflow-x-auto">
           {[
             { id: 'kiosk', label: 'Check-In Kiosk & Logs' },
             { id: 'devices', label: 'Biometric Devices' },
             { id: 'overtime', label: 'Overtime & Extra Hours' },
+            { id: 'break_settings', label: 'Break Checkout Settings' },
           ].map((m) => (
             <button
               key={m.id}
               onClick={() => setSubMenu(m.id)}
-              className={`px-3.5 py-1.5 rounded text-sm font-semibold transition ${
+              className={`px-3.5 py-1.5 rounded text-sm font-semibold whitespace-nowrap transition cursor-pointer ${
                 subMenu === m.id ? 'bg-indigo-600/12 text-indigo-600' : 'text-gray-600 hover:bg-gray-100'
               }`}
             >
@@ -223,6 +225,10 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
             </table>
           </div>
         </div>
+      )}
+
+      {subMenu === 'break_settings' && (
+        <EmployeeBreakSettingsPanel user={currentUser} data={data} refresh={refresh} notify={notify} />
       )}
     </div>
   );
