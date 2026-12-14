@@ -291,7 +291,7 @@ export default function App() {
   const hasUnread = (data?.kpis?.pending_leaves || 0) > 0;
 
   return (
-    <div className="h-screen overflow-hidden bg-[var(--bg-subtle)] text-[var(--ink)] flex">
+    <div className="h-screen overflow-hidden bg-[var(--bg)] text-[var(--ink)] flex">
       {passwordOpen && <PasswordDialog onClose={() => setPasswordOpen(false)} onDone={notify} />}
 
       {/* Mobile Overlay Drawer (< 1024px) */}
@@ -299,7 +299,7 @@ export default function App() {
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div className="fixed inset-0 bg-[var(--overlay)]" onClick={() => setMobileNavOpen(false)} />
           <aside className="relative w-[264px] max-w-[85vw] bg-[var(--bg)] border-r border-[var(--border)] flex flex-col h-full overflow-hidden z-10 shadow-[var(--shadow-overlay)]">
-            <div className="h-[72px] pl-[26px] pr-4 flex items-center justify-between border-b border-[var(--border)] shrink-0">
+            <div className="h-[72px] pl-[26px] pr-4 flex items-center justify-between shrink-0">
               <button type="button" onClick={() => navigateTo('home')} className="flex items-center shrink-0 cursor-pointer" aria-label="aixohr home">
                 <Logo variant="full" height={36} />
               </button>
@@ -319,8 +319,8 @@ export default function App() {
 
       {/* Desktop Left Navigation Sidebar (>= 1024px) */}
       {sidebarOpen ? (
-        <aside className="w-[264px] bg-[var(--bg)] border-r border-[var(--border)] shrink-0 hidden lg:flex flex-col h-full overflow-hidden">
-          <div className="h-[72px] pl-[26px] pr-4 flex items-center border-b border-[var(--border)] shrink-0">
+        <aside className="w-[264px] bg-[var(--bg)] shrink-0 hidden lg:flex flex-col h-full overflow-hidden">
+          <div className="h-[72px] pl-[26px] pr-4 flex items-center shrink-0">
             <button type="button" onClick={() => navigateTo('home')} className="flex items-center shrink-0 cursor-pointer" aria-label="aixohr home">
               <Logo variant="full" height={36} />
             </button>
@@ -339,8 +339,8 @@ export default function App() {
           </div>
         </aside>
       ) : (
-        <aside className="w-[72px] bg-[var(--bg)] border-r border-[var(--border)] hidden lg:flex flex-col items-center shrink-0 h-full overflow-hidden">
-          <div className="h-[72px] w-full flex items-center justify-center border-b border-[var(--border)] shrink-0">
+        <aside className="w-[72px] bg-[var(--bg)] hidden lg:flex flex-col items-center shrink-0 h-full overflow-hidden">
+          <div className="h-[72px] w-full flex items-center justify-center shrink-0">
             <button
               type="button"
               onClick={() => navigateTo('home')}
@@ -398,7 +398,7 @@ export default function App() {
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         {/* Top Header (72px) */}
-        <header className="relative h-[72px] bg-[var(--bg)] border-b border-[var(--border)] px-4 sm:px-6 flex items-center justify-between gap-4 shrink-0 z-30">
+        <header className="relative h-[72px] bg-[var(--bg)] px-4 sm:px-6 flex items-center justify-between gap-4 shrink-0 z-30">
           <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
@@ -752,7 +752,7 @@ export default function App() {
         )}
 
         {/* Main Workspace */}
-        <main className="flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden bg-[var(--bg-subtle)]">
+        <main className="flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden bg-[var(--bg-subtle)] lg:rounded-tl-[24px] lg:border-t lg:border-l lg:border-[var(--border)]">
           {activeApp === 'home' && (
             <div className="flex-1 min-h-0 overflow-y-auto nx-scroll">
               <div className="max-w-[1440px] mx-auto w-full p-4 sm:p-6 lg:p-8">
