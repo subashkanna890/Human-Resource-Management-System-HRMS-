@@ -319,30 +319,32 @@ export default function App() {
       {/* Desktop Left Navigation Sidebar (>= 1024px) */}
       {sidebarOpen ? (
         <aside className="w-[264px] bg-[var(--bg)] border-r border-[var(--border)] shrink-0 hidden lg:flex flex-col h-full overflow-hidden">
-          <div className="h-[72px] pl-[26px] pr-4 flex items-center justify-between border-b border-[var(--border)] shrink-0">
+          <div className="h-[72px] pl-[26px] pr-4 flex items-center border-b border-[var(--border)] shrink-0">
             <button type="button" onClick={() => navigateTo('home')} className="flex items-center shrink-0 cursor-pointer" aria-label="aixohr home">
               <Logo variant="full" height={36} />
             </button>
+          </div>
+          {renderSidebarNav()}
+          <div className="shrink-0 border-t border-[var(--border)] p-3 flex items-center justify-center">
             <button
               type="button"
               onClick={() => setSidebarOpen(false)}
               aria-label="Collapse sidebar"
               title="Collapse sidebar"
-              className="min-w-[36px] min-h-[36px] rounded-[var(--radius-control)] flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--bg-soft)] hover:text-[var(--ink)] transition-colors cursor-pointer"
+              className="w-11 h-11 rounded-[var(--radius-control)] bg-[#D4147A] hover:bg-[#B51067] text-white flex items-center justify-center transition-colors cursor-pointer"
             >
-              <ChevronLeft className="w-5 h-5" strokeWidth={1.75} />
+              <ChevronLeft className="w-5 h-5" strokeWidth={2} />
             </button>
           </div>
-          {renderSidebarNav()}
         </aside>
       ) : (
         <aside className="w-[72px] bg-[var(--bg)] border-r border-[var(--border)] hidden lg:flex flex-col items-center shrink-0 h-full overflow-hidden">
           <div className="h-[72px] w-full flex items-center justify-center border-b border-[var(--border)] shrink-0">
             <button
               type="button"
-              onClick={() => setSidebarOpen(true)}
-              aria-label="Expand sidebar"
-              title="Expand sidebar"
+              onClick={() => navigateTo('home')}
+              aria-label="aixohr home"
+              title="aixohr"
               className="w-11 h-11 rounded-[var(--radius-control)] flex items-center justify-center hover:bg-[var(--bg-soft)] transition-colors cursor-pointer"
             >
               <Logo variant="icon" height={36} />
@@ -378,6 +380,17 @@ export default function App() {
               </button>
             ))}
           </nav>
+          <div className="w-full shrink-0 border-t border-[var(--border)] py-3 flex items-center justify-center">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Expand sidebar"
+              title="Expand sidebar"
+              className="w-11 h-11 rounded-[var(--radius-control)] bg-[#D4147A] hover:bg-[#B51067] text-white flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <ChevronRight className="w-5 h-5" strokeWidth={2} />
+            </button>
+          </div>
         </aside>
       )}
 
@@ -406,22 +419,14 @@ export default function App() {
               </button>
             )}
 
-            <div className="flex items-center gap-2 text-[14px] min-w-0 whitespace-nowrap">
-              <button
-                type="button"
-                onClick={() => navigateTo('home')}
-                className="text-[var(--text-muted)] hover:text-[var(--brand-magenta)] font-bold hidden xl:inline transition-colors cursor-pointer shrink-0"
-              >
-                aixohr
-              </button>
-              <span className="text-[var(--border-strong)] hidden xl:inline shrink-0">/</span>
-              <span className="font-extrabold text-[var(--ink)] truncate">{currentTitle}</span>
-            </div>
+            <h1 className="text-[16px] font-extrabold text-[var(--ink)] truncate whitespace-nowrap leading-none">
+              {currentTitle}
+            </h1>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
             {/* Pill Search */}
-            <div className="relative hidden xl:block w-[248px] 2xl:w-72 shrink-0">
+            <div className="relative hidden xl:block w-[264px] 2xl:w-72 shrink-0">
               <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} />
               <input
                 ref={searchRef}
@@ -566,24 +571,20 @@ export default function App() {
 
             <AttendanceSystray user={user} data={data} refresh={refresh} notify={notify} />
 
-            {/* User Profile Dropdown */}
-            <div className="relative" ref={userMenuRef}>
+            {/* User Profile Dropdown (First-letter circular avatar button only) */}
+            <div className="relative shrink-0" ref={userMenuRef}>
               <button
                 type="button"
                 onClick={() => {
                   setUserMenuOpen((o) => !o);
                   setNotifOpen(false);
+                  setCompanyMenuOpen(false);
                 }}
-                aria-label="User menu"
-                className="min-h-[44px] flex items-center gap-2.5 bg-[var(--bg)] hover:bg-[var(--bg-soft)] border border-[var(--border)] pl-2 pr-3 py-1 rounded-[var(--radius-pill)] transition-colors cursor-pointer"
+                aria-label={user.name ? `User menu (${user.name})` : 'User menu'}
+                title={user.name || 'User menu'}
+                className="w-11 h-11 rounded-full bg-[#D4147A] hover:bg-[#B51067] text-white font-extrabold text-[15px] leading-none flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
-                <span className="w-8 h-8 rounded-full bg-[#D4147A] text-white font-extrabold text-[13px] flex items-center justify-center shrink-0">
-                  {(user.name || 'U')[0].toUpperCase()}
-                </span>
-                <span className="hidden md:inline text-[13px] font-bold text-[var(--ink)] whitespace-nowrap max-w-[160px] truncate">
-                  {user.name}
-                </span>
-                <ChevronDown className="w-4 h-4 text-[var(--text-muted)] shrink-0" strokeWidth={1.75} />
+                {(user.name || 'U')[0].toUpperCase()}
               </button>
 
               {userMenuOpen && (
