@@ -9,12 +9,11 @@ All CSS custom properties live in [tokens.css](src/styles/tokens.css) and reusab
 
 | Asset | Path | Usage |
 |---|---|---|
-| Full Logo (transparent) | `/aixohr-logo-transparent.png` | Expanded sidebar header, landing page header & footer (placed on `#FFFFFF` only) |
-| Full Logo (white bg) | `/aixohr-logo.png` | Available verbatim for light exports |
-| Icon Mark | `/aixohr-icon.svg` | Collapsed sidebar header, browser favicon |
-| App Icon | `/aixohr-app-icon.svg` | Apple touch icon & app icon |
+| Full Logo (light theme) | `/assets/brand/aixohr-logo-light-mode.png` | Transparent RGBA, icon + near-black wordmark for light surfaces |
+| Full Logo (dark theme) | `/assets/brand/aixohr-logo-dark-mode.png` | Transparent RGBA, icon + white wordmark for dark surfaces |
+| Icon Mark (transparent) | `/assets/brand/aixohr-icon-transparent.png` | Collapsed sidebar, favicon, apple-touch-icon, small spaces |
 
-Do **not** redraw, recolor, stretch, or add effects to the supplied brand files.
+Use the reusable `<Logo variant="full" | "icon" height={36} surface="auto" | "light" | "dark" />` component (`src/components/Logo.jsx`). Do **not** redraw, recolor, stretch, crop, wrap in a background pill, or apply CSS filters/shadows/borders to the logo.
 
 ---
 

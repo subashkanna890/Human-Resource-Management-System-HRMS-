@@ -212,13 +212,24 @@
   border-color: #ECE7EA !important;
 }
 
-/* Keep the unmodified dark-wordmark aixohr logo crisp inside Dark Mode sidebars */
-.theme-dark .ax-brand-plate {
-  background-color: #FFFFFF;
-  padding: 4px 10px;
-  border-radius: 10px;
-  display: inline-flex;
-  align-items: center;
+/* Theme-aware aixohr logo switching (uses existing .theme-dark class, zero CSS filters or background boxes) */
+.ax-logo-light {
+  display: inline-block;
+}
+.ax-logo-dark {
+  display: none;
+}
+.theme-dark .ax-logo-light {
+  display: none;
+}
+.theme-dark .ax-logo-dark {
+  display: inline-block;
+}
+.ax-landing-light .ax-logo-light {
+  display: inline-block;
+}
+.ax-landing-light .ax-logo-dark {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

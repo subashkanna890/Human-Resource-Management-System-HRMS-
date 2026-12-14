@@ -1,4 +1,4 @@
-import Brand from './components/Brand';
+import Logo from './components/Logo';
 import PasswordDialog from './components/PasswordDialog';
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { activeCompanyId, saveCompanyId, scopeToCompany } from './utils/companyScope';
@@ -298,9 +298,9 @@ export default function App() {
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div className="fixed inset-0 bg-[var(--overlay)]" onClick={() => setMobileNavOpen(false)} />
           <aside className="relative w-[264px] max-w-[85vw] bg-[var(--bg)] border-r border-[var(--border)] flex flex-col h-full overflow-hidden z-10 shadow-[var(--shadow-overlay)]">
-            <div className="h-[72px] px-5 flex items-center justify-between border-b border-[var(--border)] shrink-0">
+            <div className="h-[72px] pl-[26px] pr-4 flex items-center justify-between border-b border-[var(--border)] shrink-0">
               <button type="button" onClick={() => navigateTo('home')} className="flex items-center shrink-0 cursor-pointer" aria-label="aixohr home">
-                <Brand heightClass="h-8" lightPlate />
+                <Logo variant="full" height={36} />
               </button>
               <button
                 type="button"
@@ -319,9 +319,9 @@ export default function App() {
       {/* Desktop Left Navigation Sidebar (>= 1024px) */}
       {sidebarOpen ? (
         <aside className="w-[264px] bg-[var(--bg)] border-r border-[var(--border)] shrink-0 hidden lg:flex flex-col h-full overflow-hidden">
-          <div className="h-[72px] px-5 flex items-center justify-between border-b border-[var(--border)] shrink-0">
+          <div className="h-[72px] pl-[26px] pr-4 flex items-center justify-between border-b border-[var(--border)] shrink-0">
             <button type="button" onClick={() => navigateTo('home')} className="flex items-center shrink-0 cursor-pointer" aria-label="aixohr home">
-              <Brand heightClass="h-8" lightPlate />
+              <Logo variant="full" height={36} />
             </button>
             <button
               type="button"
@@ -345,7 +345,7 @@ export default function App() {
               title="Expand sidebar"
               className="w-11 h-11 rounded-[var(--radius-control)] flex items-center justify-center hover:bg-[var(--bg-soft)] transition-colors cursor-pointer"
             >
-              <Brand collapsed />
+              <Logo variant="icon" height={36} />
             </button>
           </div>
           <nav className="flex-1 min-h-0 py-4 px-2 space-y-1.5 overflow-y-auto nx-scroll flex flex-col items-center w-full" aria-label="Collapsed navigation">

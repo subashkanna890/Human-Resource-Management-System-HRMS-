@@ -1,4 +1,4 @@
-import Brand from './Brand';
+import Logo from './Logo';
 import ForgotPassword from './ForgotPassword';
 import React, { useState } from 'react';
 import {
@@ -185,8 +185,8 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
       {/* Sticky Minimalist Header */}
       <header className="sticky top-0 z-30 bg-[var(--bg)]/95 backdrop-blur border-b border-[var(--border)]">
         <div className="max-w-[1320px] mx-auto px-5 sm:px-8 h-20 flex items-center justify-between gap-6">
-          <div className="flex flex-col leading-none">
-            <Brand heightClass="h-9" />
+          <div className="flex flex-col items-start leading-none">
+            <Logo variant="full" height={36} surface="light" />
             <span className="text-[10px] font-bold tracking-[0.22em] text-[var(--text-muted)] uppercase mt-1 pl-0.5">
               PEOPLE · PAYROLL · COMPLIANCE
             </span>
@@ -606,7 +606,7 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
       <footer id="mobile" className="bg-[var(--bg)] text-[var(--text-muted)]">
         <div className="max-w-[1320px] mx-auto px-5 sm:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px] font-semibold">
           <div className="flex items-center gap-3">
-            <Brand heightClass="h-6" />
+            <Logo variant="full" height={24} surface="light" />
             <span className="text-[var(--border-strong)]">|</span>
             <span className="inline-flex items-center gap-1.5">
               <Smartphone className="w-4 h-4 text-[var(--brand-magenta)]" strokeWidth={1.75} />
