@@ -112,6 +112,7 @@ export default function App() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [expandedGroups, setExpandedGroups] = useState({ core: true, time: true, comp: true, admin: true });
   const [globalQuery, setGlobalQuery] = useState('');
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const searchRef = useRef(null);
   const notifRef = useRef(null);
   const userMenuRef = useRef(null);
@@ -325,13 +326,13 @@ export default function App() {
             </button>
           </div>
           {renderSidebarNav()}
-          <div className="shrink-0 border-t border-[var(--border)] p-3 flex items-center justify-center">
+          <div className="shrink-0 py-1 flex items-center justify-center">
             <button
               type="button"
               onClick={() => setSidebarOpen(false)}
               aria-label="Collapse sidebar"
               title="Collapse sidebar"
-              className="w-11 h-11 rounded-[var(--radius-control)] bg-[#D4147A] hover:bg-[#B51067] text-white flex items-center justify-center transition-colors cursor-pointer"
+              className="ax-sidebar-toggle"
             >
               <ChevronLeft className="w-5 h-5" strokeWidth={2} />
             </button>
@@ -380,13 +381,13 @@ export default function App() {
               </button>
             ))}
           </nav>
-          <div className="w-full shrink-0 border-t border-[var(--border)] py-3 flex items-center justify-center">
+          <div className="w-full shrink-0 py-1 flex items-center justify-center">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
               aria-label="Expand sidebar"
               title="Expand sidebar"
-              className="w-11 h-11 rounded-[var(--radius-control)] bg-[#D4147A] hover:bg-[#B51067] text-white flex items-center justify-center transition-colors cursor-pointer"
+              className="ax-sidebar-toggle"
             >
               <ChevronRight className="w-5 h-5" strokeWidth={2} />
             </button>
@@ -397,8 +398,8 @@ export default function App() {
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         {/* Top Header (72px) */}
-        <header className="h-[72px] bg-[var(--bg)] border-b border-[var(--border)] px-4 sm:px-6 flex items-center justify-between gap-4 shrink-0 z-30">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="relative h-[72px] bg-[var(--bg)] border-b border-[var(--border)] px-4 sm:px-6 flex items-center justify-between gap-4 shrink-0 z-30">
+          <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
@@ -419,14 +420,14 @@ export default function App() {
               </button>
             )}
 
-            <h1 className="text-[16px] font-extrabold text-[var(--ink)] truncate whitespace-nowrap leading-none">
+            <h1 className="text-[16px] font-extrabold text-[var(--ink)] whitespace-nowrap leading-none shrink-0">
               {currentTitle}
             </h1>
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-            {/* Pill Search */}
-            <div className="relative hidden xl:block w-[264px] 2xl:w-72 shrink-0">
+          <div className="flex-1 min-w-0 ml-auto flex items-center justify-end gap-2.5 sm:gap-3">
+            {/* Pill Search (>= 640px: grows left toward page title, capped at 640px) */}
+            <div className="relative hidden sm:block flex-1 min-w-0 xl:min-w-[360px] max-w-[640px]">
               <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} />
               <input
                 ref={searchRef}
@@ -456,6 +457,16 @@ export default function App() {
                 </div>
               )}
             </div>
+
+            {/* Mobile Search Icon Button (< 640px) */}
+            <button
+              type="button"
+              onClick={() => setMobileSearchOpen((o) => !o)}
+              aria-label="Open search"
+              className="sm:hidden min-w-[44px] min-h-[44px] rounded-[var(--radius-pill)] hover:bg-[var(--bg-soft)] text-[var(--ink)] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            >
+              <Search className="w-5 h-5" strokeWidth={1.75} />
+            </button>
 
             {/* All Companies Selector (custom pill dropdown for consistent cross-browser chevron alignment) */}
             <div className="relative hidden sm:block shrink-0" ref={companyMenuRef}>
@@ -689,6 +700,56 @@ export default function App() {
             </div>
           </div>
         </header>
+
+        {/* Expandable Search Bar for Mobile (< 640px) */}
+        {mobileSearchOpen && (
+          <div className="sm:hidden bg-[var(--bg)] border-b border-[var(--border)] px-4 py-2.5 shrink-0 relative z-20">
+            <div className="relative flex items-center gap-2">
+              <div className="relative flex-1 min-w-0">
+                <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} />
+                <input
+                  autoFocus
+                  value={globalQuery}
+                  onChange={(e) => setGlobalQuery(e.target.value)}
+                  placeholder="Search employees or modules..."
+                  aria-label="Search employees or modules"
+                  className="ax-pill-input w-full pl-10 pr-4 text-[13px] font-semibold placeholder:text-[var(--text-muted)]"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileSearchOpen(false);
+                  setGlobalQuery('');
+                }}
+                aria-label="Close search"
+                className="min-w-[44px] min-h-[44px] rounded-[var(--radius-pill)] hover:bg-[var(--bg-soft)] text-[var(--text-muted)] flex items-center justify-center shrink-0 cursor-pointer"
+              >
+                <X className="w-5 h-5" strokeWidth={1.75} />
+              </button>
+            </div>
+            {searchMatches.length > 0 && (
+              <div className="absolute left-4 right-4 mt-2 bg-[var(--bg)] border border-[var(--border)] rounded-[var(--radius-card)] shadow-[var(--shadow-overlay)] py-2 z-50 text-[13px]">
+                {searchMatches.map((m, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => {
+                      setGlobalQuery('');
+                      setMobileSearchOpen(false);
+                      setTargetEmpId(m.empId || null);
+                      navigateTo(m.app);
+                    }}
+                    className="w-full text-left px-4 py-2.5 hover:bg-[var(--bg-soft)] flex items-center justify-between gap-2 cursor-pointer transition-colors"
+                  >
+                    <span className="font-bold text-[var(--ink)] truncate">{m.label}</span>
+                    <span className="text-[11px] text-[var(--brand-magenta)] font-extrabold uppercase shrink-0">{m.type}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Main Workspace */}
         <main className="flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden bg-[var(--bg-subtle)]">

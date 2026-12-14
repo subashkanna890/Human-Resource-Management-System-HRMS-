@@ -305,6 +305,35 @@ select:not(.ax-pill-input) {
   background-color: var(--brand-magenta);
 }
 
+/* Sidebar bottom collapse/expand toggle (icon-only, no box or border) */
+.ax-sidebar-toggle {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color var(--transition-fast);
+}
+.theme-dark .ax-sidebar-toggle {
+  color: #FFFFFF;
+}
+.ax-sidebar-toggle:hover {
+  color: var(--brand-magenta);
+  background-color: transparent;
+}
+.ax-sidebar-toggle:focus-visible {
+  color: var(--brand-magenta);
+  background-color: transparent;
+  outline: 2px solid var(--brand-magenta);
+  outline-offset: -8px;
+  border-radius: 6px;
+}
+
 /* Admin quick action rows hover effect */
 .ax-action-row {
   background-color: var(--bg-soft);
