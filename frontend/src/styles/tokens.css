@@ -1,0 +1,231 @@
+/* aixohr Global Design Tokens
+ * Single source of truth for brand, neutral, status, typography, radii, spacing, and motion.
+ * Never hard-code brand colors inside screens — always reference these CSS custom properties.
+ */
+
+:root {
+  /* Brand Colors */
+  --brand-magenta: #D4147A;
+  --brand-magenta-hover: #B51067;
+  --brand-magenta-soft: #FCEAF3;
+  --brand-orange: #FF5722;
+  --brand-orange-soft: #FFF1EB;
+  --brand-gold: #FFB800;
+  --brand-gold-soft: #FFF8E1;
+  --brand-gradient: linear-gradient(90deg, #D4147A 0%, #FF5722 52%, #FFB800 100%);
+
+  /* Neutrals */
+  --ink: #111111;
+  --ink-soft: #262229;
+  --text-muted: #5B5560;
+  --bg: #FFFFFF;
+  --bg-soft: #FFF6F0;
+  --bg-subtle: #F7F4F5;
+  --border: #ECE7EA;
+  --border-strong: #D9D1D6;
+
+  /* Status Only (never use as brand color) */
+  --success: #1F9D55;
+  --success-text: #166534;
+  --success-soft: #EAF8F0;
+  --success-border: #BCE6CD;
+
+  --warning: #B45309;
+  --warning-text: #92400E;
+  --warning-soft: #FEF5E7;
+  --warning-border: #F6D8A4;
+
+  --danger: #D92D20;
+  --danger-text: #B42318;
+  --danger-soft: #FEF0EE;
+  --danger-border: #F7C7C3;
+
+  --info: #2563EB;
+  --info-text: #1D4ED8;
+  --info-soft: #EEF4FF;
+  --info-border: #C4D8FE;
+
+  /* Overlay */
+  --overlay: rgba(17, 17, 17, 0.40);
+
+  /* Typography */
+  --font-sans: 'Nunito', 'Noto Sans Arabic', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Type Scale */
+  --text-page-title: 1.75rem;   /* 28px */
+  --text-section-title: 1.25rem;/* 20px */
+  --text-card-label: 0.75rem;   /* 12px */
+  --text-kpi: 2.5rem;           /* 40px */
+  --text-body: 0.875rem;        /* 14px */
+  --text-caption: 0.75rem;      /* 12px */
+
+  /* Spacing Grid (8px base) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* Layout */
+  --sidebar-width: 264px;
+  --sidebar-collapsed-width: 72px;
+  --topbar-height: 72px;
+  --content-max-width: 1440px;
+  --touch-target: 44px;
+
+  /* Shape & Radii */
+  --radius-card: 16px;
+  --radius-control: 12px;
+  --radius-pill: 999px;
+
+  /* Elevation (flat by default, subtle lift on hover only) */
+  --shadow-none: none;
+  --shadow-hover: 0 1px 2px rgba(17, 17, 17, 0.04);
+  --shadow-overlay: 0 12px 32px rgba(17, 17, 17, 0.12);
+
+  /* Focus Ring */
+  --focus-ring: 0 0 0 2px var(--brand-magenta);
+  --focus-ring-soft: 0 0 0 3px rgba(212, 20, 122, 0.18);
+
+  /* Motion */
+  --transition-fast: 150ms ease;
+
+  /* Legacy alias mappings so existing styles stay in sync */
+  --nx-primary: var(--brand-magenta);
+  --nx-primary-hover: var(--brand-magenta-hover);
+  --nx-primary-soft: var(--bg-soft);
+  --nx-bg: var(--bg-subtle);
+  --nx-surface: var(--bg);
+  --nx-border: var(--border);
+  --nx-text: var(--ink);
+  --nx-muted: var(--text-muted);
+
+  /* Chart Series Order */
+  --chart-1: #D4147A;
+  --chart-2: #FF5722;
+  --chart-3: #FFB800;
+  --chart-4: #111111;
+  --chart-5: #8E8793;
+
+  color-scheme: light;
+}
+
+/* Dark Mode Token Overrides (keeps visual mode toggle crisp and accessible) */
+.theme-dark {
+  --ink: #FAF8F9;
+  --ink-soft: #EDE7EB;
+  --text-muted: #B9AFB6;
+  --bg: #181418;
+  --bg-soft: #261D22;
+  --bg-subtle: #110E11;
+  --border: #33282F;
+  --border-strong: #473942;
+
+  --brand-magenta: #F04B9F;
+  --brand-magenta-hover: #FF6BB5;
+  --brand-magenta-soft: rgba(212, 20, 122, 0.22);
+  --brand-orange-soft: rgba(255, 87, 34, 0.18);
+  --brand-gold-soft: rgba(255, 184, 0, 0.18);
+
+  --success-text: #6EE7A0;
+  --success-soft: rgba(31, 157, 85, 0.18);
+  --success-border: rgba(110, 231, 160, 0.30);
+
+  --warning-text: #FCD34D;
+  --warning-soft: rgba(180, 83, 9, 0.22);
+  --warning-border: rgba(252, 211, 77, 0.30);
+
+  --danger-text: #FCA5A5;
+  --danger-soft: rgba(217, 45, 32, 0.20);
+  --danger-border: rgba(252, 165, 165, 0.32);
+
+  --info-text: #93C5FD;
+  --info-soft: rgba(37, 99, 235, 0.22);
+  --info-border: rgba(147, 197, 253, 0.32);
+
+  --overlay: rgba(0, 0, 0, 0.65);
+
+  --nx-primary: #D4147A;
+  --nx-primary-hover: #B51067;
+  --nx-primary-soft: var(--bg-soft);
+  --nx-bg: var(--bg-subtle);
+  --nx-surface: var(--bg);
+  --nx-border: var(--border);
+  --nx-text: var(--ink);
+  --nx-muted: var(--text-muted);
+
+  color-scheme: dark;
+}
+
+/* Force clean light brand palette on the public landing page regardless of saved dark mode */
+.ax-landing-light {
+  --ink: #111111;
+  --ink-soft: #262229;
+  --text-muted: #5B5560;
+  --bg: #FFFFFF;
+  --bg-soft: #FFF6F0;
+  --bg-subtle: #F7F4F5;
+  --border: #ECE7EA;
+  --border-strong: #D9D1D6;
+  --brand-magenta: #D4147A;
+  --brand-magenta-hover: #B51067;
+  --brand-magenta-soft: #FCEAF3;
+  --brand-orange: #FF5722;
+  --brand-gold: #FFB800;
+  --success: #1F9D55;
+  --success-text: #166534;
+  --success-soft: #EAF8F0;
+  --success-border: #BCE6CD;
+  --warning: #B45309;
+  --warning-text: #92400E;
+  --warning-soft: #FEF5E7;
+  --warning-border: #F6D8A4;
+  --danger: #D92D20;
+  --danger-text: #B42318;
+  --danger-soft: #FEF0EE;
+  --danger-border: #F7C7C3;
+  --overlay: rgba(17, 17, 17, 0.40);
+  color-scheme: light;
+}
+
+.theme-dark .ax-landing-light header,
+.theme-dark .ax-landing-light footer {
+  background-color: #FFFFFF !important;
+  border-color: #ECE7EA !important;
+  color: #111111 !important;
+}
+.theme-dark .ax-landing-light nav a {
+  color: #111111 !important;
+}
+.theme-dark .ax-landing-light nav a:hover {
+  color: #D4147A !important;
+}
+.theme-dark .ax-landing-light input,
+.theme-dark .ax-landing-light select,
+.theme-dark .ax-landing-light textarea {
+  background-color: #FFFFFF !important;
+  color: #111111 !important;
+  border-color: #ECE7EA !important;
+}
+
+/* Keep the unmodified dark-wordmark aixohr logo crisp inside Dark Mode sidebars */
+.theme-dark .ax-brand-plate {
+  background-color: #FFFFFF;
+  padding: 4px 10px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

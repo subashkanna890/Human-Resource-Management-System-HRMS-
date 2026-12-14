@@ -574,7 +574,7 @@ export default function PayrollProcessingTab({
 
   const renderPrimaryActions = (r) => {
     const secBtn = 'px-2 py-1 rounded border border-slate-200 text-[11px] font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap cursor-pointer inline-flex items-center gap-1';
-    const priBtn = 'inline-flex items-center gap-1 px-2 py-1 rounded bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-[11px] font-semibold whitespace-nowrap cursor-pointer';
+    const priBtn = 'inline-flex items-center gap-1 px-2 py-1 rounded bg-[#D4147A] hover:bg-[#B51067] text-white text-[11px] font-semibold whitespace-nowrap cursor-pointer';
     if (r.status === 'draft') {
       return (
         <>
@@ -674,7 +674,7 @@ export default function PayrollProcessingTab({
         <>
           <button
             onClick={() => onSwitchTab?.('payslips')}
-            className="px-2 py-1 rounded border border-slate-200 text-[11px] font-semibold text-[#1D4ED8] hover:bg-blue-50 whitespace-nowrap cursor-pointer"
+            className="px-2 py-1 rounded border border-slate-200 text-[11px] font-semibold text-[var(--brand-magenta)] hover:bg-[var(--bg-soft)] whitespace-nowrap cursor-pointer"
           >
             View Payslips
           </button>
@@ -692,7 +692,7 @@ export default function PayrollProcessingTab({
           </button>
           <button
             onClick={() => onSwitchTab?.('payslips')}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded border border-blue-200 bg-blue-50 text-[11px] font-semibold text-[#1D4ED8] hover:bg-blue-100 whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[var(--border)] bg-[var(--bg-soft)] text-[11px] font-semibold text-[var(--brand-magenta)] hover:bg-[var(--bg-soft)] whitespace-nowrap cursor-pointer"
           >
             Payslips
           </button>
@@ -721,14 +721,14 @@ export default function PayrollProcessingTab({
             value: kpiSummary.employees.toLocaleString('en-IN'),
             sub: kpiSummary.runCount > 0 ? `Across ${kpiSummary.runCount} active run${kpiSummary.runCount > 1 ? 's' : ''}` : 'No active payroll run',
             icon: Users,
-            tone: 'text-[#1D4ED8] bg-blue-50 border-blue-100',
+            tone: 'text-[var(--brand-magenta)] bg-[var(--bg-soft)] border-[var(--border)]',
           },
           {
             label: 'Gross Salary',
             value: formatInr(kpiSummary.gross),
             sub: kpiSummary.runCount > 0 ? 'Earned gross payroll' : 'Awaiting run calculation',
             icon: IndianRupee,
-            tone: 'text-[#1D4ED8] bg-blue-50 border-blue-100',
+            tone: 'text-[var(--brand-magenta)] bg-[var(--bg-soft)] border-[var(--border)]',
           },
           {
             label: 'Total Deductions',
@@ -749,7 +749,7 @@ export default function PayrollProcessingTab({
             value: formatInr(kpiSummary.netPayable),
             sub: kpiSummary.runCount > 0 ? 'Disbursable take-home total' : 'No payable run yet',
             icon: Wallet,
-            tone: 'text-[#1D4ED8] bg-[#EFF6FF] border-[#BFDBFE]',
+            tone: 'text-[var(--brand-magenta)] bg-[var(--bg-soft)] border-[var(--border)]',
             highlight: true,
           },
         ].map((card) => {
@@ -758,7 +758,7 @@ export default function PayrollProcessingTab({
             <div
               key={card.label}
               className={`bg-white border rounded-xl p-4 shadow-xs transition ${
-                card.highlight ? 'border-[#BFDBFE]' : 'border-[#E2E8F0]'
+                card.highlight ? 'border-[var(--border)]' : 'border-[var(--border)]'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -767,7 +767,7 @@ export default function PayrollProcessingTab({
                   <Icon className="w-3.5 h-3.5" />
                 </span>
               </div>
-              <div className={`text-xl font-bold tabular-nums mt-2 ${card.highlight ? 'text-[#1D4ED8]' : 'text-slate-900'}`}>
+              <div className={`text-xl font-bold tabular-nums mt-2 ${card.highlight ? 'text-[var(--brand-magenta)]' : 'text-slate-900'}`}>
                 {card.value}
               </div>
               <div className="text-[11px] text-slate-500 mt-1 truncate">{card.sub}</div>
@@ -777,7 +777,7 @@ export default function PayrollProcessingTab({
       </div>
 
       {/* 2. Payroll Period Control Panel */}
-      <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-xs space-y-3">
+      <div className="bg-white border border-[var(--border)] rounded-xl p-4 shadow-xs space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div>
             <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1 whitespace-nowrap">
@@ -786,7 +786,7 @@ export default function PayrollProcessingTab({
             <select
               value={periodFilter}
               onChange={(e) => setPeriodFilter(e.target.value)}
-              className="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-[#1D4ED8]"
+              className="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-[var(--brand-magenta)]"
             >
               <option value="ALL">All Periods ({periods.length})</option>
               {periods.map((p) => (
@@ -803,7 +803,7 @@ export default function PayrollProcessingTab({
             <select
               value={deptFilter}
               onChange={(e) => setDeptFilter(e.target.value)}
-              className="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-[#1D4ED8]"
+              className="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-[var(--brand-magenta)]"
             >
               <option value="ALL">All Departments</option>
               {deptOptions.map((d) => (
@@ -818,7 +818,7 @@ export default function PayrollProcessingTab({
             <select
               value={locationFilter}
               onChange={(e) => setLocationFilter(e.target.value)}
-              className="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-[#1D4ED8]"
+              className="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-[var(--brand-magenta)]"
             >
               <option value="ALL">All Locations</option>
               {locationOptions.map((loc) => (
@@ -833,7 +833,7 @@ export default function PayrollProcessingTab({
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-[#1D4ED8]"
+              className="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-[var(--brand-magenta)]"
             >
               <option value="ALL">All Categories</option>
               {categoryOptions.map((cat) => (
@@ -863,7 +863,7 @@ export default function PayrollProcessingTab({
                     setShowRunModal(true);
                   }}
                   disabled={periods.length === 0}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-50 text-white text-xs font-semibold shadow-xs transition cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#D4147A] hover:bg-[#B51067] disabled:opacity-50 text-white text-xs font-semibold shadow-xs transition cursor-pointer whitespace-nowrap"
                 >
                   <Calculator className="w-3.5 h-3.5" /> Create Payroll Run
                 </button>
@@ -888,14 +888,14 @@ export default function PayrollProcessingTab({
               title="Refresh payroll runs and metrics"
               aria-label="Refresh payroll data"
             >
-              <RefreshCw className={`w-4 h-4 ${loading || busyMessage ? 'animate-spin text-[#1D4ED8]' : ''}`} />
+              <RefreshCw className={`w-4 h-4 ${loading || busyMessage ? 'animate-spin text-[var(--brand-magenta)]' : ''}`} />
             </button>
           </div>
         </div>
       </div>
 
       {/* 3. Compact 7-Stage Workflow Progress Bar */}
-      <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-xs space-y-3">
+      <div className="bg-white border border-[var(--border)] rounded-xl p-4 shadow-xs space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold text-slate-800">Payroll Workflow Progress</span>
@@ -910,7 +910,7 @@ export default function PayrollProcessingTab({
           {focusedRun && (
             <div className="flex items-center gap-2">
               {focusedRun.status === 'submitted' && (
-                <span className="text-[11px] font-medium text-[#1D4ED8] bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full">
+                <span className="text-[11px] font-medium text-[var(--brand-magenta)] bg-[var(--bg-soft)] border border-[var(--border)] px-2 py-0.5 rounded-full">
                   Awaiting Admin Approval
                 </span>
               )}
@@ -954,8 +954,8 @@ export default function PayrollProcessingTab({
               pillCls = 'bg-emerald-50 border-emerald-200 text-emerald-800 font-semibold';
               dotCls = 'bg-emerald-600 text-white';
             } else if (isActiveProcessing) {
-              pillCls = 'bg-[#EFF6FF] border-[#93C5FD] text-[#1D4ED8] font-semibold';
-              dotCls = 'bg-[#1D4ED8] text-white';
+              pillCls = 'bg-[var(--bg-soft)] border-[var(--brand-magenta)] text-[var(--brand-magenta)] font-semibold';
+              dotCls = 'bg-[#D4147A] text-white';
             }
 
             return (
@@ -976,7 +976,7 @@ export default function PayrollProcessingTab({
 
         {/* Dynamic Processing / Empty / Error Notice Banners */}
         {busyMessage && (
-          <div className="bg-blue-50 border border-blue-200 rounded-lg px-3.5 py-2.5 flex items-center gap-2.5 text-xs text-[#1E40AF]">
+          <div className="bg-[var(--bg-soft)] border border-[var(--border)] rounded-lg px-3.5 py-2.5 flex items-center gap-2.5 text-xs text-[var(--brand-magenta-hover)]">
             <Loader2 className="w-4 h-4 animate-spin shrink-0" />
             <span className="font-medium">{busyMessage}</span>
           </div>
@@ -989,7 +989,7 @@ export default function PayrollProcessingTab({
                 ? 'bg-red-50 border-red-200 text-red-700'
                 : calcBanner.tone === 'success'
                 ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                : 'bg-blue-50 border-blue-200 text-[#1E40AF]'
+                : 'bg-[var(--bg-soft)] border-[var(--border)] text-[var(--brand-magenta-hover)]'
             }`}
           >
             <div className="flex items-start gap-2">
@@ -1013,7 +1013,7 @@ export default function PayrollProcessingTab({
       {/* 4. Empty State: No Payroll Periods */}
       {periods.length === 0 ? (
         <div className="bg-white border border-dashed border-slate-300 rounded-xl p-10 text-center space-y-3">
-          <div className="w-11 h-11 rounded-full bg-blue-50 text-[#1D4ED8] flex items-center justify-center mx-auto">
+          <div className="w-11 h-11 rounded-full bg-[var(--bg-soft)] text-[var(--brand-magenta)] flex items-center justify-center mx-auto">
             <CalendarPlus className="w-5 h-5" />
           </div>
           <div className="text-base font-bold text-slate-900">No Payroll Periods Configured</div>
@@ -1023,7 +1023,7 @@ export default function PayrollProcessingTab({
           {canCreate && (
             <button
               onClick={() => { setPeriodError(''); setShowPeriodModal(true); }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-semibold cursor-pointer"
             >
               <CalendarPlus className="w-3.5 h-3.5" /> Create Payroll Period
             </button>
@@ -1031,7 +1031,7 @@ export default function PayrollProcessingTab({
         </div>
       ) : (
         /* 5. Redesigned Payroll Run Table + Mobile Cards */
-        <div className="bg-white border border-[#E2E8F0] rounded-xl shadow-xs overflow-hidden">
+        <div className="bg-white border border-[var(--border)] rounded-xl shadow-xs overflow-hidden">
           {/* Table Search & Filter Bar */}
           <div className="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2 flex-1">
@@ -1042,13 +1042,13 @@ export default function PayrollProcessingTab({
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder="Search run number, period, dept..."
-                  className="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-[#1D4ED8]"
+                  className="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-[var(--brand-magenta)]"
                 />
               </div>
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-2.5 py-1.5 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-[#1D4ED8]"
+                className="px-2.5 py-1.5 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-[var(--brand-magenta)]"
               >
                 <option value="ALL">All Statuses</option>
                 <option value="pending">Pending (Draft / Calculated / Review / Submitted)</option>
@@ -1059,7 +1059,7 @@ export default function PayrollProcessingTab({
                 <option value="cancelled">Cancelled</option>
               </select>
               {statusFilter !== 'ALL' && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] text-[11px] font-semibold">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--bg-soft)] border border-[var(--border)] text-[var(--brand-magenta)] text-[11px] font-semibold">
                   <span>
                     Filtered:{' '}
                     {statusFilter === 'pending'
@@ -1071,7 +1071,7 @@ export default function PayrollProcessingTab({
                   <button
                     type="button"
                     onClick={() => setStatusFilter('ALL')}
-                    className="hover:text-[#1E3A8A] underline cursor-pointer"
+                    className="hover:text-[var(--brand-magenta)] underline cursor-pointer"
                   >
                     Clear
                   </button>
@@ -1082,7 +1082,7 @@ export default function PayrollProcessingTab({
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
-                  className="px-2.5 py-1.5 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-[#1D4ED8]"
+                  className="px-2.5 py-1.5 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-[var(--brand-magenta)]"
                 >
                   <option value="newest">Newest First</option>
                   <option value="run_asc">Run Number (A-Z)</option>
@@ -1126,7 +1126,7 @@ export default function PayrollProcessingTab({
                 {canCreate && (
                   <button
                     onClick={() => setShowRunModal(true)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-semibold cursor-pointer"
                   >
                     <Calculator className="w-3.5 h-3.5" /> Create Payroll Run
                   </button>
@@ -1162,13 +1162,13 @@ export default function PayrollProcessingTab({
                           key={r.id}
                           onClick={() => setFocusedRunId(r.id)}
                           className={`transition-colors ${
-                            isFocused ? 'bg-blue-50/40' : 'hover:bg-slate-50/80'
+                            isFocused ? 'bg-[var(--bg-soft)]' : 'hover:bg-slate-50/80'
                           }`}
                         >
                           <td className="pl-4 pr-2.5 py-2.5 whitespace-nowrap">
                             <button
                               onClick={(e) => { e.stopPropagation(); openRunDrawer(r); }}
-                              className="font-mono font-bold text-[#1D4ED8] hover:underline cursor-pointer text-left"
+                              className="font-mono font-bold text-[var(--brand-magenta)] hover:underline cursor-pointer text-left"
                             >
                               {r.run_number}
                             </button>
@@ -1198,7 +1198,7 @@ export default function PayrollProcessingTab({
                           <td className="px-2.5 py-2.5 text-center whitespace-nowrap">
                             <button
                               onClick={(e) => { e.stopPropagation(); openRunDrawer(r); }}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 hover:bg-blue-50 text-slate-800 hover:text-[#1D4ED8] font-semibold tabular-nums cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 hover:bg-[var(--bg-soft)] text-slate-800 hover:text-[var(--brand-magenta)] font-semibold tabular-nums cursor-pointer"
                               title="Click to inspect included employees"
                             >
                               <Users className="w-3 h-3" /> {r.employee_count ?? 0}
@@ -1213,7 +1213,7 @@ export default function PayrollProcessingTab({
                           <td className="px-2.5 py-2.5 text-right tabular-nums text-slate-600 whitespace-nowrap">
                             {formatInr(r.total_employer_contributions)}
                           </td>
-                          <td className="px-2.5 py-2.5 text-right tabular-nums font-bold text-[#1D4ED8] whitespace-nowrap">
+                          <td className="px-2.5 py-2.5 text-right tabular-nums font-bold text-[var(--brand-magenta)] whitespace-nowrap">
                             {formatInr(r.total_net_payable)}
                           </td>
                           <td className="px-2.5 py-2.5 whitespace-nowrap">
@@ -1304,7 +1304,7 @@ export default function PayrollProcessingTab({
                         <div>
                           <button
                             onClick={() => openRunDrawer(r)}
-                            className="font-mono text-sm font-bold text-[#1D4ED8] hover:underline"
+                            className="font-mono text-sm font-bold text-[var(--brand-magenta)] hover:underline"
                           >
                             {r.run_number}
                           </button>
@@ -1319,13 +1319,13 @@ export default function PayrollProcessingTab({
                       <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-lg">
                         <div>
                           <div className="text-slate-400">Employees</div>
-                          <button onClick={() => openRunDrawer(r)} className="font-bold text-[#1D4ED8] tabular-nums">
+                          <button onClick={() => openRunDrawer(r)} className="font-bold text-[var(--brand-magenta)] tabular-nums">
                             {r.employee_count ?? 0} employees
                           </button>
                         </div>
                         <div className="text-right">
                           <div className="text-slate-400">Net Payable</div>
-                          <div className="font-bold text-[#1D4ED8] tabular-nums">{formatInr(r.total_net_payable)}</div>
+                          <div className="font-bold text-[var(--brand-magenta)] tabular-nums">{formatInr(r.total_net_payable)}</div>
                         </div>
                         <div>
                           <div className="text-slate-400">Gross</div>
@@ -1376,7 +1376,7 @@ export default function PayrollProcessingTab({
       )}
 
       {/* 6. Adjustments, Bonuses & Recoveries History Table */}
-      <div className="bg-white border border-[#E2E8F0] rounded-xl shadow-xs overflow-hidden">
+      <div className="bg-white border border-[var(--border)] rounded-xl shadow-xs overflow-hidden">
         <div className="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-bold text-slate-900">One-Time Adjustments, Bonuses & Recoveries</h3>
@@ -1449,7 +1449,7 @@ export default function PayrollProcessingTab({
                             <a
                               href={adj.attachment_data}
                               download={adj.attachment_name}
-                              className="inline-flex items-center gap-1 text-[#1D4ED8] hover:underline font-medium"
+                              className="inline-flex items-center gap-1 text-[var(--brand-magenta)] hover:underline font-medium"
                             >
                               <Paperclip className="w-3 h-3" /> {adj.attachment_name}
                             </a>
@@ -1509,7 +1509,7 @@ export default function PayrollProcessingTab({
                   required
                   value={runScope.period_id}
                   onChange={(e) => setRunScope({ ...runScope, period_id: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-[#1D4ED8]"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-[var(--brand-magenta)]"
                 >
                   {periods.map((p) => (
                     <option key={p.id} value={String(p.id)}>
@@ -1559,7 +1559,7 @@ export default function PayrollProcessingTab({
                   </select>
                 </div>
               </div>
-              <div className="bg-blue-50 border border-blue-200 rounded-lg px-3.5 py-2.5 flex items-center justify-between text-[#1E40AF]">
+              <div className="bg-[var(--bg-soft)] border border-[var(--border)] rounded-lg px-3.5 py-2.5 flex items-center justify-between text-[var(--brand-magenta-hover)]">
                 <span className="font-medium">Estimated Matching Active Employees</span>
                 <span className="font-bold text-sm tabular-nums">{eligiblePreviewCount} employees</span>
               </div>
@@ -1578,7 +1578,7 @@ export default function PayrollProcessingTab({
                   type="checkbox"
                   checked={runScope.autoCalculate}
                   onChange={(e) => setRunScope({ ...runScope, autoCalculate: e.target.checked })}
-                  className="rounded border-slate-300 text-[#1D4ED8]"
+                  className="rounded border-slate-300 text-[var(--brand-magenta)]"
                 />
                 <span>Calculate draft preview immediately (does not finalize or lock payroll)</span>
               </label>
@@ -1587,7 +1587,7 @@ export default function PayrollProcessingTab({
               <button type="button" onClick={() => setShowRunModal(false)} className="o_btn_secondary px-4 py-2 text-xs cursor-pointer">
                 Cancel
               </button>
-              <button type="submit" className="px-4 py-2 rounded-lg bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-semibold cursor-pointer">
+              <button type="submit" className="px-4 py-2 rounded-lg bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-semibold cursor-pointer">
                 {runScope.autoCalculate ? 'Create & Calculate Preview' : 'Create Draft Run'}
               </button>
             </div>
@@ -1726,7 +1726,7 @@ export default function PayrollProcessingTab({
               <button type="button" onClick={() => setShowAdjModal(false)} className="o_btn_secondary px-4 py-2 text-xs cursor-pointer">
                 Cancel
               </button>
-              <button type="submit" className="px-4 py-2 rounded-lg bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-semibold cursor-pointer">
+              <button type="submit" className="px-4 py-2 rounded-lg bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-semibold cursor-pointer">
                 Save Adjustment
               </button>
             </div>
@@ -1883,7 +1883,7 @@ export default function PayrollProcessingTab({
               <button type="button" onClick={() => setShowPeriodModal(false)} className="o_btn_secondary px-4 py-2 text-xs cursor-pointer">
                 Cancel
               </button>
-              <button type="submit" className="px-4 py-2 rounded-lg bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-semibold cursor-pointer">
+              <button type="submit" className="px-4 py-2 rounded-lg bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-semibold cursor-pointer">
                 Create Payroll Period
               </button>
             </div>
@@ -1960,7 +1960,7 @@ export default function PayrollProcessingTab({
                     ? 'bg-red-600 hover:bg-red-700'
                     : actionDialog.type === 'pay'
                     ? 'bg-emerald-600 hover:bg-emerald-700'
-                    : 'bg-[#1D4ED8] hover:bg-[#1E40AF]'
+                    : 'bg-[#D4147A] hover:bg-[#B51067]'
                 }`}
               >
                 Confirm

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { MessageSquare, FileText, Send } from 'lucide-react';
 import { api } from '../api';
+import { Button, Input } from './ui';
 
 export default function OdooChatter({ modelName, resId, author = 'HR Administrator' }) {
   const [messages, setMessages] = useState([]);
@@ -36,51 +37,47 @@ export default function OdooChatter({ modelName, resId, author = 'HR Administrat
   };
 
   return (
-    <div className="bg-white border border-[#E2E8F0] rounded p-4 flex flex-col gap-3">
-      <div className="flex items-center gap-2 border-b border-gray-200 pb-2">
-        <button
-          type="button"
+    <div className="bg-[var(--bg)] border border-[var(--border)] rounded-[var(--radius-card)] p-5 flex flex-col gap-3.5">
+      <div className="flex items-center gap-2 border-b border-[var(--border)] pb-3">
+        <Button
+          variant={mode === 'comment' ? 'primary' : 'ghost'}
+          size="sm"
           onClick={() => setMode('comment')}
-          className={`px-3 py-1.5 text-xs font-semibold rounded flex items-center gap-1.5 ${
-            mode === 'comment' ? 'bg-indigo-600 hover:bg-indigo-700 text-white font-semibold' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-          }`}
         >
-          <MessageSquare className="w-3.5 h-3.5" /> Send message
-        </button>
-        <button
-          type="button"
+          <MessageSquare className="w-4 h-4" strokeWidth={1.75} /> Send message
+        </Button>
+        <Button
+          variant={mode === 'notification' ? 'primary' : 'ghost'}
+          size="sm"
           onClick={() => setMode('notification')}
-          className={`px-3 py-1.5 text-xs font-semibold rounded flex items-center gap-1.5 ${
-            mode === 'notification' ? 'bg-indigo-600 hover:bg-indigo-700 text-white font-semibold' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-          }`}
         >
-          <FileText className="w-3.5 h-3.5" /> Log note
-        </button>
+          <FileText className="w-4 h-4" strokeWidth={1.75} /> Log note
+        </Button>
       </div>
 
       <form onSubmit={handleSend} className="flex gap-2">
-        <input
+        <Input
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={mode === 'comment' ? 'Send a message to followers...' : 'Log an internal HR note...'}
-          className="flex-1 border border-gray-300 rounded px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-600"
+          className="flex-1"
         />
-        <button type="submit" className="o_btn_primary px-3 py-1.5 text-xs flex items-center gap-1">
-          <Send className="w-3.5 h-3.5" /> Post
-        </button>
+        <Button type="submit" variant="primary" size="md">
+          <Send className="w-4 h-4" strokeWidth={1.75} /> Post
+        </Button>
       </form>
 
-      <div className="space-y-2.5 max-h-64 overflow-y-auto pt-1">
+      <div className="space-y-2.5 max-h-64 overflow-y-auto nx-scroll pt-1">
         {messages.length === 0 && (
-          <p className="text-xs text-gray-400 italic">No chatter history yet for this record.</p>
+          <p className="text-[12px] font-semibold text-[var(--text-muted)]">No chatter history yet for this record.</p>
         )}
         {messages.map((m) => (
-          <div key={m.id} className="border-l-2 border-indigo-600/40 pl-3 py-1">
-            <div className="flex items-center justify-between text-[11px] text-gray-500">
-              <span className="font-semibold text-gray-800">{m.author}</span>
-              <span>{m.message_type === 'notification' ? 'Internal Note' : 'Message'}</span>
+          <div key={m.id} className="rounded-[var(--radius-control)] bg-[var(--bg-soft)] border-l-[3px] border-l-[var(--brand-magenta)] px-3.5 py-2.5">
+            <div className="flex items-center justify-between text-[12px] text-[var(--text-muted)]">
+              <span className="font-extrabold text-[var(--ink)]">{m.author}</span>
+              <span className="font-semibold">{m.message_type === 'notification' ? 'Internal Note' : 'Message'}</span>
             </div>
-            <p className="text-xs text-gray-700 mt-0.5">{m.body}</p>
+            <p className="text-[13px] font-semibold text-[var(--ink)] mt-1">{m.body}</p>
           </div>
         ))}
       </div>

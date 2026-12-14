@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { api } from '../api';
+import { Button, Field, Input, Modal } from './ui';
 
 // Without `login` the signed-in person changes their own password; with it, an administrator sets someone else's.
 export default function PasswordDialog({ login, onClose, onDone }) {
@@ -21,27 +22,25 @@ export default function PasswordDialog({ login, onClose, onDone }) {
     }
   };
 
-  const field = (label, value, set, autoComplete) => (
-    <label className="block text-xs font-semibold text-slate-600">
-      {label}
-      <input type="password" required value={value} autoComplete={autoComplete} onChange={(e) => set(e.target.value)}
-        className="mt-1 w-full border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-900 bg-white" />
-    </label>
-  );
-
   return (
-    <div className="fixed inset-0 z-[60] bg-slate-900/60 flex items-center justify-center p-4">
-      <form onSubmit={submit} className="w-full max-w-sm bg-white rounded-xl shadow-2xl p-5 space-y-3">
-        <h3 className="font-bold text-slate-900">{login ? `Set password for ${login}` : 'Change password'}</h3>
-        {!login && field('Current password', current, setCurrent, 'current-password')}
-        {field('New password', next, setNext, 'new-password')}
-        {field('New password again', again, setAgain, 'new-password')}
-        {error && <p className="text-xs font-semibold text-red-600">{error}</p>}
-        <div className="flex justify-end gap-2 pt-1">
-          <button type="button" onClick={onClose} className="px-3 py-2 text-sm rounded-lg border border-slate-200 text-slate-600">Cancel</button>
-          <button type="submit" className="px-4 py-2 text-sm font-bold rounded-lg bg-[#12283D] text-white">Save</button>
+    <Modal open title={login ? `Set password for ${login}` : 'Change password'} onClose={onClose} maxWidth="max-w-sm">
+      <form onSubmit={submit} className="p-6 space-y-4">
+        {!login && (
+          <Field label="Current password">
+            <Input type="password" required value={current} autoComplete="current-password" onChange={(e) => setCurrent(e.target.value)} />
+          </Field>
+        )}
+        <Field label="New password">
+          <Input type="password" required value={next} autoComplete="new-password" onChange={(e) => setNext(e.target.value)} />
+        </Field>
+        <Field label="New password again" error={error}>
+          <Input type="password" required value={again} autoComplete="new-password" onChange={(e) => setAgain(e.target.value)} />
+        </Field>
+        <div className="flex justify-end gap-2.5 pt-2">
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button type="submit" variant="primary">Save</Button>
         </div>
       </form>
-    </div>
+    </Modal>
   );
 }

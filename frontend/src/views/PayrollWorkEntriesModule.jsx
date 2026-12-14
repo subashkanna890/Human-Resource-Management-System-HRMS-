@@ -127,7 +127,7 @@ export default function PayrollWorkEntriesModule({ data, refresh, notify, curren
   return (
     <div className="flex-1 h-full min-h-0 flex flex-col overflow-hidden">
       {/* Compact Pinned Single-Row Payroll Navigation (Independently Scrollable) */}
-      <div className="shrink-0 z-20 bg-white/95 backdrop-blur border-b border-[#E2E8F0] px-4 sm:px-6 py-2">
+      <div className="shrink-0 z-20 bg-[var(--bg)] border-b border-[var(--border)] px-4 sm:px-6 py-2.5">
         <nav className="flex flex-nowrap items-center gap-1 overflow-x-auto nx-scroll pb-0.5">
           {visibleTabs.map((m) => {
             const Icon = m.icon;
@@ -141,13 +141,13 @@ export default function PayrollWorkEntriesModule({ data, refresh, notify, curren
                   }
                   setSubMenu(m.id);
                 }}
-                className={`shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-medium transition cursor-pointer ${
+                className={`shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-[var(--radius-control)] border text-[13px] transition-colors cursor-pointer ${
                   isActive
-                    ? 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE] font-semibold'
-                    : 'text-slate-600 border-transparent hover:bg-slate-100 hover:text-slate-900'
+                    ? 'bg-[var(--bg-soft)] text-[var(--brand-magenta)] border-[var(--border)] font-extrabold'
+                    : 'text-[var(--text-muted)] font-bold border-transparent hover:bg-[var(--bg-soft)] hover:text-[var(--ink)]'
                 }`}
               >
-                <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-[#1D4ED8]' : 'text-slate-400'}`} />
+                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[var(--brand-magenta)]' : 'text-[var(--text-muted)]'}`} strokeWidth={1.75} />
                 <span>{m.label}</span>
               </button>
             );
@@ -240,9 +240,9 @@ export default function PayrollWorkEntriesModule({ data, refresh, notify, curren
         )}
 
         {activeTab === 'work_entries' && (
-          <div className="bg-white border border-[#E2E8F0] rounded-lg overflow-x-auto">
+          <div className="ax-table-wrap">
             <table className="w-full text-left text-sm">
-              <thead className="bg-gray-50 border-b text-xs uppercase text-gray-600">
+              <thead>
                 <tr>
                   <th className="p-4">Employee</th>
                   <th className="p-4">Work Entry</th>
@@ -252,19 +252,19 @@ export default function PayrollWorkEntriesModule({ data, refresh, notify, curren
                   <th className="p-4">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y">
+              <tbody>
                 {(data?.work_entries || []).map((w) => (
                   <tr key={w.id}>
-                    <td className="p-4 font-bold">{w.employee_name}</td>
+                    <td className="p-4 font-bold text-[var(--ink)]">{w.employee_name}</td>
                     <td className="p-4">{w.name}</td>
-                    <td className="p-4 font-mono text-xs text-[#2C5A82] font-bold">{w.work_entry_type}</td>
+                    <td className="p-4 font-mono text-xs text-[var(--brand-magenta)] font-bold">{w.work_entry_type}</td>
                     <td className="p-4">{w.duration_hours} hrs</td>
                     <td className="p-4 uppercase text-xs font-bold">{w.state}</td>
                     <td className="p-4">
                       {w.state !== 'validated' && (
                         <button
                           onClick={async () => { await api.updateWorkEntryState(w.id, 'validated'); notify('Work entry validated for payslip'); reloadAll(); }}
-                          className="o_btn_primary px-3 py-1 text-xs flex items-center gap-1 cursor-pointer"
+                          className="o_btn_primary px-3 py-1.5 text-xs flex items-center gap-1 cursor-pointer"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" /> Validate
                         </button>

@@ -106,7 +106,7 @@ export default function SalaryRulesConfigModal({
         {/* Header */}
         <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-white">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-[var(--bg-soft)] border border-[var(--border)] text-[var(--brand-magenta)] flex items-center justify-center">
               <SlidersHorizontal className="w-4 h-4" />
             </div>
             <div>
@@ -142,7 +142,7 @@ export default function SalaryRulesConfigModal({
                 key={t.id}
                 onClick={() => setTab(t.id)}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-semibold cursor-pointer ${
-                  active ? 'bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]' : 'text-slate-600 hover:bg-white'
+                  active ? 'bg-[var(--bg-soft)] text-[var(--brand-magenta)] border border-[var(--border)]' : 'text-slate-600 hover:bg-white'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" /> {t.label}
@@ -222,7 +222,7 @@ export default function SalaryRulesConfigModal({
                   <label className="block font-semibold text-slate-700 mb-1">Sequence</label>
                   <input type="number" value={catForm.sequence} onChange={(e) => setCatForm({ ...catForm, sequence: Number(e.target.value) })} className="w-full px-2.5 py-1.5 bg-white border rounded" />
                 </div>
-                <button type="submit" className="px-3 py-1.5 rounded bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold cursor-pointer">
+                <button type="submit" className="px-3 py-1.5 rounded bg-[#D4147A] hover:bg-[#B51067] text-white font-semibold cursor-pointer">
                   + Add Category
                 </button>
               </form>
@@ -243,7 +243,7 @@ export default function SalaryRulesConfigModal({
                     {ruleCategories.map((c) => (
                       <tr key={c.id} className="hover:bg-slate-50/70">
                         <td className="p-2.5 font-mono">{c.sequence}</td>
-                        <td className="p-2.5 font-mono font-bold text-[#1D4ED8]">{c.code}</td>
+                        <td className="p-2.5 font-mono font-bold text-[var(--brand-magenta)]">{c.code}</td>
                         <td className="p-2.5 font-semibold text-slate-900">{c.name}</td>
                         <td className="p-2.5 text-slate-500">{c.parent_name || '—'}</td>
                         <td className="p-2.5 capitalize">{c.category_type.replace('_', ' ')}</td>
@@ -304,7 +304,7 @@ export default function SalaryRulesConfigModal({
                   <label className="block font-semibold text-slate-700 mb-1">Effective From</label>
                   <input type="date" value={paramForm.effective_from} onChange={(e) => setParamForm({ ...paramForm, effective_from: e.target.value })} className="w-full px-2.5 py-1.5 bg-white border rounded" />
                 </div>
-                <button type="submit" className="px-3 py-1.5 rounded bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold cursor-pointer">
+                <button type="submit" className="px-3 py-1.5 rounded bg-[#D4147A] hover:bg-[#B51067] text-white font-semibold cursor-pointer">
                   + Add Parameter
                 </button>
               </form>
@@ -323,7 +323,7 @@ export default function SalaryRulesConfigModal({
                   <tbody className="divide-y">
                     {ruleParameters.map((p) => (
                       <tr key={p.id} className="hover:bg-slate-50/70">
-                        <td className="p-2.5 font-mono font-bold text-[#1D4ED8]">{p.code}</td>
+                        <td className="p-2.5 font-mono font-bold text-[var(--brand-magenta)]">{p.code}</td>
                         <td className="p-2.5 font-semibold text-slate-800">{p.name}</td>
                         <td className="p-2.5 text-right font-mono font-bold">{Number(p.param_value).toLocaleString('en-IN')}</td>
                         <td className="p-2.5 font-mono text-slate-500">{p.effective_from}</td>
@@ -383,7 +383,7 @@ export default function SalaryRulesConfigModal({
                     <label className="block font-semibold text-slate-700 mb-1">Default Amount</label>
                     <input type="number" step="0.01" value={inpForm.default_amount} onChange={(e) => setInpForm({ ...inpForm, default_amount: e.target.value })} className="w-full px-2.5 py-1.5 bg-white border rounded" />
                   </div>
-                  <button type="submit" className="px-3 py-1.5 rounded bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold cursor-pointer">
+                  <button type="submit" className="px-3 py-1.5 rounded bg-[#D4147A] hover:bg-[#B51067] text-white font-semibold cursor-pointer">
                     + Add Input Type
                   </button>
                 </form>
@@ -401,7 +401,7 @@ export default function SalaryRulesConfigModal({
                     <tbody className="divide-y">
                       {inputTypes.map((it) => (
                         <tr key={it.id}>
-                          <td className="p-2.5 font-mono font-bold text-[#1D4ED8]">{it.code}</td>
+                          <td className="p-2.5 font-mono font-bold text-[var(--brand-magenta)]">{it.code}</td>
                           <td className="p-2.5 font-semibold">{it.name}</td>
                           <td className="p-2.5 capitalize">{it.input_type}</td>
                           <td className="p-2.5 text-right font-mono">₹{Number(it.default_amount).toLocaleString('en-IN')}</td>
@@ -474,7 +474,7 @@ export default function SalaryRulesConfigModal({
                       <input value={empInpForm.description} onChange={(e) => setEmpInpForm({ ...empInpForm, description: e.target.value })} placeholder="Monthly benefit" className="w-full px-2 py-1.5 bg-white border rounded" />
                     </div>
                   )}
-                  <button type="submit" className="px-3 py-1.5 rounded bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold cursor-pointer">
+                  <button type="submit" className="px-3 py-1.5 rounded bg-[#D4147A] hover:bg-[#B51067] text-white font-semibold cursor-pointer">
                     Assign Input
                   </button>
                 </form>
@@ -495,7 +495,7 @@ export default function SalaryRulesConfigModal({
                         {empInputs.map((ei) => (
                           <tr key={ei.id}>
                             <td className="p-2.5 font-semibold">{ei.employee_name}</td>
-                            <td className="p-2.5 font-mono text-[#1D4ED8] font-bold">{ei.input_code}</td>
+                            <td className="p-2.5 font-mono text-[var(--brand-magenta)] font-bold">{ei.input_code}</td>
                             <td className="p-2.5 text-right font-mono">₹{Number(ei.amount).toLocaleString('en-IN')}</td>
                             <td className="p-2.5">{ei.is_recurring ? 'Monthly' : 'One-Time'}</td>
                             <td className="p-2.5 text-right">
@@ -639,7 +639,7 @@ export default function SalaryRulesConfigModal({
               </div>
 
               <div className="flex justify-end">
-                <button type="submit" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold cursor-pointer">
+                <button type="submit" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#D4147A] hover:bg-[#B51067] text-white font-semibold cursor-pointer">
                   <Save className="w-3.5 h-3.5" /> Save HR Configuration Settings
                 </button>
               </div>

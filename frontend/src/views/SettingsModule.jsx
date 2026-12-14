@@ -88,9 +88,9 @@ export default function SettingsModule({ user, data, refresh, notify }) {
   const users = data?.users || [];
 
   return (
-    <div className="flex-1 min-h-0 h-full flex flex-col md:flex-row bg-[#F5F8FB] overflow-hidden">
+    <div className="flex-1 min-h-0 h-full flex flex-col md:flex-row bg-[var(--bg-subtle)] overflow-hidden">
       {/* Left Sidebar (Independent Scroll) */}
-      <aside className="w-full md:w-60 bg-white border-b md:border-b-0 md:border-r border-slate-200 text-slate-700 shrink-0 md:h-full overflow-x-auto md:overflow-x-hidden md:overflow-y-auto nx-scroll py-2.5 md:py-4 px-3 flex md:flex-col gap-1 md:gap-0 md:space-y-1 text-sm">
+      <aside className="w-full md:w-64 bg-[var(--bg)] border-b md:border-b-0 md:border-r border-[var(--border)] text-[var(--ink)] shrink-0 md:h-full overflow-x-auto md:overflow-x-hidden md:overflow-y-auto nx-scroll py-2.5 md:py-4 px-3 flex md:flex-col gap-1 md:gap-0 md:space-y-1 text-[14px]">
         {[
           { id: 'attendances', label: 'Attendance & General', icon: Settings },
           { id: 'branding', label: 'Company Logo & Signature', icon: Building2 },
@@ -108,11 +108,11 @@ export default function SettingsModule({ user, data, refresh, notify }) {
               setSection(item.id);
               setSelectedUser(null);
             }}
-            className={`nx-sidebar-item w-auto md:w-full text-left px-3.5 py-2.5 rounded-lg flex items-center gap-3 whitespace-nowrap md:whitespace-normal shrink-0 transition cursor-pointer ${
-              section === item.id ? 'active font-semibold' : 'text-slate-600'
+            className={`nx-sidebar-item w-auto md:w-full text-left px-3.5 py-2.5 flex items-center gap-3 whitespace-nowrap md:whitespace-normal shrink-0 cursor-pointer ${
+              section === item.id ? 'active' : ''
             }`}
           >
-            <item.icon className="w-4 h-4 shrink-0" /> {item.label}
+            <item.icon className="w-4 h-4 shrink-0" strokeWidth={1.75} /> {item.label}
           </button>
         ))}
       </aside>
@@ -123,18 +123,18 @@ export default function SettingsModule({ user, data, refresh, notify }) {
 
         {section === 'attendances' && (
           <div className="space-y-5 max-w-5xl">
-            <div className="flex items-center justify-between border-b pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
               <div>
-                <h2 className="text-xl font-bold text-gray-900">Settings — Attendances &amp; System</h2>
-                <p className="text-xs text-gray-500">Configure Backend Check-In/Out Systray, GPS Tracking, Break Management &amp; Single Check-In.</p>
+                <h2 className="text-[28px] font-extrabold text-[var(--ink)] tracking-tight leading-tight">Settings — Attendances &amp; System</h2>
+                <p className="text-[14px] font-semibold text-[var(--text-muted)] mt-1">Configure Backend Check-In/Out Systray, GPS Tracking, Break Management &amp; Single Check-In.</p>
               </div>
-              <div className="flex gap-2">
-                <button onClick={() => handleSaveSettings(cfg, 'Settings saved')} className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-2 rounded text-xs uppercase cursor-pointer">Save</button>
-                <button onClick={() => { setCfg(data?.settings || {}); notify('Discarded unsaved changes'); }} className="o_btn_secondary px-4 py-2 text-xs uppercase font-semibold cursor-pointer">Discard</button>
+              <div className="flex gap-2.5">
+                <button onClick={() => handleSaveSettings(cfg, 'Settings saved')} className="ax-btn ax-btn-primary text-xs uppercase tracking-wider">Save</button>
+                <button onClick={() => { setCfg(data?.settings || {}); notify('Discarded unsaved changes'); }} className="ax-btn ax-btn-secondary text-xs uppercase tracking-wider">Discard</button>
               </div>
             </div>
 
-            <div className="bg-white border border-[#E2E8F0] rounded divide-y">
+            <div className="bg-[var(--bg)] border border-[var(--border)] rounded-[var(--radius-card)] divide-y divide-[var(--border)] overflow-hidden">
               {[
                 { key: 'attendances_from_backend', title: 'Attendances from Backend', desc: 'Show the red/green Attendance icon in the top navbar for direct Check-In and Check-Out.' },
                 { key: 'device_location_tracking', title: 'Device & Location Tracking', desc: 'Log IP address, browser details, and GPS coordinates on check-in and check-out.' },
@@ -144,22 +144,22 @@ export default function SettingsModule({ user, data, refresh, notify }) {
                 { key: 'single_check_in', title: 'Single Check-In Mode', desc: 'Encourage single daily shift check-in while still allowing Lunch/Other Break check-outs and end-of-shift Check out.' },
                 { key: 'must_validate_attendances', title: 'Validate Attendances', desc: 'Lock validated attendances so employees can no longer modify them.' },
               ].map((opt) => (
-                <label key={opt.key} className="p-4 flex items-start gap-4 cursor-pointer hover:bg-gray-50">
+                <label key={opt.key} className="p-5 flex items-start gap-4 cursor-pointer hover:bg-[var(--bg-soft)] transition-colors">
                   <input
                     type="checkbox"
                     checked={Boolean(cfg[opt.key])}
                     onChange={(e) => setCfg({ ...cfg, [opt.key]: e.target.checked })}
-                    className="mt-1 w-4 h-4 accent-indigo-600"
+                    className="mt-1 w-4 h-4 accent-[#D4147A] shrink-0"
                   />
                   <div>
-                    <div className="font-bold text-sm text-gray-900">{opt.title}</div>
-                    <div className="text-xs text-gray-500 mt-0.5">{opt.desc}</div>
+                    <div className="font-extrabold text-[14px] text-[var(--ink)]">{opt.title}</div>
+                    <div className="text-[12px] font-semibold text-[var(--text-muted)] mt-0.5">{opt.desc}</div>
                   </div>
                 </label>
               ))}
             </div>
 
-            <div className="bg-white border border-[#E2E8F0] rounded p-5">
+            <div className="bg-[var(--bg)] border border-[var(--border)] rounded-[var(--radius-card)] p-6">
               <EmployeeBreakSettingsPanel user={user} data={data} refresh={refresh} notify={notify} embedded />
             </div>
           </div>
@@ -173,14 +173,14 @@ export default function SettingsModule({ user, data, refresh, notify }) {
 
         {section === 'users' && (
           <div className="space-y-5 max-w-5xl">
-            <div className="bg-white border border-[#E2E8F0] rounded p-5 flex flex-wrap items-center justify-between gap-4">
+            <div className="bg-white border border-[var(--border)] rounded p-5 flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h3 className="font-bold text-base text-gray-900">Invite New Users</h3>
                 <p className="text-xs text-gray-500">{users.length} Active Users across multi-country companies</p>
               </div>
               <form onSubmit={handleInvite} className="flex gap-2">
-                <input required type="email" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} placeholder="Enter e-mail address" className="border-b border-gray-300 px-3 py-1.5 text-sm w-64 focus:outline-none focus:border-indigo-600" />
-                <button type="submit" className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-4 py-1.5 rounded text-xs font-semibold uppercase">Invite</button>
+                <input required type="email" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} placeholder="Enter e-mail address" className="border-b border-gray-300 px-3 py-1.5 text-sm w-64 focus:outline-none focus:border-[var(--brand-magenta)]" />
+                <button type="submit" className="bg-[#D4147A] hover:bg-[#B51067] text-white font-semibold px-4 py-1.5 rounded text-xs font-semibold uppercase">Invite</button>
               </form>
             </div>
 
@@ -190,7 +190,7 @@ export default function SettingsModule({ user, data, refresh, notify }) {
                   <div>
                     <h3 className="font-bold text-lg text-gray-900">{selectedUser.name}</h3>
                     <p className="text-xs text-gray-500">{selectedUser.email}</p>
-                    <button type="button" onClick={() => setPasswordFor(selectedUser.email)} className="mt-1 text-xs font-semibold text-indigo-600 hover:underline">
+                    <button type="button" onClick={() => setPasswordFor(selectedUser.email)} className="mt-1 text-xs font-semibold text-[var(--brand-magenta)] hover:underline">
                       Set password
                     </button>
                     {passwordFor && <PasswordDialog login={passwordFor} onClose={() => setPasswordFor(null)} onDone={notify} />}
@@ -233,7 +233,7 @@ export default function SettingsModule({ user, data, refresh, notify }) {
                       </label>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Building2 className="w-4 h-4 text-indigo-600" />
+                      <Building2 className="w-4 h-4 text-[var(--brand-magenta)]" />
                       <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-semibold">{selectedUser.company_name}</span>
                     </div>
                   </div>
@@ -251,17 +251,17 @@ export default function SettingsModule({ user, data, refresh, notify }) {
                 </div>
               </div>
             ) : (
-              <div className="bg-white border border-[#E2E8F0] rounded overflow-x-auto">
+              <div className="bg-white border border-[var(--border)] rounded overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead className="bg-gray-50 border-b text-xs uppercase text-gray-600">
                     <tr><th className="p-3.5">Name</th><th className="p-3.5">Email</th><th className="p-3.5">Role</th><th className="p-3.5">Company</th><th className="p-3.5">Self Edit</th></tr>
                   </thead>
                   <tbody className="divide-y">
                     {users.map((u) => (
-                      <tr key={u.id} onClick={() => setSelectedUser(u)} className="hover:bg-indigo-600/5 cursor-pointer">
+                      <tr key={u.id} onClick={() => setSelectedUser(u)} className="hover:bg-[var(--bg-soft)] cursor-pointer">
                         <td className="p-3.5 font-bold">{u.name}</td>
                         <td className="p-3.5">{u.email}</td>
-                        <td className="p-3.5 font-semibold text-indigo-600">{u.role}</td>
+                        <td className="p-3.5 font-semibold text-[var(--brand-magenta)]">{u.role}</td>
                         <td className="p-3.5">{u.company_name}</td>
                         <td className="p-3.5">{u.self_attendance_edit ? 'Yes' : 'No'}</td>
                       </tr>
@@ -316,7 +316,7 @@ export default function SettingsModule({ user, data, refresh, notify }) {
               </div>
               <button
                 onClick={() => handleSaveSettings({ ...cfg, access_rules: accessRules }, 'Access rules saved')}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-4 py-2 rounded text-xs uppercase cursor-pointer"
+                className="bg-[#D4147A] hover:bg-[#B51067] text-white font-semibold px-4 py-2 rounded text-xs uppercase cursor-pointer"
               >
                 Save Rules
               </button>
@@ -377,7 +377,7 @@ export default function SettingsModule({ user, data, refresh, notify }) {
                             type="checkbox"
                             checked={Boolean(r[perm])}
                             onChange={() => handleToggleRule(idx, perm)}
-                            className="w-4 h-4 accent-[#1B3A57] cursor-pointer"
+                            className="w-4 h-4 accent-[var(--brand-magenta)] cursor-pointer"
                           />
                         </td>
                       ))}
@@ -434,7 +434,7 @@ export default function SettingsModule({ user, data, refresh, notify }) {
                   type="button"
                   onClick={() => setSelectedRoleKey(rk.key)}
                   className={`px-3.5 py-1.5 rounded text-xs font-bold cursor-pointer ${
-                    selectedRoleKey === rk.key ? 'bg-[#1B3A57] text-white' : 'bg-slate-100 text-slate-700'
+                    selectedRoleKey === rk.key ? 'bg-[#D4147A] text-white' : 'bg-slate-100 text-slate-700'
                   }`}
                 >
                   {rk.label}
@@ -459,7 +459,7 @@ export default function SettingsModule({ user, data, refresh, notify }) {
                   {Object.entries(rbacConfig?.[selectedRoleKey]?.modules || {}).map(([mod, perms]) => (
                     <tr key={mod}>
                       <td className="p-3 font-mono font-bold">{mod}</td>
-                      <td className="p-3 uppercase font-semibold text-[#2C5A82]">{perms.scope || 'none'}</td>
+                      <td className="p-3 uppercase font-semibold text-[var(--brand-magenta)]">{perms.scope || 'none'}</td>
                       {['view', 'create', 'edit', 'approve', 'delete'].map((act) => (
                         <td key={act} className="p-3 text-center">
                           <input
@@ -470,7 +470,7 @@ export default function SettingsModule({ user, data, refresh, notify }) {
                               next[selectedRoleKey].modules[mod][act] = e.target.checked;
                               setRbacConfig(next);
                             }}
-                            className="w-4 h-4 accent-[#1B3A57] cursor-pointer"
+                            className="w-4 h-4 accent-[var(--brand-magenta)] cursor-pointer"
                           />
                         </td>
                       ))}
@@ -510,7 +510,7 @@ export default function SettingsModule({ user, data, refresh, notify }) {
                   <div className="font-bold text-slate-900">{wf.name}</div>
                   <div className="flex flex-wrap gap-1.5 text-[11px]">
                     {(wf.steps || []).map((s, i) => (
-                      <span key={s} className="px-2 py-0.5 bg-[#E3ECF5] text-[#1B3A57] font-semibold rounded">
+                      <span key={s} className="px-2 py-0.5 bg-[var(--bg-soft)] text-[var(--brand-magenta)] font-semibold rounded">
                         {i + 1}. {s}
                       </span>
                     ))}
@@ -559,7 +559,7 @@ export default function SettingsModule({ user, data, refresh, notify }) {
                     <tr key={i}>
                       <td className="p-3 font-mono whitespace-nowrap">{log.timestamp}</td>
                       <td className="p-3 font-semibold">{log.user_name}</td>
-                      <td className="p-3 uppercase text-[#2C5A82] font-bold">{log.role_key}</td>
+                      <td className="p-3 uppercase text-[var(--brand-magenta)] font-bold">{log.role_key}</td>
                       <td className="p-3 font-mono font-bold">{log.action}</td>
                       <td className="p-3">{log.module}</td>
                       <td className="p-3 text-gray-600">{log.prev_value ? `${log.prev_value} → ` : ''}{log.new_value}</td>

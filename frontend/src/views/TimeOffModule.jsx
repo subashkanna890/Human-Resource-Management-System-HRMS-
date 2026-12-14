@@ -45,7 +45,7 @@ export default function TimeOffModule({ data, refresh, notify, currentUser }) {
   return (
     <div className="flex-1 h-full min-h-0 flex flex-col overflow-hidden">
       {/* Sub-Menu Navigation (Pinned & Independently Scrollable) */}
-      <div className="bg-white border-b border-[#E2E8F0] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+      <div className="bg-[var(--bg)] border-b border-[var(--border)] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex flex-nowrap items-center gap-2 overflow-x-auto nx-scroll max-w-full pb-0.5">
           {[
             { id: 'requests', label: 'Leave Requests' },
@@ -56,8 +56,8 @@ export default function TimeOffModule({ data, refresh, notify, currentUser }) {
             <button
               key={m.id}
               onClick={() => setSubMenu(m.id)}
-              className={`px-3.5 py-1.5 rounded text-sm font-semibold whitespace-nowrap shrink-0 transition ${
-                subMenu === m.id ? 'bg-indigo-600/12 text-indigo-600' : 'text-gray-600 hover:bg-gray-100'
+              className={`min-h-[40px] px-4 py-1.5 rounded-[var(--radius-control)] text-[13px] font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                subMenu === m.id ? 'bg-[var(--bg-soft)] text-[var(--brand-magenta)] border border-[var(--border)]' : 'text-[var(--text-muted)] hover:bg-[var(--bg-soft)] hover:text-[var(--ink)] border border-transparent'
               }`}
             >
               {m.label}
@@ -65,7 +65,7 @@ export default function TimeOffModule({ data, refresh, notify, currentUser }) {
           ))}
         </div>
 
-        <button onClick={() => setShowNew(true)} className="o_btn_primary px-4 py-2 text-sm flex items-center gap-1.5 whitespace-nowrap shrink-0">
+        <button onClick={() => setShowNew(true)} className="o_btn_primary whitespace-nowrap shrink-0">
           <Plus className="w-4 h-4" /> New Time Off
         </button>
       </div>
@@ -76,21 +76,21 @@ export default function TimeOffModule({ data, refresh, notify, currentUser }) {
       {subMenu === 'requests' && (
         <div className="w-full px-4 sm:px-6 grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
           <div className="xl:col-span-9 min-w-0 space-y-4">
-            <div className="bg-white border border-[#E2E8F0] rounded-lg overflow-x-auto">
+            <div className="ax-table-wrap">
               <table className="w-full text-left border-collapse text-sm">
-                <thead className="bg-gray-50 border-b border-gray-200 text-gray-600 uppercase text-xs">
+                <thead>
                   <tr>
-                    <th className="px-3.5 py-3 whitespace-nowrap">Employee</th>
-                    <th className="px-3.5 py-3 whitespace-nowrap">Time Off Type</th>
-                    <th className="px-3.5 py-3 whitespace-nowrap">Dates</th>
-                    <th className="px-3.5 py-3 whitespace-nowrap">Days</th>
-                    <th className="px-3.5 py-3 whitespace-nowrap">Status</th>
-                    <th className="px-3.5 py-3 text-right whitespace-nowrap">Actions</th>
+                    <th className="px-4 py-3 whitespace-nowrap">Employee</th>
+                    <th className="px-4 py-3 whitespace-nowrap">Time Off Type</th>
+                    <th className="px-4 py-3 whitespace-nowrap">Dates</th>
+                    <th className="px-4 py-3 whitespace-nowrap">Days</th>
+                    <th className="px-4 py-3 whitespace-nowrap">Status</th>
+                    <th className="px-4 py-3 text-right whitespace-nowrap">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody>
                   {(data?.leaves || []).map((lv) => (
-                    <tr key={lv.id} onClick={() => setSelected(lv)} className="hover:bg-indigo-600/5 cursor-pointer">
+                    <tr key={lv.id} onClick={() => setSelected(lv)} className="hover:bg-[var(--bg-soft)] cursor-pointer">
                       <td className="px-3.5 py-3 font-bold text-gray-900 whitespace-nowrap">{lv.employee_name} ({lv.country_code})</td>
                       <td className="px-3.5 py-3 text-gray-700">{lv.leave_type_name}</td>
                       <td className="px-3.5 py-3 font-mono text-xs whitespace-nowrap">{lv.date_from} → {lv.date_to}</td>
@@ -109,7 +109,7 @@ export default function TimeOffModule({ data, refresh, notify, currentUser }) {
                           {lv.state === 'confirm' && (
                             <button
                               onClick={() => handleAction(lv.id, 'validate1')}
-                              className="inline-flex items-center justify-center h-7 px-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-md text-xs font-semibold whitespace-nowrap shrink-0 transition"
+                              className="inline-flex items-center justify-center h-7 px-2.5 bg-[#D4147A] hover:bg-[#B51067] text-white rounded-md text-xs font-semibold whitespace-nowrap shrink-0 transition"
                             >
                               1st Approve
                             </button>
@@ -118,7 +118,7 @@ export default function TimeOffModule({ data, refresh, notify, currentUser }) {
                             <>
                               <button
                                 onClick={() => handleAction(lv.id, 'validate')}
-                                className="inline-flex items-center justify-center gap-1 h-7 px-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-md text-xs font-semibold whitespace-nowrap shrink-0 transition"
+                                className="inline-flex items-center justify-center gap-1 h-7 px-2.5 bg-[#D4147A] hover:bg-[#B51067] text-white rounded-md text-xs font-semibold whitespace-nowrap shrink-0 transition"
                               >
                                 <Check className="w-3.5 h-3.5" /> Validate
                               </button>
@@ -161,7 +161,7 @@ export default function TimeOffModule({ data, refresh, notify, currentUser }) {
 
           <div className="xl:col-span-3 o_form_sheet p-5 h-fit min-w-0">
             <h3 className="font-bold text-gray-900 text-base mb-4 flex items-center gap-2">
-              <CalendarDays className="w-5 h-5 text-indigo-600 shrink-0" /> Country Public Holidays
+              <CalendarDays className="w-5 h-5 text-[var(--brand-magenta)] shrink-0" /> Country Public Holidays
             </h3>
             <div className="space-y-3 text-sm">
               {(data?.holidays || []).map((h) => (
@@ -170,7 +170,7 @@ export default function TimeOffModule({ data, refresh, notify, currentUser }) {
                     <div className="font-semibold text-gray-800">{h.name}</div>
                     <div className="text-xs text-gray-500">{h.country_code} {h.is_optional ? '• Optional Holiday' : ''}</div>
                   </div>
-                  <span className="font-mono text-indigo-600 font-semibold text-xs whitespace-nowrap shrink-0">{h.date}</span>
+                  <span className="font-mono text-[var(--brand-magenta)] font-semibold text-xs whitespace-nowrap shrink-0">{h.date}</span>
                 </div>
               ))}
             </div>
@@ -208,7 +208,7 @@ export default function TimeOffModule({ data, refresh, notify, currentUser }) {
             <button type="submit" className="o_btn_primary px-4 py-2">Grant Allocation</button>
           </form>
 
-          <div className="bg-white border border-[#E2E8F0] rounded-lg overflow-x-auto">
+          <div className="bg-white border border-[var(--border)] rounded-lg overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-gray-50 border-b text-xs uppercase text-gray-600">
                 <tr><th className="p-4">Employee</th><th className="p-4">Leave Type</th><th className="p-4">Allocated Days</th><th className="p-4">Status</th></tr>
@@ -218,7 +218,7 @@ export default function TimeOffModule({ data, refresh, notify, currentUser }) {
                   <tr key={a.id}>
                     <td className="p-4 font-bold">{a.employee_name}</td>
                     <td className="p-4">{a.leave_type_name}</td>
-                    <td className="p-4 font-bold text-indigo-600">{a.number_of_days} days</td>
+                    <td className="p-4 font-bold text-[var(--brand-magenta)]">{a.number_of_days} days</td>
                     <td className="p-4"><span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Approved</span></td>
                   </tr>
                 ))}
@@ -234,7 +234,7 @@ export default function TimeOffModule({ data, refresh, notify, currentUser }) {
             <div key={lt.id} className="o_form_sheet p-5 text-sm">
               <div className="flex justify-between items-center mb-2">
                 <span className="font-bold text-gray-900">{lt.name}</span>
-                <span className="text-xs font-bold px-2 py-0.5 rounded bg-indigo-600/10 text-indigo-600">{lt.country_code}</span>
+                <span className="text-xs font-bold px-2 py-0.5 rounded bg-[var(--bg-soft)] text-[var(--brand-magenta)]">{lt.country_code}</span>
               </div>
               <div className="text-xs text-gray-600 space-y-1">
                 <div>Annual Entitlement: <strong>{lt.max_leaves} days</strong></div>
@@ -281,7 +281,7 @@ export default function TimeOffModule({ data, refresh, notify, currentUser }) {
                   <div className="font-bold">{h.name}</div>
                   <div className="text-xs text-gray-500">{h.country_code} {h.is_optional ? '• Optional' : ''}</div>
                 </div>
-                <span className="font-mono font-bold text-indigo-600">{h.date}</span>
+                <span className="font-mono font-bold text-[var(--brand-magenta)]">{h.date}</span>
               </div>
             ))}
           </div>
@@ -291,11 +291,11 @@ export default function TimeOffModule({ data, refresh, notify, currentUser }) {
 
       {/* New Leave Modal */}
       {showNew && (
-        <div className="fixed inset-0 bg-black/45 z-50 flex items-center justify-center p-4">
-          <form onSubmit={handleCreate} className="bg-white rounded-lg shadow-xl w-full max-w-md border border-gray-200 overflow-hidden">
-            <div className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-6 py-4 flex items-center justify-between">
-              <span className="font-semibold text-base">New Time Off Request</span>
-              <button type="button" onClick={() => setShowNew(false)}><XIcon className="w-5 h-5" /></button>
+        <div className="fixed inset-0 bg-[var(--overlay)] backdrop-blur-[2px] z-50 flex items-center justify-center p-4">
+          <form onSubmit={handleCreate} className="bg-[var(--bg)] rounded-[var(--radius-card)] shadow-[var(--shadow-overlay)] w-full max-w-md border border-[var(--border)] overflow-hidden">
+            <div className="px-6 py-4 border-b border-[var(--border)] flex items-center justify-between">
+              <span className="font-extrabold text-[18px] text-[var(--ink)]">New Time Off Request</span>
+              <button type="button" onClick={() => setShowNew(false)} aria-label="Close" className="text-[var(--text-muted)] hover:text-[var(--ink)] cursor-pointer"><XIcon className="w-5 h-5" /></button>
             </div>
             <div className="p-6 space-y-3.5 text-sm">
               <div>

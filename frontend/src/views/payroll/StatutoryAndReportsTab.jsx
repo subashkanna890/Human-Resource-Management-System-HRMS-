@@ -37,7 +37,7 @@ export function StatutorySettingsTab({ statutory = [], reloadAll, notify, canCon
     <div className="space-y-4">
       <div className="o_form_sheet p-4 flex items-center justify-between">
         <div>
-          <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-[#2C5A82]" /> Indian Statutory Settings (Effective-Dated &amp; Slabs)</h3>
+          <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-[var(--brand-magenta)]" /> Indian Statutory Settings (Effective-Dated &amp; Slabs)</h3>
           <p className="text-xs text-slate-500">Configurable PF, ESI, state-specific Professional Tax slabs, FY TDS regimes, Gratuity &amp; LWF.</p>
         </div>
       </div>
@@ -47,8 +47,8 @@ export function StatutorySettingsTab({ statutory = [], reloadAll, notify, canCon
           <div key={sc.id} className="o_form_sheet p-4 space-y-2 text-xs">
             <div className="flex justify-between items-center border-b pb-2">
               <div>
-                <span className="font-mono font-bold text-sm text-[#1B3A57]">{sc.statutory_type}</span>
-                <span className="ml-2 px-2 py-0.5 bg-[#E3ECF5] text-[#1B3A57] rounded font-semibold">{sc.state_name}</span>
+                <span className="font-mono font-bold text-sm text-[var(--brand-magenta)]">{sc.statutory_type}</span>
+                <span className="ml-2 px-2 py-0.5 bg-[var(--bg-soft)] text-[var(--brand-magenta)] rounded font-semibold">{sc.state_name}</span>
                 {sc.tax_regime && sc.statutory_type === 'TDS' && <span className="ml-1 px-2 py-0.5 bg-amber-100 text-amber-800 rounded">{sc.tax_regime}</span>}
               </div>
               {canConfigure && (
@@ -80,7 +80,7 @@ export function StatutorySettingsTab({ statutory = [], reloadAll, notify, canCon
       {editing && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <form onSubmit={handleSave} className="bg-white rounded-lg shadow-xl w-full max-w-lg border overflow-hidden">
-            <div className="px-5 py-3 bg-[#12283D] text-white flex justify-between items-center font-bold text-sm">
+            <div className="px-5 py-3 bg-[#111111] text-white flex justify-between items-center font-bold text-sm">
               <span>Edit Statutory Rule: {editing.statutory_type} ({editing.state_name})</span>
               <button type="button" onClick={() => setEditing(null)}><X className="w-4 h-4" /></button>
             </div>
@@ -137,7 +137,7 @@ export function PayrollReportsTab({ periods = [], departments = [], notify }) {
     <div className="space-y-4">
       <div className="o_form_sheet p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="flex flex-wrap items-center gap-2">
-          <BarChart3 className="w-4 h-4 text-[#2C5A82]" />
+          <BarChart3 className="w-4 h-4 text-[var(--brand-magenta)]" />
           <select value={reportKey} onChange={(e) => setReportKey(e.target.value)} className="border rounded px-3 py-1.5 font-semibold">
             {REPORT_LIST.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
           </select>

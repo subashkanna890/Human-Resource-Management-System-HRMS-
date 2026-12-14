@@ -58,21 +58,22 @@ export default function PayrollDashboardTab({ periods = [], departments = [], on
       )}
 
       {/* KPI Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
         {[
-          { label: 'Eligible Employees', val: `${kpis.eligible_employees || 0} / ${kpis.total_employees || 0}`, icon: Users, sub: `${kpis.payslips_count || 0} payslip(s) generated` },
-          { label: 'Total Gross Salary', val: `₹${Number(kpis.total_gross || 0).toLocaleString()}`, icon: Wallet, sub: 'Prorated period earnings' },
-          { label: 'Employee Deductions', val: `₹${Number(kpis.total_deductions || 0).toLocaleString()}`, icon: TrendingDown, sub: 'PF, ESI, PT, TDS, Recoveries' },
-          { label: 'Total Net Payroll', val: `₹${Number(kpis.total_net || 0).toLocaleString()}`, icon: CheckCircle2, sub: `Employer Cost: ₹${Number(kpis.total_employer_contributions || 0).toLocaleString()}` },
+          { label: 'Eligible Employees', val: `${kpis.eligible_employees || 0} / ${kpis.total_employees || 0}`, icon: Users, sub: `${kpis.payslips_count || 0} payslip(s) generated`, bar: 'bg-[var(--brand-magenta)]' },
+          { label: 'Total Gross Salary', val: `₹${Number(kpis.total_gross || 0).toLocaleString()}`, icon: Wallet, sub: 'Prorated period earnings', bar: 'bg-[var(--brand-orange)]' },
+          { label: 'Employee Deductions', val: `₹${Number(kpis.total_deductions || 0).toLocaleString()}`, icon: TrendingDown, sub: 'PF, ESI, PT, TDS, Recoveries', bar: 'bg-[var(--brand-gold)]' },
+          { label: 'Total Net Payroll', val: `₹${Number(kpis.total_net || 0).toLocaleString()}`, icon: CheckCircle2, sub: `Employer Cost: ₹${Number(kpis.total_employer_contributions || 0).toLocaleString()}`, bar: 'bg-[var(--brand-magenta)]' },
         ].map((card) => (
-          <div key={card.label} className="o_form_sheet p-4 flex items-start justify-between gap-2">
-            <div>
-              <div className="text-xs font-semibold text-slate-500 uppercase">{card.label}</div>
-              <div className="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">{loading ? '…' : card.val}</div>
-              <div className="text-[11px] text-slate-500 mt-1">{card.sub}</div>
+          <div key={card.label} className="relative overflow-hidden bg-[var(--bg)] border border-[var(--border)] rounded-[var(--radius-card)] p-5 flex items-start justify-between gap-3">
+            <span aria-hidden="true" className={`absolute top-0 left-0 right-0 h-1 ${card.bar}`} />
+            <div className="min-w-0 pt-1">
+              <div className="text-[12px] font-extrabold text-[var(--text-muted)] uppercase tracking-[1px]">{card.label}</div>
+              <div className="text-[30px] font-black text-[var(--ink)] mt-2 tabular-nums leading-none">{loading ? '…' : card.val}</div>
+              <div className="text-[12px] font-semibold text-[var(--text-muted)] mt-2.5">{card.sub}</div>
             </div>
-            <div className="w-9 h-9 rounded-lg bg-[#E3ECF5] text-[#1B3A57] flex items-center justify-center shrink-0">
-              <card.icon className="w-4 h-4" />
+            <div className="w-10 h-10 rounded-[var(--radius-control)] bg-[var(--bg-soft)] text-[var(--brand-magenta)] flex items-center justify-center shrink-0 mt-1">
+              <card.icon className="w-5 h-5" strokeWidth={1.75} />
             </div>
           </div>
         ))}
@@ -83,7 +84,7 @@ export default function PayrollDashboardTab({ periods = [], departments = [], on
         <div className="o_form_sheet p-5 space-y-4 min-w-0 overflow-hidden">
           <div className="flex items-center justify-between border-b pb-2">
             <h3 className="font-bold text-sm text-slate-800">Payroll Run Status</h3>
-            <Clock className="w-4 h-4 text-[#2C5A82]" />
+            <Clock className="w-4 h-4 text-[var(--brand-magenta)]" />
           </div>
           <div className="grid grid-cols-3 gap-2.5 text-center">
             {[
@@ -105,7 +106,7 @@ export default function PayrollDashboardTab({ periods = [], departments = [], on
                 bucket: 'paid',
                 count: kpis.paid_payroll_runs || 0,
                 label: 'Paid',
-                countCls: 'text-[#1B3A57]',
+                countCls: 'text-[var(--brand-magenta)]',
                 title: 'View paid payroll runs in Payroll Processing',
               },
             ].map((tile) => (
@@ -114,10 +115,10 @@ export default function PayrollDashboardTab({ periods = [], departments = [], on
                 type="button"
                 onClick={() => onOpenRunStatus?.(tile.bucket)}
                 title={tile.title}
-                className="group min-w-0 overflow-hidden px-2 py-2.5 bg-slate-50 rounded-lg border border-slate-200 flex flex-col items-center justify-center min-h-[72px] cursor-pointer transition hover:border-[#93C5FD] hover:bg-[#EFF6FF]/70 hover:shadow-xs focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/30"
+                className="group min-w-0 overflow-hidden px-2 py-2.5 bg-[var(--bg-soft)] rounded-[var(--radius-control)] border border-[var(--border)] flex flex-col items-center justify-center min-h-[72px] cursor-pointer transition-colors hover:border-[var(--brand-magenta)] focus:outline-none focus:ring-2 focus:ring-[#D4147A]/25"
               >
                 <div className={`text-lg font-bold leading-tight tabular-nums ${tile.countCls}`}>{tile.count}</div>
-                <div className="mt-1 text-[11px] font-medium leading-tight text-slate-600 group-hover:text-[#1D4ED8] break-words w-full">
+                <div className="mt-1 text-[11px] font-medium leading-tight text-slate-600 group-hover:text-[var(--brand-magenta)] break-words w-full">
                   {tile.label}
                 </div>
               </button>
@@ -133,7 +134,7 @@ export default function PayrollDashboardTab({ periods = [], departments = [], on
                   <span className="font-mono text-slate-900">₹{t.net.toLocaleString()} / ₹{t.gross.toLocaleString()}</span>
                 </div>
                 <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-[#2C5A82]" style={{ width: `${Math.min(100, (t.gross / maxTrend) * 100)}%` }} />
+                  <div className="h-full bg-[var(--brand-magenta)]" style={{ width: `${Math.min(100, (t.gross / maxTrend) * 100)}%` }} />
                 </div>
               </div>
             ))}
@@ -142,7 +143,7 @@ export default function PayrollDashboardTab({ periods = [], departments = [], on
 
         <div className="lg:col-span-2 o_form_sheet p-5 space-y-3 overflow-x-auto">
           <div className="flex items-center justify-between border-b pb-2">
-            <h3 className="font-bold text-sm text-slate-800 flex items-center gap-2"><Building2 className="w-4 h-4 text-[#2C5A82]" /> Department-Wise Payroll Cost</h3>
+            <h3 className="font-bold text-sm text-slate-800 flex items-center gap-2"><Building2 className="w-4 h-4 text-[var(--brand-magenta)]" /> Department-Wise Payroll Cost</h3>
           </div>
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 border-b text-slate-600 uppercase">

@@ -65,7 +65,7 @@ export default function HrOperationsModules({ activeApp, data, refresh, notify }
       <div className="w-full px-4 sm:px-6 py-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-bold text-gray-800 flex items-center gap-2">
-            <Briefcase className="w-5 h-5 text-indigo-600" /> Recruitment Pipeline
+            <Briefcase className="w-5 h-5 text-[var(--brand-magenta)]" /> Recruitment Pipeline
           </h2>
           <span className="text-xs text-slate-500">Drag cards between stages or use quick move controls</span>
         </div>
@@ -94,7 +94,7 @@ export default function HrOperationsModules({ activeApp, data, refresh, notify }
                   await moveStage(applicant, stage);
                 }}
                 className={`bg-slate-100 border rounded-xl p-3 min-h-[360px] transition ${
-                  isOver ? 'border-indigo-500 ring-2 ring-indigo-500/30 bg-indigo-50/40' : 'border-slate-200'
+                  isOver ? 'border-[var(--brand-magenta)] ring-2 ring-[#D4147A]/25 bg-[var(--bg-soft)]' : 'border-slate-200'
                 }`}
               >
                 <div className="font-bold text-sm text-gray-700 mb-3 flex items-center justify-between gap-2">
@@ -119,8 +119,8 @@ export default function HrOperationsModules({ activeApp, data, refresh, notify }
                           setDraggingId(null);
                           setDragOverStage(null);
                         }}
-                        className={`bg-white border border-[#E2E8F0] rounded-lg p-3 text-sm shadow-xs cursor-grab active:cursor-grabbing transition ${
-                          draggingId === a.id ? 'opacity-50 ring-2 ring-indigo-500' : 'hover:border-indigo-400'
+                        className={`bg-white border border-[var(--border)] rounded-lg p-3 text-sm shadow-xs cursor-grab active:cursor-grabbing transition ${
+                          draggingId === a.id ? 'opacity-50 ring-2 ring-[#D4147A]' : 'hover:border-[var(--brand-magenta)]'
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
@@ -128,7 +128,7 @@ export default function HrOperationsModules({ activeApp, data, refresh, notify }
                           <GripVertical className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
                         </div>
                         <div className="text-gray-600 text-xs mt-0.5">{a.job_name}</div>
-                        <div className="text-xs text-indigo-600 mt-1 font-medium">{a.country_code} • {a.source}</div>
+                        <div className="text-xs text-[var(--brand-magenta)] mt-1 font-medium">{a.country_code} • {a.source}</div>
                         <div className="mt-2.5 flex items-center gap-1.5">
                           <button
                             type="button"
@@ -172,7 +172,7 @@ export default function HrOperationsModules({ activeApp, data, refresh, notify }
     return (
       <div className="w-full px-4 sm:px-6 py-5 space-y-5">
         <h2 className="text-lg font-bold text-gray-800 flex items-center gap-2">
-          <Receipt className="w-5 h-5 text-indigo-600" /> Employee Expenses
+          <Receipt className="w-5 h-5 text-[var(--brand-magenta)]" /> Employee Expenses
         </h2>
         <form
           onSubmit={async (e) => {
@@ -194,7 +194,7 @@ export default function HrOperationsModules({ activeApp, data, refresh, notify }
           </div>
           <button type="submit" className="o_btn_primary px-5 py-2 flex items-center gap-1.5"><Plus className="w-4 h-4" /> Submit Expense</button>
         </form>
-        <div className="bg-white border border-[#E2E8F0] rounded-lg overflow-x-auto">
+        <div className="bg-white border border-[var(--border)] rounded-lg overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-gray-50 border-b text-gray-600 uppercase text-xs">
               <tr><th className="p-4">Employee</th><th className="p-4">Description</th><th className="p-4">Amount</th><th className="p-4">State</th><th className="p-4">Actions</th></tr>
@@ -205,11 +205,11 @@ export default function HrOperationsModules({ activeApp, data, refresh, notify }
                   <td className="p-4 font-bold">{x.employee_name}</td>
                   <td className="p-4">{x.name}</td>
                   <td className="p-4 font-bold">{x.currency} {x.total_amount.toLocaleString()}</td>
-                  <td className="p-4 uppercase font-bold text-xs text-indigo-600">{x.state}</td>
+                  <td className="p-4 uppercase font-bold text-xs text-[var(--brand-magenta)]">{x.state}</td>
                   <td className="p-4 flex gap-2">
                     {x.state === 'reported' && (
                       <>
-                        <button onClick={async () => { await api.updateExpenseState(x.id, 'approved'); notify('Expense approved'); refresh(); }} className="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded text-xs font-semibold">Approve</button>
+                        <button onClick={async () => { await api.updateExpenseState(x.id, 'approved'); notify('Expense approved'); refresh(); }} className="px-3 py-1 bg-[#D4147A] hover:bg-[#B51067] text-white font-semibold rounded text-xs font-semibold">Approve</button>
                         <button onClick={async () => { await api.updateExpenseState(x.id, 'refused'); notify('Expense refused'); refresh(); }} className="px-3 py-1 bg-rose-600 text-white rounded text-xs font-semibold">Refuse</button>
                       </>
                     )}
@@ -227,7 +227,7 @@ export default function HrOperationsModules({ activeApp, data, refresh, notify }
     return (
       <div className="w-full px-4 sm:px-6 py-5 grid lg:grid-cols-2 gap-6">
         <div className="o_form_sheet p-6 space-y-4">
-          <h3 className="font-bold text-base text-gray-800 flex items-center gap-2"><Timer className="w-5 h-5 text-indigo-600" /> Timesheets</h3>
+          <h3 className="font-bold text-base text-gray-800 flex items-center gap-2"><Timer className="w-5 h-5 text-[var(--brand-magenta)]" /> Timesheets</h3>
           <form
             onSubmit={async (e) => {
               e.preventDefault();
@@ -249,13 +249,13 @@ export default function HrOperationsModules({ activeApp, data, refresh, notify }
                   <div className="font-bold">{t.project_name} — {t.task_name}</div>
                   <div className="text-xs text-gray-500">{t.employee_name} • {t.date}</div>
                 </div>
-                <span className="font-bold text-indigo-600">{t.unit_amount} hrs</span>
+                <span className="font-bold text-[var(--brand-magenta)]">{t.unit_amount} hrs</span>
               </div>
             ))}
           </div>
         </div>
         <div className="o_form_sheet p-6">
-          <h3 className="font-bold text-base text-gray-800 mb-4 flex items-center gap-2"><Car className="w-5 h-5 text-indigo-600" /> Fleet Vehicles</h3>
+          <h3 className="font-bold text-base text-gray-800 mb-4 flex items-center gap-2"><Car className="w-5 h-5 text-[var(--brand-magenta)]" /> Fleet Vehicles</h3>
           <div className="space-y-3 text-sm">
             {(data?.fleet || []).map((f) => (
               <div key={f.id} className="border border-gray-200 rounded-lg p-4 flex justify-between items-center">
@@ -276,7 +276,7 @@ export default function HrOperationsModules({ activeApp, data, refresh, notify }
     return (
       <div className="w-full px-4 sm:px-6 py-5 space-y-5">
         <h2 className="text-lg font-bold text-gray-800 flex items-center gap-2">
-          <UserMinus className="w-5 h-5 text-indigo-600" /> Employee Separation &amp; EOSB Final Settlement
+          <UserMinus className="w-5 h-5 text-[var(--brand-magenta)]" /> Employee Separation &amp; EOSB Final Settlement
         </h2>
         <form
           onSubmit={async (e) => {
@@ -304,7 +304,7 @@ export default function HrOperationsModules({ activeApp, data, refresh, notify }
             <div key={s.id} className="o_form_sheet p-5 text-sm space-y-2">
               <div className="flex justify-between font-bold text-base">
                 <span>{s.employee_name} ({s.country_code})</span>
-                <span className="text-indigo-600 uppercase text-xs">{s.state}</span>
+                <span className="text-[var(--brand-magenta)] uppercase text-xs">{s.state}</span>
               </div>
               <div className="text-xs text-gray-500">Service: {s.years_of_service} yrs • LWD: {s.last_working_day}</div>
               <div className="flex justify-between pt-2 border-t"><span>Statutory EOSB / Gratuity:</span><span className="font-semibold">{s.currency} {s.eosb_amount.toLocaleString()}</span></div>
@@ -414,7 +414,7 @@ export default function HrOperationsModules({ activeApp, data, refresh, notify }
         {/* Odoo Form Control Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-base">
-            <button type="button" onClick={() => setCompanyView('list')} className="text-indigo-600 hover:underline font-medium cursor-pointer">
+            <button type="button" onClick={() => setCompanyView('list')} className="text-[var(--brand-magenta)] hover:underline font-medium cursor-pointer">
               Companies
             </button>
             <span className="text-slate-400">/</span>
@@ -463,13 +463,13 @@ export default function HrOperationsModules({ activeApp, data, refresh, notify }
                 value={companyForm.name}
                 onChange={(e) => setCompanyForm({ ...companyForm, name: e.target.value })}
                 placeholder="e.g. Muscat Energy Services LLC"
-                className="w-full text-2xl font-bold text-slate-900 border-b border-slate-300 focus:outline-none focus:border-[#1B3A57] pb-1.5 bg-transparent"
+                className="w-full text-2xl font-bold text-slate-900 border-b border-slate-300 focus:outline-none focus:border-[var(--brand-magenta)] pb-1.5 bg-transparent"
               />
               <input
                 value={companyForm.tagline}
                 onChange={(e) => setCompanyForm({ ...companyForm, tagline: e.target.value })}
                 placeholder="Company Tagline / Subtitle (optional)"
-                className="w-full text-sm text-slate-600 border-b border-slate-200 focus:outline-none focus:border-[#1B3A57] pb-1 bg-transparent"
+                className="w-full text-sm text-slate-600 border-b border-slate-200 focus:outline-none focus:border-[var(--brand-magenta)] pb-1 bg-transparent"
               />
             </div>
 
@@ -483,7 +483,7 @@ export default function HrOperationsModules({ activeApp, data, refresh, notify }
                   <img src={companyForm.logo_data_url} alt={companyForm.name || 'Company Logo'} className="max-h-20 max-w-full object-contain" />
                 ) : (
                   <>
-                    <Building2 className="w-7 h-7 text-[#2C5A82]" />
+                    <Building2 className="w-7 h-7 text-[var(--brand-magenta)]" />
                     <span className="text-[10px] font-bold uppercase mt-1">{companyForm.country_code}</span>
                   </>
                 )}
@@ -515,7 +515,7 @@ export default function HrOperationsModules({ activeApp, data, refresh, notify }
                 <button
                   type="button"
                   onClick={() => companyLogoInputRef.current?.click()}
-                  className="text-indigo-600 hover:underline font-semibold flex items-center gap-1 cursor-pointer"
+                  className="text-[var(--brand-magenta)] hover:underline font-semibold flex items-center gap-1 cursor-pointer"
                 >
                   <Upload className="w-3 h-3" /> {companyForm.logo_data_url ? 'Edit Logo' : 'Upload Logo'}
                 </button>
@@ -545,7 +545,7 @@ export default function HrOperationsModules({ activeApp, data, refresh, notify }
                 type="button"
                 onClick={() => setCompanyTab(tb.id)}
                 className={`pb-2.5 border-b-2 transition cursor-pointer ${
-                  companyTab === tb.id ? 'border-indigo-600 text-slate-900 font-semibold' : 'border-transparent text-slate-500 hover:text-slate-800'
+                  companyTab === tb.id ? 'border-[var(--brand-magenta)] text-slate-900 font-semibold' : 'border-transparent text-slate-500 hover:text-slate-800'
                 }`}
               >
                 {tb.label}
@@ -695,19 +695,19 @@ export default function HrOperationsModules({ activeApp, data, refresh, notify }
   return (
     <div className="w-full px-4 sm:px-6 py-5 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-bold text-gray-800 flex items-center gap-2">
-          <Building2 className="w-5 h-5 text-indigo-600" /> Companies
+        <h2 className="text-[28px] font-extrabold text-[var(--ink)] flex items-center gap-2.5 tracking-tight">
+          <Building2 className="w-6 h-6 text-[var(--brand-magenta)]" strokeWidth={1.75} /> Companies
         </h2>
         <button
           type="button"
           onClick={openNewCompany}
-          className="o_btn_primary px-4 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+          className="o_btn_primary"
         >
           <Plus className="w-4 h-4" /> Create Company
         </button>
       </div>
 
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
         {(data?.companies || []).map((c) => {
           let compLogo = '';
           try { compLogo = JSON.parse(c.statutory_config_json || '{}')?.company_details?.logo_data_url || ''; } catch { compLogo = ''; }
@@ -715,21 +715,26 @@ export default function HrOperationsModules({ activeApp, data, refresh, notify }
           <div
             key={c.id}
             onClick={() => openEditCompany(c)}
-            className="o_form_sheet p-5 text-sm space-y-2.5 cursor-pointer hover:border-[#4D87C6] transition"
+            className="ax-card ax-card-hover p-5 text-[14px] space-y-2.5 cursor-pointer hover:border-[var(--brand-magenta)]"
           >
             <div className="flex justify-between items-center gap-2">
-              <div className="flex items-center gap-2 min-w-0">
+              <div className="flex items-center gap-2.5 min-w-0">
                 {compLogo && (
-                  <img src={compLogo} alt={c.name} className="w-7 h-7 rounded object-contain border border-slate-200 bg-white shrink-0" />
+                  <img src={compLogo} alt={c.name} className="w-8 h-8 rounded-[var(--radius-control)] object-contain border border-[var(--border)] bg-[var(--bg)] shrink-0" />
                 )}
-                <span className="font-bold text-base text-gray-900 truncate">{c.name}</span>
+                <span className="font-extrabold text-[16px] text-[var(--ink)] truncate">{c.name}</span>
               </div>
-              <span className={`px-2.5 py-0.5 rounded-full font-semibold uppercase text-xs shrink-0 ${
-                c.config_status === 'active' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-              }`}>{c.config_status}</span>
+              <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[var(--radius-pill)] font-bold uppercase text-[11px] shrink-0 border ${
+                c.config_status === 'active'
+                  ? 'bg-[var(--success-soft)] text-[var(--success-text)] border-[var(--success-border)]'
+                  : 'bg-[var(--warning-soft)] text-[var(--warning-text)] border-[var(--warning-border)]'
+              }`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${c.config_status === 'active' ? 'bg-[var(--success)]' : 'bg-[var(--warning)]'}`} />
+                {c.config_status}
+              </span>
             </div>
-            <div className="text-gray-600">{c.country_name} ({c.country_code}) • {c.currency} • {c.timezone}</div>
-            <div className="text-xs text-slate-500 font-mono">{c.registration_no}</div>
+            <div className="text-[var(--text-muted)] text-[13px] font-semibold">{c.country_name} ({c.country_code}) • {c.currency} • {c.timezone}</div>
+            <div className="text-[12px] text-[var(--text-muted)] font-mono">{c.registration_no}</div>
             {c.config_status === 'draft' && (
               <button
                 type="button"
@@ -739,7 +744,7 @@ export default function HrOperationsModules({ activeApp, data, refresh, notify }
                   notify(`${c.name} activated!`);
                   refresh();
                 }}
-                className="o_btn_primary px-3.5 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
+                className="o_btn_primary"
               >
                 <CheckCircle2 className="w-4 h-4" /> Approve &amp; Activate
               </button>

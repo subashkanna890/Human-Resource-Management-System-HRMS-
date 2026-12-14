@@ -72,7 +72,7 @@ export default function SalaryStructuresTab({ structures = [], components = [], 
     <div className="grid lg:grid-cols-12 gap-5">
       <div className="lg:col-span-5 space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="font-bold text-sm text-slate-800 flex items-center gap-2"><Layers className="w-4 h-4 text-[#2C5A82]" /> Salary Structures</h3>
+          <h3 className="font-bold text-sm text-slate-800 flex items-center gap-2"><Layers className="w-4 h-4 text-[var(--brand-magenta)]" /> Salary Structures</h3>
           {canEdit && (
             <button onClick={openNew} className="o_btn_primary px-3 py-1.5 text-xs flex items-center gap-1 cursor-pointer">
               <Plus className="w-3.5 h-3.5" /> New Structure
@@ -83,7 +83,7 @@ export default function SalaryStructuresTab({ structures = [], components = [], 
           <div
             key={st.id}
             onClick={() => setSelected(st)}
-            className={`o_form_sheet p-4 cursor-pointer transition space-y-1.5 ${activeStruct?.id === st.id ? 'border-[#1B3A57] ring-1 ring-[#1B3A57]' : ''}`}
+            className={`o_form_sheet p-4 cursor-pointer transition space-y-1.5 ${activeStruct?.id === st.id ? 'border-[var(--brand-magenta)] ring-1 ring-[var(--brand-magenta)]' : ''}`}
           >
             <div className="flex justify-between items-center gap-2">
               <span className="font-bold text-sm text-slate-900">{st.name}</span>
@@ -100,7 +100,7 @@ export default function SalaryStructuresTab({ structures = [], components = [], 
           <>
             <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
               <div>
-                <div className="font-mono text-xs text-[#2C5A82] font-bold">{activeStruct.code} • {activeStruct.country_code} / {activeStruct.state_name}</div>
+                <div className="font-mono text-xs text-[var(--brand-magenta)] font-bold">{activeStruct.code} • {activeStruct.country_code} / {activeStruct.state_name}</div>
                 <h3 className="font-bold text-lg text-slate-900">{activeStruct.name}</h3>
                 <p className="text-xs text-slate-500 mt-0.5">{activeStruct.description}</p>
               </div>
@@ -155,7 +155,7 @@ export default function SalaryStructuresTab({ structures = [], components = [], 
                     notify('Assigned rule to salary structure');
                     reloadAll();
                   }}
-                  className="px-3 py-1.5 rounded bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-40 text-white font-semibold cursor-pointer"
+                  className="px-3 py-1.5 rounded bg-[#D4147A] hover:bg-[#B51067] disabled:opacity-40 text-white font-semibold cursor-pointer"
                 >
                   + Add Existing Rule
                 </button>
@@ -198,7 +198,7 @@ export default function SalaryStructuresTab({ structures = [], components = [], 
                         className="w-16 px-2 py-1 border rounded font-mono text-xs"
                       />
                     </td>
-                    <td className="p-2.5 font-semibold">{sr.name} <span className="font-mono text-[#1D4ED8]">({sr.code})</span></td>
+                    <td className="p-2.5 font-semibold">{sr.name} <span className="font-mono text-[var(--brand-magenta)]">({sr.code})</span></td>
                     <td className="p-2.5 text-slate-600">{sr.category_name || sr.category_code || sr.category}</td>
                     <td className="p-2.5 capitalize">{(sr.amount_select && sr.amount_select !== 'legacy') ? sr.amount_select : sr.calc_method}</td>
                     <td className="p-2.5 text-slate-500">{sr.condition_select || 'Always'}</td>
@@ -231,7 +231,7 @@ export default function SalaryStructuresTab({ structures = [], components = [], 
       {modalOpen && (
         <div className="fixed inset-0 bg-black/45 z-50 flex items-center justify-center p-4">
           <form onSubmit={handleSave} className="bg-white rounded-lg shadow-xl w-full max-w-2xl border overflow-hidden max-h-[90vh] flex flex-col">
-            <div className="px-5 py-3.5 bg-[#12283D] text-white flex justify-between items-center font-bold text-sm">
+            <div className="px-5 py-3.5 bg-[#111111] text-white flex justify-between items-center font-bold text-sm">
               <span>{editingId ? 'Edit Salary Structure' : 'Create Salary Structure'}</span>
               <button type="button" onClick={() => setModalOpen(false)}><X className="w-4 h-4" /></button>
             </div>
@@ -284,7 +284,7 @@ export default function SalaryStructuresTab({ structures = [], components = [], 
                       ...form,
                       lines: [...form.lines, { component_id: components[0]?.id || 1, rule_id: rules[0]?.id || null, sequence: (form.lines.length + 1) * 10, calculation_basis: 'rule', percentage: 0, fixed_amount: 0, condition_summary: '', effective_date: '2026-04-01' }],
                     })}
-                    className="text-xs font-bold text-[#2C5A82] cursor-pointer"
+                    className="text-xs font-bold text-[var(--brand-magenta)] cursor-pointer"
                   >
                     + Add Line
                   </button>

@@ -23,9 +23,9 @@ import SalarySlipPreviewCard from './SalarySlipPreviewCard';
 
 export const RUN_STATUS_META = {
   draft: { label: 'Draft', cls: 'bg-slate-100 text-slate-700 border-slate-200' },
-  calculated: { label: 'Calculated', cls: 'bg-blue-50 text-[#1D4ED8] border-blue-200' },
-  under_review: { label: 'Under Review', cls: 'bg-blue-50 text-[#1D4ED8] border-blue-200' },
-  submitted: { label: 'Submitted', cls: 'bg-blue-100 text-[#1E40AF] border-blue-300' },
+  calculated: { label: 'Calculated', cls: 'bg-[var(--bg-soft)] text-[var(--brand-magenta)] border-[var(--border)]' },
+  under_review: { label: 'Under Review', cls: 'bg-[var(--bg-soft)] text-[var(--brand-magenta)] border-[var(--border)]' },
+  submitted: { label: 'Submitted', cls: 'bg-[var(--bg-soft)] text-[var(--brand-magenta-hover)] border-[var(--border-strong)]' },
   approved: { label: 'Approved', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
   locked: { label: 'Locked', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
   paid: { label: 'Paid', cls: 'bg-emerald-100 text-emerald-900 border-emerald-300' },
@@ -170,7 +170,7 @@ export default function PayrollRunDrawer({
         </div>
 
         {/* Drawer Body */}
-        <div className="flex-1 overflow-y-auto p-5 bg-[#F8FAFC] space-y-4">
+        <div className="flex-1 overflow-y-auto p-5 bg-[var(--bg-subtle)] space-y-4">
           {selectedSlip ? (
             /* Separate Employee Breakdown Details View */
             <div className="space-y-4">
@@ -179,7 +179,7 @@ export default function PayrollRunDrawer({
                   <button
                     onClick={() => setEmpViewMode('breakdown')}
                     className={`px-3 py-1 rounded-md font-semibold cursor-pointer ${
-                      empViewMode === 'breakdown' ? 'bg-[#EFF6FF] text-[#1D4ED8]' : 'text-slate-600 hover:bg-slate-100'
+                      empViewMode === 'breakdown' ? 'bg-[var(--bg-soft)] text-[var(--brand-magenta)]' : 'text-slate-600 hover:bg-slate-100'
                     }`}
                   >
                     Rule Formula Trace &amp; Attendance
@@ -187,7 +187,7 @@ export default function PayrollRunDrawer({
                   <button
                     onClick={() => setEmpViewMode('slip')}
                     className={`px-3 py-1 rounded-md font-semibold cursor-pointer ${
-                      empViewMode === 'slip' ? 'bg-[#EFF6FF] text-[#1D4ED8]' : 'text-slate-600 hover:bg-slate-100'
+                      empViewMode === 'slip' ? 'bg-[var(--bg-soft)] text-[var(--brand-magenta)]' : 'text-slate-600 hover:bg-slate-100'
                     }`}
                   >
                     Salary Slip Format Preview
@@ -205,7 +205,7 @@ export default function PayrollRunDrawer({
                       notify?.(err.message || 'Failed to download PDF');
                     }
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-semibold cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" /> PDF Payslip
                 </button>
@@ -235,7 +235,7 @@ export default function PayrollRunDrawer({
               {/* Attendance & Proration Strip */}
               <div className="bg-white border border-slate-200 rounded-lg p-4">
                 <div className="text-xs font-semibold text-slate-700 mb-2.5 flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5 text-[#1D4ED8]" /> Attendance & Salary Proration Summary
+                  <Calendar className="w-3.5 h-3.5 text-[var(--brand-magenta)]" /> Attendance & Salary Proration Summary
                 </div>
                 <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
                   {[
@@ -258,7 +258,7 @@ export default function PayrollRunDrawer({
                 {renderLineSection(
                   'Earnings',
                   (selectedSlip.lines || []).filter((l) => l.category === 'earning'),
-                  'bg-blue-50/70 text-[#1E3A8A]'
+                  'bg-[var(--bg-soft)] text-[var(--brand-magenta)]'
                 )}
                 {renderLineSection(
                   'Employee Deductions',
@@ -290,8 +290,8 @@ export default function PayrollRunDrawer({
                     <div className="text-sm font-bold text-slate-700">{formatInr(selectedSlip.total_deductions)}</div>
                   </div>
                   <div>
-                    <div className="text-[11px] text-[#1D4ED8] font-medium">Net Payable</div>
-                    <div className="text-lg font-bold text-[#1D4ED8]">{formatInr(selectedSlip.net_payable)}</div>
+                    <div className="text-[11px] text-[var(--brand-magenta)] font-medium">Net Payable</div>
+                    <div className="text-lg font-bold text-[var(--brand-magenta)]">{formatInr(selectedSlip.net_payable)}</div>
                   </div>
                 </div>
               </div>
@@ -401,9 +401,9 @@ export default function PayrollRunDrawer({
                     {formatInr(activeRun.total_employer_contributions)}
                   </div>
                 </div>
-                <div className="bg-[#EFF6FF] border border-[#BFDBFE] rounded-lg p-3.5">
-                  <div className="text-[11px] font-medium text-[#1D4ED8]">Net Payable</div>
-                  <div className="text-lg font-bold tabular-nums text-[#1E40AF] mt-1">
+                <div className="bg-[var(--bg-soft)] border border-[var(--border)] rounded-lg p-3.5">
+                  <div className="text-[11px] font-medium text-[var(--brand-magenta)]">Net Payable</div>
+                  <div className="text-lg font-bold tabular-nums text-[var(--brand-magenta-hover)] mt-1">
                     {formatInr(activeRun.total_net_payable)}
                   </div>
                 </div>
@@ -417,7 +417,7 @@ export default function PayrollRunDrawer({
                       onClick={() => setDrawerTab('employees')}
                       className={`px-3 py-1.5 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
                         drawerTab === 'employees'
-                          ? 'bg-[#EFF6FF] text-[#1D4ED8]'
+                          ? 'bg-[var(--bg-soft)] text-[var(--brand-magenta)]'
                           : 'text-slate-600 hover:bg-slate-100'
                       }`}
                     >
@@ -427,7 +427,7 @@ export default function PayrollRunDrawer({
                       onClick={() => setDrawerTab('history')}
                       className={`px-3 py-1.5 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
                         drawerTab === 'history'
-                          ? 'bg-[#EFF6FF] text-[#1D4ED8]'
+                          ? 'bg-[var(--bg-soft)] text-[var(--brand-magenta)]'
                           : 'text-slate-600 hover:bg-slate-100'
                       }`}
                     >
@@ -443,7 +443,7 @@ export default function PayrollRunDrawer({
                         value={empSearch}
                         onChange={(e) => setEmpSearch(e.target.value)}
                         placeholder="Search employee or dept..."
-                        className="w-full pl-8 pr-3 py-1 text-xs border border-slate-200 rounded-md focus:outline-none focus:border-[#1D4ED8]"
+                        className="w-full pl-8 pr-3 py-1 text-xs border border-slate-200 rounded-md focus:outline-none focus:border-[var(--brand-magenta)]"
                       />
                     </div>
                   )}
@@ -487,14 +487,14 @@ export default function PayrollRunDrawer({
                                 <td className="px-4 py-2.5 text-slate-600">{ps.department_name || '—'}</td>
                                 <td className="px-4 py-2.5 text-right tabular-nums text-slate-800">{formatInr(ps.gross_earnings)}</td>
                                 <td className="px-4 py-2.5 text-right tabular-nums text-slate-600">{formatInr(ps.total_deductions)}</td>
-                                <td className="px-4 py-2.5 text-right tabular-nums font-bold text-[#1D4ED8]">{formatInr(ps.net_payable)}</td>
+                                <td className="px-4 py-2.5 text-right tabular-nums font-bold text-[var(--brand-magenta)]">{formatInr(ps.net_payable)}</td>
                                 <td className="px-4 py-2.5">
                                   <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${psMeta.cls}`}>
                                     {psMeta.label}
                                   </span>
                                 </td>
                                 <td className="px-4 py-2.5 text-right">
-                                  <span className="text-[#1D4ED8] font-semibold hover:underline">Details</span>
+                                  <span className="text-[var(--brand-magenta)] font-semibold hover:underline">Details</span>
                                 </td>
                               </tr>
                             );
@@ -513,7 +513,7 @@ export default function PayrollRunDrawer({
                           <Clock className="w-3.5 h-3.5 text-slate-400 mt-0.5 shrink-0" />
                           <div>
                             <div className="text-xs font-semibold text-slate-900">
-                              <span className="font-mono text-[#1D4ED8] mr-1.5">{a.action}</span>
+                              <span className="font-mono text-[var(--brand-magenta)] mr-1.5">{a.action}</span>
                               by {a.actor_name} <span className="text-slate-400 font-normal">({a.actor_role})</span>
                             </div>
                             <div className="text-xs text-slate-600 mt-0.5">{a.comments || '—'}</div>
@@ -543,7 +543,7 @@ export default function PayrollRunDrawer({
               {activeRun.status === 'draft' && canCreate && (
                 <button
                   onClick={() => onWorkflowAction?.('calculate', activeRun)}
-                  className="px-3.5 py-1.5 rounded-md bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-semibold cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-md bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-semibold cursor-pointer"
                 >
                   Calculate Payroll
                 </button>
@@ -564,7 +564,7 @@ export default function PayrollRunDrawer({
                   </button>
                   <button
                     onClick={() => onWorkflowAction?.('submit', activeRun)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-semibold cursor-pointer"
                   >
                     <Send className="w-3.5 h-3.5" /> Submit for Approval
                   </button>
@@ -575,7 +575,7 @@ export default function PayrollRunDrawer({
                   {canCreate && (
                     <button
                       onClick={() => onWorkflowAction?.('submit', activeRun)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-semibold cursor-pointer"
                     >
                       <Send className="w-3.5 h-3.5" /> Submit
                     </button>
@@ -609,7 +609,7 @@ export default function PayrollRunDrawer({
               {activeRun.status === 'approved' && canApprove && (
                 <button
                   onClick={() => onWorkflowAction?.('lock', activeRun)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-semibold cursor-pointer"
                 >
                   <Lock className="w-3.5 h-3.5" /> Lock & Publish Payslips
                 </button>
@@ -635,7 +635,7 @@ export default function PayrollRunDrawer({
               {activeRun.status === 'paid' && (
                 <button
                   onClick={() => { onClose(); onSwitchTab?.('payslips'); }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-semibold cursor-pointer"
                 >
                   <FileCheck2 className="w-3.5 h-3.5" /> Download Payslips
                 </button>

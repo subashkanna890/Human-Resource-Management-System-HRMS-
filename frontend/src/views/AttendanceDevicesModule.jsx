@@ -33,7 +33,7 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
   return (
     <div className="flex-1 h-full min-h-0 flex flex-col overflow-hidden">
       {/* Sub-Menu Bar (Pinned & Independently Horizontally Scrollable) */}
-      <div className="bg-white border-b border-[#E2E8F0] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4 shrink-0">
+      <div className="bg-[var(--bg)] border-b border-[var(--border)] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4 shrink-0">
         <div className="flex items-center gap-2 overflow-x-auto nx-scroll max-w-full pb-0.5">
           {[
             { id: 'kiosk', label: 'Check-In Kiosk & Logs' },
@@ -44,16 +44,16 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
             <button
               key={m.id}
               onClick={() => setSubMenu(m.id)}
-              className={`px-3.5 py-1.5 rounded text-sm font-semibold whitespace-nowrap shrink-0 transition cursor-pointer ${
-                subMenu === m.id ? 'bg-indigo-600/12 text-indigo-600' : 'text-gray-600 hover:bg-gray-100'
+              className={`min-h-[40px] px-4 py-1.5 rounded-[var(--radius-control)] text-[13px] font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                subMenu === m.id ? 'bg-[var(--bg-soft)] text-[var(--brand-magenta)] border border-[var(--border)]' : 'text-[var(--text-muted)] hover:bg-[var(--bg-soft)] hover:text-[var(--ink)] border border-transparent'
               }`}
             >
               {m.label}
             </button>
           ))}
         </div>
-        <div className="text-sm font-semibold text-gray-600 flex items-center gap-2">
-          <Clock className="w-4 h-4 text-indigo-600" /> Attendances &amp; Biometric Terminals
+        <div className="text-[13px] font-bold text-[var(--text-muted)] flex items-center gap-2">
+          <Clock className="w-4 h-4 text-[var(--brand-magenta)]" strokeWidth={1.75} /> Attendances &amp; Biometric Terminals
         </div>
       </div>
 
@@ -66,7 +66,7 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
             <div className="o_form_sheet p-6 flex flex-col justify-between">
               <div>
                 <h3 className="font-bold text-gray-900 text-base mb-1 flex items-center gap-2">
-                  <Smartphone className="w-5 h-5 text-indigo-600" /> Check In / Check Out Kiosk
+                  <Smartphone className="w-5 h-5 text-[var(--brand-magenta)]" /> Check In / Check Out Kiosk
                 </h3>
                 <p className="text-xs text-gray-500 mb-4">Simulates Mobile App &amp; Web Kiosk attendance punch.</p>
 
@@ -95,12 +95,12 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
 
               <button
                 onClick={handlePunch}
-                className={`w-full py-3 rounded font-semibold text-sm text-white flex items-center justify-center gap-2 cursor-pointer ${
+                className={`w-full min-h-[44px] py-3 rounded-[var(--radius-control)] font-bold text-sm text-white flex items-center justify-center gap-2 cursor-pointer transition-colors ${
                   selectedEmp?.attendance_state === 'present'
-                    ? 'bg-amber-600 hover:bg-amber-700'
+                    ? 'bg-[var(--brand-orange)] hover:bg-[#E64A19]'
                     : selectedEmp?.attendance_state === 'on_break'
-                      ? 'bg-emerald-600 hover:bg-emerald-700'
-                      : 'bg-indigo-600 hover:bg-[#0369a1]'
+                      ? 'bg-[var(--success)] hover:bg-[#168043]'
+                      : 'bg-[#D4147A] hover:bg-[#B51067]'
                 }`}
               >
                 {selectedEmp?.attendance_state === 'present' ? (
@@ -113,9 +113,9 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
               </button>
             </div>
 
-            <div className="lg:col-span-2 bg-white border border-[#E2E8F0] rounded-lg overflow-x-auto">
+            <div className="lg:col-span-2 ax-table-wrap">
               <table className="w-full text-left border-collapse text-sm">
-                <thead className="bg-gray-50 border-b border-gray-200 text-gray-600 uppercase text-xs">
+                <thead>
                   <tr>
                     <th className="p-4">Employee</th>
                     <th className="p-4">Country</th>
@@ -126,10 +126,10 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
                     <th className="p-4">Mode</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody>
                   {(data?.attendances || []).map((a) => (
-                    <tr key={a.id} className="hover:bg-gray-50">
-                      <td className="p-4 font-bold text-gray-900">{a.employee_name}</td>
+                    <tr key={a.id}>
+                      <td className="p-4 font-bold text-[var(--ink)]">{a.employee_name}</td>
                       <td className="p-4">{a.country_code}</td>
                       <td className="p-4 font-mono text-xs">{a.check_in}</td>
                       <td className="p-4 font-mono text-xs">
@@ -137,17 +137,17 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
                           <span>
                             {a.check_out}
                             {a.check_out_type === 'break' && (
-                              <span className="ml-1.5 px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-sans font-semibold">
+                              <span className="ml-1.5 px-2 py-0.5 rounded-[var(--radius-pill)] bg-[var(--warning-soft)] border border-[var(--warning-border)] text-[var(--warning-text)] text-[10px] font-sans font-bold">
                                 {a.break_type_name || 'Break'}
                               </span>
                             )}
                           </span>
                         ) : (
-                          <span className="text-emerald-600 font-bold">Active</span>
+                          <span className="text-[var(--success-text)] font-bold">Active</span>
                         )}
                       </td>
-                      <td className="p-4 text-xs text-slate-600">{a.break_minutes ? `${a.break_minutes}m` : '—'}</td>
-                      <td className="p-4 font-semibold">{a.worked_hours} hrs</td>
+                      <td className="p-4 text-xs text-[var(--text-muted)]">{a.break_minutes ? `${a.break_minutes}m` : '—'}</td>
+                      <td className="p-4 font-bold">{a.worked_hours} hrs</td>
                       <td className="p-4 capitalize">{a.in_mode.replace('_', ' ')}</td>
                     </tr>
                   ))}
@@ -191,9 +191,9 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
             {(data?.devices || []).map((dev) => (
               <div key={dev.id} className="o_form_sheet p-5 flex items-center justify-between">
                 <div>
-                  <div className="font-bold text-base text-gray-900 flex items-center gap-2"><Fingerprint className="w-4 h-4 text-indigo-600" /> {dev.name}</div>
+                  <div className="font-bold text-base text-gray-900 flex items-center gap-2"><Fingerprint className="w-4 h-4 text-[var(--brand-magenta)]" /> {dev.name}</div>
                   <div className="text-xs text-gray-500 mt-1">{dev.protocol} • {dev.ip_address}</div>
-                  <div className="text-xs text-indigo-600 mt-1.5 font-semibold">
+                  <div className="text-xs text-[var(--brand-magenta)] mt-1.5 font-semibold">
                     Punches: {dev.total_punches} • Sync: {dev.last_sync}
                   </div>
                 </div>
@@ -221,7 +221,7 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
                     <td className="p-3.5">{a.country_code}</td>
                     <td className="p-3.5 font-mono text-xs">{a.check_in}</td>
                     <td className="p-3.5">{a.worked_hours} hrs</td>
-                    <td className="p-3.5 font-bold text-indigo-600">+{a.overtime_hours} hrs</td>
+                    <td className="p-3.5 font-bold text-[var(--brand-magenta)]">+{a.overtime_hours} hrs</td>
                   </tr>
                 ))}
               </tbody>

@@ -177,10 +177,10 @@ export default function AttendanceSystray({ user, data, refresh, notify }) {
   };
 
   const statusBadgeClass = isOnBreak
-    ? 'bg-amber-100 text-amber-800 border border-amber-200'
+    ? 'bg-[var(--warning-soft)] text-[var(--warning-text)] border border-[var(--warning-border)]'
     : isCheckedIn
-      ? 'bg-emerald-100 text-emerald-800'
-      : 'bg-rose-100 text-rose-800';
+      ? 'bg-[var(--success-soft)] text-[var(--success-text)] border border-[var(--success-border)]'
+      : 'bg-[var(--danger-soft)] text-[var(--danger-text)] border border-[var(--danger-border)]';
 
   const statusLabel = isOnBreak
     ? `On ${emp?.active_break_name || 'Break'}`
@@ -193,9 +193,9 @@ export default function AttendanceSystray({ user, data, refresh, notify }) {
       {/* Attendance Status Indicator in Top Navbar */}
       <button
         type="button"
-        aria-label="Attendance Systray"
+        aria-label="Attendance status"
         onClick={() => setOpen(!open)}
-        className="px-2 py-1.5 rounded-lg hover:bg-slate-100 flex items-center gap-1.5 cursor-pointer"
+        className="min-w-[44px] min-h-[44px] px-2 rounded-[var(--radius-pill)] hover:bg-[var(--bg-soft)] flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
         title={
           isOnBreak
             ? `On ${emp?.active_break_name || 'Break'} — ${isOverdue ? 'Overdue' : `${formatCountdown(remainingSecs)} left`}`
@@ -205,17 +205,17 @@ export default function AttendanceSystray({ user, data, refresh, notify }) {
         }
       >
         <span
-          className={`w-3.5 h-3.5 rounded-full border-2 border-white ring-1 ring-slate-300 shadow-xs ${
+          className={`w-3 h-3 rounded-full ring-2 ring-[var(--bg)] ${
             isOnBreak
-              ? 'bg-amber-500 animate-pulse'
+              ? 'bg-[var(--brand-orange)] animate-pulse'
               : isCheckedIn
-                ? 'bg-emerald-500'
-                : 'bg-rose-500'
+                ? 'bg-[var(--success)]'
+                : 'bg-[var(--danger)]'
           }`}
         />
         {isOnBreak && (
-          <span className={`hidden md:inline text-[11px] font-mono font-bold px-1.5 py-0.5 rounded ${
-            isOverdue ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'
+          <span className={`hidden md:inline text-[11px] font-mono font-bold px-2 py-0.5 rounded-[var(--radius-pill)] ${
+            isOverdue ? 'bg-[var(--danger-soft)] text-[var(--danger-text)]' : 'bg-[var(--warning-soft)] text-[var(--warning-text)]'
           }`}>
             {isOverdue ? `+${formatCountdown(remainingSecs)}` : formatCountdown(remainingSecs)}
           </span>
@@ -225,26 +225,26 @@ export default function AttendanceSystray({ user, data, refresh, notify }) {
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 mt-2 w-96 bg-white text-gray-800 rounded-xl shadow-2xl border border-slate-200 z-50 overflow-hidden">
+          <div className="absolute right-0 mt-2 w-96 max-w-[92vw] bg-[var(--bg)] text-[var(--ink)] rounded-[var(--radius-card)] shadow-[var(--shadow-overlay)] border border-[var(--border)] z-50 overflow-hidden">
             {/* Header */}
-            <div className="p-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
+            <div className="p-4 border-b border-[var(--border)] bg-[var(--bg-soft)] flex items-center justify-between">
               <div>
-                <div className="font-bold text-sm text-slate-900">Welcome, {emp?.name || user.name}!</div>
-                <div className="text-xs text-slate-500">{new Date().toDateString()}</div>
+                <div className="font-extrabold text-[14px] text-[var(--ink)]">Welcome, {emp?.name || user.name}!</div>
+                <div className="text-[12px] font-semibold text-[var(--text-muted)]">{new Date().toDateString()}</div>
               </div>
-              <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${statusBadgeClass}`}>
+              <span className={`px-2.5 py-1 rounded-[var(--radius-pill)] text-[11px] font-bold ${statusBadgeClass}`}>
                 {statusLabel}
               </span>
             </div>
 
             {/* Tabs when Checked In or On Break */}
             {(isCheckedIn || isOnBreak) && (
-              <div className="flex border-b border-slate-200 text-xs font-semibold">
+              <div className="flex border-b border-[var(--border)] text-[13px] font-bold">
                 <button
                   type="button"
                   onClick={() => setTab('attendance')}
-                  className={`flex-1 py-2 border-b-2 cursor-pointer ${
-                    tab === 'attendance' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500'
+                  className={`flex-1 py-2.5 border-b-2 cursor-pointer transition-colors ${
+                    tab === 'attendance' ? 'border-[var(--brand-magenta)] text-[var(--brand-magenta)]' : 'border-transparent text-[var(--text-muted)]'
                   }`}
                 >
                   Attendance
@@ -252,8 +252,8 @@ export default function AttendanceSystray({ user, data, refresh, notify }) {
                 <button
                   type="button"
                   onClick={() => setTab('timesheets')}
-                  className={`flex-1 py-2 border-b-2 cursor-pointer ${
-                    tab === 'timesheets' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500'
+                  className={`flex-1 py-2.5 border-b-2 cursor-pointer transition-colors ${
+                    tab === 'timesheets' ? 'border-[var(--brand-magenta)] text-[var(--brand-magenta)]' : 'border-transparent text-[var(--text-muted)]'
                   }`}
                 >
                   Timesheets
@@ -273,7 +273,7 @@ export default function AttendanceSystray({ user, data, refresh, notify }) {
                       <button
                         type="button"
                         onClick={() => executePunch('', pendingAction)}
-                        className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-3 py-1.5 rounded-lg cursor-pointer"
+                        className="bg-[#D4147A] hover:bg-[#B51067] text-white font-bold px-3 py-1.5 rounded-[var(--radius-control)] cursor-pointer"
                       >
                         Proceed Anyway
                       </button>
@@ -285,34 +285,34 @@ export default function AttendanceSystray({ user, data, refresh, notify }) {
                 ) : isOnBreak ? (
                   /* ON BREAK: Live Remaining Time Countdown Loading Screen until Check In */
                   <div className="space-y-4">
-                    <div className={`rounded-xl border p-4 space-y-3 ${
-                      isOverdue ? 'bg-rose-50/70 border-rose-200' : 'bg-amber-50/60 border-amber-200'
+                    <div className={`rounded-[var(--radius-card)] border p-4 space-y-3 ${
+                      isOverdue ? 'bg-[var(--danger-soft)] border-[var(--danger-border)]' : 'bg-[var(--bg-soft)] border-[var(--border)]'
                     }`}>
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <span className={`w-2.5 h-2.5 rounded-full animate-ping ${isOverdue ? 'bg-rose-600' : 'bg-amber-500'}`} />
-                          <span className="font-bold text-xs uppercase tracking-wider text-slate-800">
+                          <span className={`w-2.5 h-2.5 rounded-full animate-ping ${isOverdue ? 'bg-[var(--danger)]' : 'bg-[var(--brand-orange)]'}`} />
+                          <span className="font-extrabold text-[12px] uppercase tracking-wider text-[var(--ink)]">
                             {emp?.active_break_name || 'Break'} Active
                           </span>
                         </div>
-                        <span className="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[11px] font-semibold text-slate-700">
+                        <span className="px-2.5 py-0.5 rounded-[var(--radius-pill)] bg-[var(--bg)] border border-[var(--border)] text-[11px] font-bold text-[var(--ink)]">
                           Limit: {emp?.active_break_minutes || 15} min
                         </span>
                       </div>
 
                       <div className="text-center py-1">
-                        <div className="text-[11px] font-medium text-slate-600 uppercase tracking-wide">
+                        <div className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wide">
                           {isOverdue ? 'Break Time Exceeded — Ready to Check In' : 'Remaining Time for Check In'}
                         </div>
                         <div
                           data-testid="break-remaining-countdown"
                           className={`text-3xl font-mono font-extrabold tracking-tight mt-1 ${
-                            isOverdue ? 'text-rose-600' : 'text-slate-900'
+                            isOverdue ? 'text-[var(--danger-text)]' : 'text-[var(--ink)]'
                           }`}
                         >
                           {isOverdue ? `+${formatCountdown(remainingSecs)}` : formatCountdown(remainingSecs)}
                         </div>
-                        <div className="text-[11px] text-slate-500 mt-1 flex items-center justify-center gap-2">
+                        <div className="text-[11px] text-[var(--text-muted)] mt-1 flex items-center justify-center gap-2">
                           <span>Elapsed: {formatCountdown(elapsedSecs)}</span>
                           {breakExpectedMs > 0 && (
                             <>
@@ -327,20 +327,20 @@ export default function AttendanceSystray({ user, data, refresh, notify }) {
 
                       {/* Animated loading / countdown progress bar */}
                       <div className="space-y-1">
-                        <div className="w-full h-2.5 bg-white/90 border border-slate-200 rounded-full overflow-hidden">
+                        <div className="w-full h-2.5 bg-[var(--bg)] border border-[var(--border)] rounded-[var(--radius-pill)] overflow-hidden">
                           <div
-                            className={`h-full rounded-full transition-all duration-700 ${
+                            className={`h-full rounded-[var(--radius-pill)] transition-all duration-700 ${
                               isOverdue
-                                ? 'bg-rose-500 w-full animate-pulse'
+                                ? 'bg-[var(--danger)] w-full animate-pulse'
                                 : remainingPct <= 25
-                                  ? 'bg-amber-500'
-                                  : 'bg-blue-600'
+                                  ? 'bg-[var(--brand-orange)]'
+                                  : 'bg-[var(--brand-magenta)]'
                             }`}
                             style={{ width: isOverdue ? '100%' : `${Math.max(4, remainingPct)}%` }}
                           />
                         </div>
                         {emp?.break_reason && (
-                          <div className="text-[11px] text-slate-600 pt-0.5 truncate" title={emp.break_reason}>
+                          <div className="text-[11px] text-[var(--text-muted)] pt-0.5 truncate" title={emp.break_reason}>
                             Note: {emp.break_reason}
                           </div>
                         )}
@@ -351,7 +351,7 @@ export default function AttendanceSystray({ user, data, refresh, notify }) {
                       type="button"
                       disabled={submitting}
                       onClick={() => handlePunchClick('shift')}
-                      className="w-full py-2.5 rounded-lg font-semibold text-sm text-white bg-emerald-600 hover:bg-emerald-700 flex items-center justify-center gap-2 shadow-xs cursor-pointer disabled:opacity-60"
+                      className="w-full min-h-[44px] py-2.5 rounded-[var(--radius-control)] font-bold text-sm text-white bg-[var(--success)] hover:bg-[#168043] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                     >
                       <LogIn className="w-4 h-4" />
                       {submitting ? 'Checking In...' : 'Check In (End Break)'}
@@ -365,12 +365,10 @@ export default function AttendanceSystray({ user, data, refresh, notify }) {
                         type="button"
                         disabled={submitting}
                         onClick={() => handlePunchClick()}
-                        className={`flex-1 py-2.5 rounded-lg font-semibold text-sm text-white flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 ${
+                        className={`flex-1 min-h-[44px] py-2.5 rounded-[var(--radius-control)] font-bold text-sm text-white flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 transition-colors ${
                           isCheckedIn
-                            ? selectedBreak
-                              ? 'bg-amber-600 hover:bg-amber-700'
-                              : 'bg-amber-600 hover:bg-amber-700'
-                            : 'bg-blue-600 hover:bg-blue-700'
+                            ? 'bg-[#D4147A] hover:bg-[#B51067]'
+                            : 'bg-[#D4147A] hover:bg-[#B51067]'
                         }`}
                       >
                         {isCheckedIn ? (
@@ -388,34 +386,34 @@ export default function AttendanceSystray({ user, data, refresh, notify }) {
                       </button>
 
                       {mySessions.length > 0 && (
-                        <div className="text-right text-xs shrink-0">
-                          <div className="font-bold text-slate-800">Worked: {totalWorked.toFixed(1)}h</div>
-                          <div className="text-slate-500">Break: {totalBreak}m</div>
+                        <div className="text-right text-[12px] shrink-0">
+                          <div className="font-extrabold text-[var(--ink)]">Worked: {totalWorked.toFixed(1)}h</div>
+                          <div className="text-[var(--text-muted)]">Break: {totalBreak}m</div>
                         </div>
                       )}
                     </div>
 
                     {settings.take_pictures_on_checkin && !isCheckedIn && (
-                      <div className="text-[11px] text-slate-500 flex items-center gap-1">
-                        <Camera className="w-3.5 h-3.5 text-blue-600" /> Picture capture enabled on check-in
+                      <div className="text-[11px] text-[var(--text-muted)] flex items-center gap-1.5">
+                        <Camera className="w-3.5 h-3.5 text-[var(--brand-magenta)]" /> Picture capture enabled on check-in
                       </div>
                     )}
 
                     {/* Break Check Out Selector (Replaces Recent Sessions — Visible to All Users) */}
-                    <div className="space-y-2.5 border-t border-slate-200 pt-3">
+                    <div className="space-y-2.5 border-t border-[var(--border)] pt-3">
                       <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                          <Clock className="w-3.5 h-3.5 text-amber-600" /> Break Check Out
+                        <span className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-[var(--text-muted)] flex items-center gap-1.5">
+                          <Clock className="w-3.5 h-3.5 text-[var(--brand-orange)]" /> Break Check Out
                         </span>
                         {!isCheckedIn ? (
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-[var(--radius-pill)] bg-[var(--bg-subtle)] text-[var(--text-muted)]">
                             Check in to start break
                           </span>
                         ) : selectedBreak ? (
                           <button
                             type="button"
                             onClick={() => { setSelectedBreakCode(''); setBreakReason(''); }}
-                            className="text-[11px] text-slate-500 hover:text-slate-800 inline-flex items-center gap-0.5 cursor-pointer"
+                            className="text-[11px] font-bold text-[var(--text-muted)] hover:text-[var(--ink)] inline-flex items-center gap-0.5 cursor-pointer"
                           >
                             <X className="w-3 h-3" /> Clear
                           </button>
@@ -423,11 +421,11 @@ export default function AttendanceSystray({ user, data, refresh, notify }) {
                       </div>
 
                       {activeBreakOptions.length === 0 ? (
-                        <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-500">
+                        <div className="p-3 rounded-[var(--radius-control)] bg-[var(--bg-soft)] border border-[var(--border)] text-[12px] text-[var(--text-muted)]">
                           No active break options configured. Managers can add breaks under Attendances → Break Checkout Settings.
                         </div>
                       ) : (
-                        <div className="space-y-1.5 max-h-52 overflow-y-auto pr-0.5">
+                        <div className="space-y-1.5 max-h-52 overflow-y-auto nx-scroll pr-0.5">
                           {activeBreakOptions.map((brk) => {
                             const Icon = getBreakIcon(brk.code);
                             const isSel = isCheckedIn && selectedBreakCode === brk.code;
@@ -442,32 +440,32 @@ export default function AttendanceSystray({ user, data, refresh, notify }) {
                                   }
                                   setSelectedBreakCode(isSel ? '' : brk.code);
                                 }}
-                                className={`w-full text-left px-3 py-2.5 rounded-lg border transition flex items-center justify-between gap-2 cursor-pointer ${
+                                className={`w-full text-left px-3 py-2.5 rounded-[var(--radius-control)] border transition-colors flex items-center justify-between gap-2 cursor-pointer ${
                                   !isCheckedIn
-                                    ? 'border-slate-200 bg-slate-50/70 opacity-85 hover:opacity-100'
+                                    ? 'border-[var(--border)] bg-[var(--bg-subtle)] opacity-85 hover:opacity-100'
                                     : isSel
-                                      ? 'border-blue-600 bg-blue-50/70 ring-1 ring-blue-500/20'
-                                      : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
+                                      ? 'border-[var(--brand-magenta)] bg-[var(--bg-soft)]'
+                                      : 'border-[var(--border)] bg-[var(--bg)] hover:border-[var(--brand-magenta)] hover:bg-[var(--bg-soft)]'
                                 }`}
                               >
                                 <div className="flex items-center gap-2.5 min-w-0">
-                                  <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
-                                    isSel ? 'bg-blue-600 text-white' : 'bg-amber-50 text-amber-700 border border-amber-200'
+                                  <div className={`w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0 ${
+                                    isSel ? 'bg-[#D4147A] text-white' : 'bg-[var(--bg-soft)] text-[var(--brand-magenta)] border border-[var(--border)]'
                                   }`}>
-                                    <Icon className="w-3.5 h-3.5" />
+                                    <Icon className="w-4 h-4" strokeWidth={1.75} />
                                   </div>
                                   <div className="min-w-0">
-                                    <div className="text-xs font-semibold text-slate-900 truncate flex items-center gap-1.5">
+                                    <div className="text-[13px] font-bold text-[var(--ink)] truncate flex items-center gap-1.5">
                                       {brk.name}
-                                      {isSel && <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 shrink-0" />}
+                                      {isSel && <CheckCircle2 className="w-3.5 h-3.5 text-[var(--brand-magenta)] shrink-0" />}
                                     </div>
-                                    <div className="text-[11px] text-slate-500 truncate">
+                                    <div className="text-[11px] font-semibold text-[var(--text-muted)] truncate">
                                       {brk.description || 'Temporary break check out'}
                                     </div>
                                   </div>
                                 </div>
-                                <span className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold shrink-0 ${
-                                  isSel ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'
+                                <span className={`px-2 py-0.5 rounded-[var(--radius-pill)] text-[11px] font-mono font-bold shrink-0 ${
+                                  isSel ? 'bg-[#D4147A] text-white' : 'bg-[var(--bg-subtle)] text-[var(--ink)]'
                                 }`}>
                                   {brk.effective_minutes}m
                                 </span>
@@ -484,15 +482,15 @@ export default function AttendanceSystray({ user, data, refresh, notify }) {
                             value={breakReason}
                             onChange={(e) => setBreakReason(e.target.value)}
                             placeholder={`Optional note for ${selectedBreak.name}...`}
-                            className="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-blue-500"
+                            className="w-full min-h-[40px] px-3 py-1.5 border border-[var(--border)] rounded-[var(--radius-control)] text-[12px] bg-[var(--bg)] text-[var(--ink)]"
                           />
                           <button
                             type="button"
                             disabled={submitting}
                             onClick={() => handlePunchClick('break')}
-                            className="w-full py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                            className="w-full min-h-[44px] py-2 rounded-[var(--radius-control)] bg-[#D4147A] hover:bg-[#B51067] text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
                           >
-                            <Timer className="w-3.5 h-3.5" />
+                            <Timer className="w-4 h-4" />
                             Start {selectedBreak.name} Check Out ({selectedBreak.effective_minutes} min countdown)
                           </button>
                         </div>
@@ -511,21 +509,21 @@ export default function AttendanceSystray({ user, data, refresh, notify }) {
                   notify('Timesheet logged from systray');
                   refresh();
                 }}
-                className="p-4 space-y-3 text-xs"
+                className="p-4 space-y-3 text-[12px]"
               >
                 <div>
-                  <label className="font-semibold block mb-1">Project</label>
-                  <input value={tsForm.project_name} onChange={(e) => setTsForm({ ...tsForm, project_name: e.target.value })} className="w-full border rounded px-2.5 py-1.5" />
+                  <label className="font-bold text-[var(--ink)] block mb-1">Project</label>
+                  <input value={tsForm.project_name} onChange={(e) => setTsForm({ ...tsForm, project_name: e.target.value })} className="w-full min-h-[40px] border border-[var(--border)] rounded-[var(--radius-control)] px-3 py-1.5 bg-[var(--bg)] text-[var(--ink)]" />
                 </div>
                 <div>
-                  <label className="font-semibold block mb-1">Task Description</label>
-                  <input required value={tsForm.task_name} onChange={(e) => setTsForm({ ...tsForm, task_name: e.target.value })} placeholder="What are you working on?" className="w-full border rounded px-2.5 py-1.5" />
+                  <label className="font-bold text-[var(--ink)] block mb-1">Task Description</label>
+                  <input required value={tsForm.task_name} onChange={(e) => setTsForm({ ...tsForm, task_name: e.target.value })} placeholder="What are you working on?" className="w-full min-h-[40px] border border-[var(--border)] rounded-[var(--radius-control)] px-3 py-1.5 bg-[var(--bg)] text-[var(--ink)]" />
                 </div>
                 <div>
-                  <label className="font-semibold block mb-1">Hours</label>
-                  <input type="number" step="0.5" value={tsForm.unit_amount} onChange={(e) => setTsForm({ ...tsForm, unit_amount: Number(e.target.value) })} className="w-full border rounded px-2.5 py-1.5" />
+                  <label className="font-bold text-[var(--ink)] block mb-1">Hours</label>
+                  <input type="number" step="0.5" value={tsForm.unit_amount} onChange={(e) => setTsForm({ ...tsForm, unit_amount: Number(e.target.value) })} className="w-full min-h-[40px] border border-[var(--border)] rounded-[var(--radius-control)] px-3 py-1.5 bg-[var(--bg)] text-[var(--ink)]" />
                 </div>
-                <button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg cursor-pointer">Record Time</button>
+                <button type="submit" className="w-full min-h-[44px] bg-[#D4147A] hover:bg-[#B51067] text-white font-bold py-2 rounded-[var(--radius-control)] cursor-pointer">Record Time</button>
               </form>
             )}
           </div>

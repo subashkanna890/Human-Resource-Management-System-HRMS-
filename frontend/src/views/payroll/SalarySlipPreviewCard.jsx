@@ -102,22 +102,22 @@ export default function SalarySlipPreviewCard({ payslip, onDownloadPdf }) {
   };
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+    <div className="bg-[var(--bg)] border border-[var(--border)] rounded-[var(--radius-card)] overflow-hidden">
       {/* Top Action Strip */}
-      <div className="px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div className="px-5 py-3 bg-[var(--bg-soft)] border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-2">
-          <span className="font-mono font-bold text-[#175EA8]">{payslip.payslip_number}</span>
-          <span className="px-2 py-0.5 rounded-full bg-blue-50 text-[#1D4ED8] border border-blue-200 font-semibold uppercase text-[10px]">
+          <span className="font-mono font-bold text-[var(--brand-magenta)]">{payslip.payslip_number}</span>
+          <span className="px-2.5 py-0.5 rounded-[var(--radius-pill)] bg-[var(--bg)] text-[var(--brand-magenta)] border border-[var(--border)] font-bold uppercase text-[10px]">
             {payslip.status}
           </span>
-          <span className="text-slate-500">
+          <span className="text-[var(--text-muted)] font-semibold">
             Payable: {payslip.payable_days}/{payslip.scheduled_days} days
           </span>
         </div>
         {onDownloadPdf && (
           <button
             onClick={() => onDownloadPdf(payslip)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#175EA8] hover:bg-[#124A87] text-white text-xs font-semibold cursor-pointer shadow-xs"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[var(--radius-control)] bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-bold cursor-pointer transition-colors"
           >
             <Download className="w-3.5 h-3.5" /> Download Salary Slip PDF
           </button>

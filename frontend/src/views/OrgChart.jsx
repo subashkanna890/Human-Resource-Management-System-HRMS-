@@ -5,9 +5,9 @@ const DOT = { present: 'bg-emerald-500', on_break: 'bg-amber-500' };
 
 function Avatar({ person, size }) {
   return person.avatar_url ? (
-    <img src={person.avatar_url} alt="" className={`${size} rounded-full object-cover border-2 border-white shadow-sm`} />
+    <img src={person.avatar_url} alt="" className={`${size} rounded-full object-cover border-2 border-[var(--bg)] shadow-[var(--shadow-hover)]`} />
   ) : (
-    <span className={`${size} rounded-full bg-[#1B3A57] text-white font-bold flex items-center justify-center border-2 border-white shadow-sm`}>
+    <span className={`${size} rounded-full bg-[#D4147A] text-white font-extrabold flex items-center justify-center border-2 border-[var(--bg)] shadow-[var(--shadow-hover)]`}>
       {(person.name || '?').charAt(0).toUpperCase()}
     </span>
   );
@@ -49,15 +49,15 @@ export default function OrgChart({ employees, onOpen }) {
         return (
           <div key={e.id} className={`w-56 pt-6 relative transition-opacity ${path[depth] && !open ? 'opacity-45' : ''}`}>
             <div className="absolute top-0 left-1/2 -translate-x-1/2"><Avatar person={e} size="w-12 h-12" /></div>
-            <div className={`h-full flex flex-col rounded-lg border bg-white overflow-hidden ${open ? 'border-[#1B3A57] shadow-md' : 'border-slate-200'}`}>
-              <button type="button" onClick={() => onOpen(e)} className="relative px-3 pt-8 pb-3 text-center cursor-pointer hover:bg-slate-50 flex-1">
-                <span className={`absolute top-8 right-3 w-2.5 h-2.5 rounded-full ${DOT[e.attendance_state] || 'bg-slate-400'}`} />
-                <div className="px-3 text-sm font-bold text-slate-900 truncate">{e.name}</div>
-                <div className="text-xs text-slate-500">{e.job_title}</div>
+            <div className={`h-full flex flex-col rounded-[var(--radius-card)] border bg-[var(--bg)] overflow-hidden transition-colors ${open ? 'border-[var(--brand-magenta)] shadow-[var(--shadow-hover)]' : 'border-[var(--border)]'}`}>
+              <button type="button" onClick={() => onOpen(e)} className="relative px-3 pt-8 pb-3 text-center cursor-pointer hover:bg-[var(--bg-soft)] flex-1 transition-colors">
+                <span className={`absolute top-8 right-3 w-2.5 h-2.5 rounded-full ${DOT[e.attendance_state] || 'bg-[var(--border-strong)]'}`} />
+                <div className="px-3 text-[14px] font-extrabold text-[var(--ink)] truncate">{e.name}</div>
+                <div className="text-[12px] font-semibold text-[var(--text-muted)]">{e.job_title}</div>
               </button>
               {team > 0 && (
                 <button type="button" onClick={() => toggle(depth, e.id)}
-                  className={`w-full py-2 text-xs font-bold cursor-pointer ${open ? 'bg-[#1B3A57] text-white' : 'bg-slate-200 text-[#1B3A57] hover:bg-slate-300'}`}>
+                  className={`w-full min-h-[36px] py-2 text-[12px] font-extrabold cursor-pointer transition-colors ${open ? 'bg-[#D4147A] text-white' : 'bg-[var(--bg-soft)] text-[var(--brand-magenta)] hover:bg-[var(--brand-magenta-soft)]'}`}>
                   {open ? '▾' : '▸'} {team} {team === 1 ? 'person' : 'people'}
                 </button>
               )}
@@ -90,9 +90,9 @@ export default function OrgChart({ employees, onOpen }) {
   return (
     <div className="p-6 w-full">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="font-bold text-slate-900">Organization Chart</h3>
+        <h3 className="text-[20px] font-extrabold text-[var(--ink)]">Organization Chart</h3>
         {path.length > 0 && (
-          <button type="button" onClick={() => setPath([])} className="text-xs font-semibold text-indigo-600 hover:underline cursor-pointer">Top level</button>
+          <button type="button" onClick={() => setPath([])} className="text-[13px] font-extrabold text-[var(--brand-magenta)] hover:underline cursor-pointer">Top level</button>
         )}
       </div>
       {row(roots, 0)}

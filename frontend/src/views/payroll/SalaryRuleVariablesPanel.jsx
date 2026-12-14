@@ -17,9 +17,9 @@ const CATEGORY_ICONS = {
 };
 
 const TYPE_BADGE_STYLES = {
-  currency: 'bg-blue-50 text-blue-700 border-blue-200',
-  number: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-  integer: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+  currency: 'bg-[var(--bg-soft)] text-[var(--brand-magenta)] border-[var(--border)]',
+  number: 'bg-[var(--bg-soft)] text-[var(--brand-magenta)] border-[var(--border)]',
+  integer: 'bg-[var(--bg-soft)] text-[var(--brand-magenta)] border-[var(--border)]',
   boolean: 'bg-amber-50 text-amber-700 border-amber-200',
   string: 'bg-slate-100 text-slate-700 border-slate-200',
   date: 'bg-teal-50 text-teal-700 border-teal-200',
@@ -93,9 +93,9 @@ export default function SalaryRuleVariablesPanel({
       <div className="flex items-start justify-between gap-2 mb-2">
         <div>
           <div className="flex items-center gap-1.5">
-            <Sparkles size={15} className="text-blue-600 shrink-0" />
+            <Sparkles size={15} className="text-[var(--brand-magenta)] shrink-0" />
             <h4 className="text-sm font-semibold text-slate-900">Available Payroll Variables</h4>
-            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-[var(--bg-soft)] text-[var(--brand-magenta)] border border-[var(--border)]">
               {totalCount}
             </span>
           </div>
@@ -123,7 +123,7 @@ export default function SalaryRuleVariablesPanel({
           {employees.length > 0 ? (
             <select
               aria-label="Variable Context Employee"
-              className="flex-1 min-w-0 px-2 py-1 border border-slate-200 rounded-md text-xs text-slate-800 bg-slate-50 focus:bg-white focus:border-blue-500 outline-none"
+              className="flex-1 min-w-0 px-2 py-1 border border-slate-200 rounded-md text-xs text-slate-800 bg-slate-50 focus:bg-white focus:border-[var(--brand-magenta)] outline-none"
               value={selectedEmployeeId || meta.employee_id || ''}
               onChange={(e) => onEmployeeChange?.(e.target.value)}
             >
@@ -154,7 +154,7 @@ export default function SalaryRuleVariablesPanel({
               readOnly
                 ? 'bg-slate-100 text-slate-600 border-slate-200'
                 : TARGET_FIELD_LABELS[activeField]
-                  ? 'bg-blue-50 text-blue-700 border-blue-200'
+                  ? 'bg-[var(--bg-soft)] text-[var(--brand-magenta)] border-[var(--border)]'
                   : 'bg-slate-50 text-slate-500 border-slate-200'
             }`}
           >
@@ -172,7 +172,7 @@ export default function SalaryRuleVariablesPanel({
           value={search}
           onChange={(e) => onSearchChange?.(e.target.value)}
           placeholder="Search variables (e.g. BASIC, wage, WORK100, PF)..."
-          className="w-full pl-8 pr-7 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:border-blue-500 outline-none"
+          className="w-full pl-8 pr-7 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:border-[var(--brand-magenta)] outline-none"
         />
         {search && (
           <button
@@ -221,7 +221,7 @@ export default function SalaryRuleVariablesPanel({
                     ) : (
                       <ChevronRight size={14} className="text-slate-400 shrink-0" />
                     )}
-                    <Icon size={14} className="text-blue-600 shrink-0" />
+                    <Icon size={14} className="text-[var(--brand-magenta)] shrink-0" />
                     <span className="text-xs font-semibold text-slate-800 truncate">{cat.label}</span>
                   </div>
                   <span className="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-semibold shrink-0">
@@ -259,7 +259,7 @@ export default function SalaryRuleVariablesPanel({
                           <div
                             key={v.code}
                             className={`group bg-white border border-slate-200 rounded-lg transition-colors ${
-                              readOnly ? '' : 'hover:border-blue-400'
+                              readOnly ? '' : 'hover:border-[var(--brand-magenta)]'
                             }`}
                           >
                             <div className="flex items-start gap-1.5 p-2">
@@ -281,7 +281,7 @@ export default function SalaryRuleVariablesPanel({
                                 </div>
 
                                 <div className="mt-1 flex items-center justify-between gap-1.5 flex-wrap">
-                                  <code className="text-[11px] font-mono font-semibold text-blue-700 bg-blue-50/70 px-1.5 py-0.5 rounded">
+                                  <code className="text-[11px] font-mono font-semibold text-[var(--brand-magenta)] bg-[var(--bg-soft)] px-1.5 py-0.5 rounded">
                                     {v.code}
                                   </code>
                                   {v.example_value !== undefined && v.example_value !== '' && (
@@ -305,8 +305,8 @@ export default function SalaryRuleVariablesPanel({
                                     e.stopPropagation();
                                     setOpenTooltipCode(tooltipOpen ? null : v.code);
                                   }}
-                                  className={`p-1 rounded hover:bg-blue-50 shrink-0 ${
-                                    tooltipOpen ? 'text-blue-600 bg-blue-50' : 'text-slate-400 hover:text-blue-600'
+                                  className={`p-1 rounded hover:bg-[var(--bg-soft)] shrink-0 ${
+                                    tooltipOpen ? 'text-[var(--brand-magenta)] bg-[var(--bg-soft)]' : 'text-slate-400 hover:text-[var(--brand-magenta)]'
                                   }`}
                                 >
                                   <Info size={13} />
@@ -316,7 +316,7 @@ export default function SalaryRuleVariablesPanel({
 
                             {tooltipOpen && v.doc_tooltip && (
                               <div className="mx-2 mb-2 px-2.5 py-1.5 rounded bg-slate-900 text-slate-100 text-[11px] leading-relaxed">
-                                <span className="font-semibold text-blue-300">Docs: </span>
+                                <span className="font-semibold text-[#F9A8D4]">Docs: </span>
                                 {v.doc_tooltip}
                               </div>
                             )}

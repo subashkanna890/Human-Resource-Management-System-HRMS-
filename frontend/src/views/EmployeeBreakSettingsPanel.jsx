@@ -79,7 +79,7 @@ export default function EmployeeBreakSettingsPanel({ user, data, refresh, notify
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <Clock className="w-5 h-5 text-blue-600" />
+            <Clock className="w-5 h-5 text-[var(--brand-magenta)]" />
             <h2 className="text-lg font-bold text-slate-900">Break Checkout Time Settings</h2>
           </div>
           <p className="text-xs text-slate-500 mt-1">
@@ -91,7 +91,7 @@ export default function EmployeeBreakSettingsPanel({ user, data, refresh, notify
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer shadow-xs"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-semibold cursor-pointer shadow-xs"
           >
             <Plus className="w-4 h-4" /> Create Break Option
           </button>
@@ -107,8 +107,8 @@ export default function EmployeeBreakSettingsPanel({ user, data, refresh, notify
           </div>
         </div>
       ) : (
-        <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 flex items-center gap-3 text-xs text-amber-900">
-          <Lock className="w-4 h-4 text-amber-600 shrink-0" />
+        <div className="rounded-[var(--radius-card)] border border-[var(--warning-border)] bg-[var(--warning-soft)] px-4 py-3 flex items-center gap-3 text-xs text-[var(--warning-text)]">
+          <Lock className="w-4 h-4 shrink-0" />
           <div>
             <strong>View Only ({user?.role || 'Restricted'}):</strong> Create and edit access to Employee Break Settings is strictly restricted to the <strong>Manager</strong> role.
           </div>
@@ -116,17 +116,17 @@ export default function EmployeeBreakSettingsPanel({ user, data, refresh, notify
       )}
 
       {/* Break Options Master Table */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-          <div className="font-semibold text-sm text-slate-800 flex items-center gap-2">
-            <Timer className="w-4 h-4 text-blue-600" /> Configured Break Check-Out Options ({breakTypes.length})
+      <div className="ax-table-wrap overflow-hidden">
+        <div className="px-4 py-3.5 bg-[var(--bg-soft)] border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+          <div className="font-extrabold text-[14px] text-[var(--ink)] flex items-center gap-2">
+            <Timer className="w-4 h-4 text-[var(--brand-magenta)]" strokeWidth={1.75} /> Configured Break Check-Out Options ({breakTypes.length})
           </div>
-          <span className="text-[11px] text-slate-500">Countdown timer automatically loads using configured minutes on checkout</span>
+          <span className="text-[12px] font-semibold text-[var(--text-muted)]">Countdown timer automatically loads using configured minutes on checkout</span>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50/70 border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+            <thead>
               <tr>
                 <th className="p-3.5">Break Option</th>
                 <th className="p-3.5">Code</th>
@@ -136,21 +136,22 @@ export default function EmployeeBreakSettingsPanel({ user, data, refresh, notify
                 <th className="p-3.5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody>
               {breakTypes.map((brk) => (
-                <tr key={brk.id} className="hover:bg-slate-50/60">
-                  <td className="p-3.5 font-semibold text-slate-900">{brk.name}</td>
-                  <td className="p-3.5 font-mono text-blue-700 font-semibold">{brk.code}</td>
+                <tr key={brk.id}>
+                  <td className="p-3.5 font-extrabold text-[var(--ink)]">{brk.name}</td>
+                  <td className="p-3.5 font-mono text-[var(--brand-magenta)] font-bold">{brk.code}</td>
                   <td className="p-3.5">
-                    <span className="px-2 py-0.5 rounded bg-blue-50 border border-blue-200 text-blue-700 font-mono font-bold">
+                    <span className="px-2.5 py-0.5 rounded-[var(--radius-pill)] bg-[var(--bg-soft)] border border-[var(--border)] text-[var(--brand-magenta)] font-mono font-bold">
                       {brk.duration_minutes} mins
                     </span>
                   </td>
-                  <td className="p-3.5 text-slate-600">{brk.description || '—'}</td>
+                  <td className="p-3.5 text-[var(--text-muted)]">{brk.description || '—'}</td>
                   <td className="p-3.5">
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                      brk.is_active !== false ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
+                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[var(--radius-pill)] text-[11px] font-bold border ${
+                      brk.is_active !== false ? 'bg-[var(--success-soft)] text-[var(--success-text)] border-[var(--success-border)]' : 'bg-[var(--bg-subtle)] text-[var(--text-muted)] border-[var(--border)]'
                     }`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${brk.is_active !== false ? 'bg-[var(--success)]' : 'bg-[var(--text-muted)]'}`} />
                       {brk.is_active !== false ? 'Active' : 'Inactive'}
                     </span>
                   </td>
@@ -160,7 +161,7 @@ export default function EmployeeBreakSettingsPanel({ user, data, refresh, notify
                         <button
                           type="button"
                           onClick={() => openEditModal(brk)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-200 bg-white hover:border-blue-400 text-slate-700 hover:text-blue-600 font-medium cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-200 bg-white hover:border-[var(--brand-magenta)] text-slate-700 hover:text-[var(--brand-magenta)] font-medium cursor-pointer"
                         >
                           <Edit3 className="w-3.5 h-3.5" /> Edit
                         </button>
@@ -206,7 +207,7 @@ export default function EmployeeBreakSettingsPanel({ user, data, refresh, notify
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                   placeholder="e.g., Lunch Break, Prayer Break, Other Break"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--brand-magenta)]"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -219,7 +220,7 @@ export default function EmployeeBreakSettingsPanel({ user, data, refresh, notify
                     max="480"
                     value={form.duration_minutes}
                     onChange={(e) => setForm({ ...form, duration_minutes: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono focus:outline-none focus:border-blue-500"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono focus:outline-none focus:border-[var(--brand-magenta)]"
                   />
                 </div>
                 <div>
@@ -239,7 +240,7 @@ export default function EmployeeBreakSettingsPanel({ user, data, refresh, notify
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
                   placeholder="Shown in Attendance Systray Break Check Out list"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-[var(--brand-magenta)]"
                 />
               </div>
               <label className="flex items-center gap-2 font-medium text-slate-700 pt-1 cursor-pointer">
@@ -255,7 +256,7 @@ export default function EmployeeBreakSettingsPanel({ user, data, refresh, notify
               <button type="button" onClick={() => setModalOpen(false)} className="o_btn_secondary px-4 py-1.5 text-xs cursor-pointer">
                 Cancel
               </button>
-              <button type="submit" disabled={saving} className="inline-flex items-center gap-1 px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">
+              <button type="submit" disabled={saving} className="inline-flex items-center gap-1 px-4 py-1.5 rounded-lg bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-semibold cursor-pointer">
                 <Check className="w-3.5 h-3.5" /> {saving ? 'Saving...' : 'Save Break Setting'}
               </button>
             </div>

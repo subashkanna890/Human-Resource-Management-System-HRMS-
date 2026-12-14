@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { api } from '../api';
-
-const input = 'w-full border border-[#D3DDE8] rounded-[4px] px-3.5 py-2 text-sm bg-white text-[#13263A]';
+import { Button, Input } from './ui';
 
 export default function ForgotPassword({ login, onBack }) {
   const [email, setEmail] = useState(login);
@@ -29,19 +28,27 @@ export default function ForgotPassword({ login, onBack }) {
   };
 
   return (
-    <form onSubmit={submit} className="p-6 space-y-3">
-      <p className="text-sm font-bold">Reset password</p>
-      {message && <p className="text-xs font-semibold text-emerald-700">{message}</p>}
+    <form onSubmit={submit} className="p-6 space-y-4">
+      <p className="text-[16px] font-extrabold text-[var(--ink)]">Reset password</p>
+      {message && (
+        <p className="text-[13px] font-semibold text-[var(--success-text)] bg-[var(--success-soft)] border border-[var(--success-border)] px-3.5 py-2.5 rounded-[var(--radius-control)]">
+          {message}
+        </p>
+      )}
       {!done && (
         <>
-          <input className={input} required placeholder="Your email or username" value={email} disabled={sent} onChange={(e) => setEmail(e.target.value)} />
-          {sent && <input className={input} required inputMode="numeric" placeholder="6-digit code from the email" value={code} onChange={(e) => setCode(e.target.value)} />}
-          {sent && <input className={input} type="password" required minLength={8} autoComplete="new-password" placeholder="New password (8 characters or more)" value={password} onChange={(e) => setPassword(e.target.value)} />}
-          {error && <p className="text-xs font-semibold text-red-600">{error}</p>}
-          <button type="submit" className="w-full py-2.5 bg-[#12283D] text-white font-bold text-sm rounded-[4px] cursor-pointer">{sent ? 'Change password' : 'Send code'}</button>
+          <Input required placeholder="Your email or username" value={email} disabled={sent} onChange={(e) => setEmail(e.target.value)} />
+          {sent && <Input required inputMode="numeric" placeholder="6-digit code from the email" value={code} onChange={(e) => setCode(e.target.value)} />}
+          {sent && <Input type="password" required minLength={8} autoComplete="new-password" placeholder="New password (8 characters or more)" value={password} onChange={(e) => setPassword(e.target.value)} />}
+          {error && <p className="text-[12px] font-semibold text-[var(--danger-text)]">{error}</p>}
+          <Button type="submit" variant="primary" className="w-full">
+            {sent ? 'Change password' : 'Send code'}
+          </Button>
         </>
       )}
-      <button type="button" onClick={onBack} className="w-full text-xs font-semibold text-[#1B3A57] cursor-pointer">Back to sign in</button>
+      <button type="button" onClick={onBack} className="w-full text-[13px] font-bold text-[var(--brand-magenta)] hover:underline cursor-pointer">
+        Back to sign in
+      </button>
     </form>
   );
 }

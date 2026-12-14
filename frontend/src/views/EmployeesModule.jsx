@@ -367,7 +367,7 @@ export default function EmployeesModule({
               }}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition cursor-pointer ${
                 subMenu === nav.id
-                  ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                  ? 'bg-[var(--bg-soft)] text-[var(--brand-magenta)] border border-[var(--border)]'
                   : 'text-slate-600 hover:bg-slate-100 border border-transparent'
               }`}
             >
@@ -397,7 +397,7 @@ export default function EmployeesModule({
                 <span className="text-lg font-normal text-slate-800 leading-tight">Employees</span>
                 <button
                   onClick={openNewForm}
-                  className="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-4 py-1.5 rounded-xs text-xs w-fit"
+                  className="bg-[#D4147A] hover:bg-[#B51067] text-white font-medium px-4 py-1.5 rounded-xs text-xs w-fit"
                 >
                   Create
                 </button>
@@ -410,7 +410,7 @@ export default function EmployeesModule({
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Search..."
-                    className="w-full border-b border-slate-300 pr-8 pl-1 py-1 text-sm focus:outline-none focus:border-indigo-600"
+                    className="w-full border-b border-slate-300 pr-8 pl-1 py-1 text-sm focus:outline-none focus:border-[var(--brand-magenta)]"
                   />
                   <Search className="w-4 h-4 text-slate-500 absolute right-1 top-1.5" />
                 </div>
@@ -419,7 +419,7 @@ export default function EmployeesModule({
                   <div className="flex items-center gap-4">
                     {/* Filters Dropdown (Screenshot 3) */}
                     <div className="relative" ref={filterRef}>
-                      <button onClick={() => { setFiltersOpen(!filtersOpen); setGroupOpen(false); }} className="flex items-center gap-1 font-medium hover:text-indigo-600">
+                      <button onClick={() => { setFiltersOpen(!filtersOpen); setGroupOpen(false); }} className="flex items-center gap-1 font-medium hover:text-[var(--brand-magenta)]">
                         <Filter className="w-3.5 h-3.5" /> Filters
                       </button>
                       {filtersOpen && (
@@ -447,7 +447,7 @@ export default function EmployeesModule({
 
                     {/* Group By Dropdown (Screenshot 4) */}
                     <div className="relative" ref={groupRef}>
-                      <button onClick={() => { setGroupOpen(!groupOpen); setFiltersOpen(false); }} className="flex items-center gap-1 font-medium hover:text-indigo-600">
+                      <button onClick={() => { setGroupOpen(!groupOpen); setFiltersOpen(false); }} className="flex items-center gap-1 font-medium hover:text-[var(--brand-magenta)]">
                         <Layers className="w-3.5 h-3.5" /> Group By
                       </button>
                       {groupOpen && (
@@ -470,7 +470,7 @@ export default function EmployeesModule({
                             <select value={customGroupField} onChange={(e) => setCustomGroupField(e.target.value)} className="w-full border border-slate-300 rounded px-2 py-1 text-xs">
                               <option>Active</option><option>Country</option><option>Work Location</option>
                             </select>
-                            <button onClick={() => { setGroupBy('department'); setGroupOpen(false); }} className="w-full bg-indigo-600 text-white py-1 rounded text-xs font-semibold">
+                            <button onClick={() => { setGroupBy('department'); setGroupOpen(false); }} className="w-full bg-[#D4147A] text-white py-1 rounded text-xs font-semibold">
                               Apply
                             </button>
                           </div>
@@ -478,7 +478,7 @@ export default function EmployeesModule({
                       )}
                     </div>
 
-                    <button onClick={() => notify('Saved to Favorites')} className="flex items-center gap-1 font-medium hover:text-indigo-600">
+                    <button onClick={() => notify('Saved to Favorites')} className="flex items-center gap-1 font-medium hover:text-[var(--brand-magenta)]">
                       <Star className="w-3.5 h-3.5" /> Favorites
                     </button>
                   </div>
@@ -488,7 +488,7 @@ export default function EmployeesModule({
                       <button
                         type="button"
                         onClick={() => setActiveFilter('all')}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 border border-blue-200 text-blue-700 font-semibold cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--bg-soft)] border border-[var(--border)] text-[var(--brand-magenta)] font-semibold cursor-pointer"
                         title="Clear active filter"
                       >
                         <span>Filter: {activeFilter.replace('_', ' ')}</span>
@@ -505,7 +505,7 @@ export default function EmployeesModule({
                         onClick={() => setViewMode('kanban')}
                         className={`p-1.5 transition cursor-pointer ${
                           viewMode === 'kanban'
-                            ? 'bg-indigo-600 text-white'
+                            ? 'bg-[#D4147A] text-white'
                             : 'bg-white text-slate-600 hover:bg-slate-100'
                         }`}
                         title="Kanban View"
@@ -516,7 +516,7 @@ export default function EmployeesModule({
                         onClick={() => setViewMode('list')}
                         className={`p-1.5 transition cursor-pointer ${
                           viewMode === 'list'
-                            ? 'bg-indigo-600 text-white'
+                            ? 'bg-[#D4147A] text-white'
                             : 'bg-white text-slate-600 hover:bg-slate-100'
                         }`}
                         title="List View"
@@ -536,7 +536,7 @@ export default function EmployeesModule({
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex flex-col gap-2">
                 <div className="flex items-center gap-2 text-base">
-                  <button onClick={() => setViewMode('kanban')} className="text-indigo-600 hover:underline font-normal cursor-pointer">Employees</button>
+                  <button onClick={() => setViewMode('kanban')} className="text-[var(--brand-magenta)] hover:underline font-normal cursor-pointer">Employees</button>
                   <span className="text-slate-400">/</span>
                   <span className="text-slate-700 font-normal">{selected?.id ? selected.name : 'New'}</span>
                   {selected?.id && selected.active === false && (
@@ -552,7 +552,7 @@ export default function EmployeesModule({
                         type="button"
                         disabled={saving}
                         onClick={handleSave}
-                        className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white px-4 py-1.5 rounded-xs text-xs font-medium cursor-pointer"
+                        className="bg-[#D4147A] hover:bg-[#B51067] disabled:opacity-60 text-white px-4 py-1.5 rounded-xs text-xs font-medium cursor-pointer"
                       >
                         {saving ? 'Saving...' : 'Save'}
                       </button>
@@ -569,7 +569,7 @@ export default function EmployeesModule({
                     </>
                   ) : (
                     <>
-                      <button onClick={() => setEditMode(true)} className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-1.5 rounded-xs text-xs font-medium cursor-pointer">Edit</button>
+                      <button onClick={() => setEditMode(true)} className="bg-[#D4147A] hover:bg-[#B51067] text-white px-4 py-1.5 rounded-xs text-xs font-medium cursor-pointer">Edit</button>
                       {selected?.id && selected.active === false && (
                         <button
                           type="button"
@@ -665,16 +665,16 @@ export default function EmployeesModule({
       {/* DIRECTORY: Full-Width Kanban/List */}
       {subMenu === 'employees' && viewMode !== 'form' && (
         <div className="flex-1 flex bg-white">
-          <div className="flex-1 p-5 bg-[#F8FAFC]">
+          <div className="flex-1 p-5 bg-[var(--bg-subtle)]">
             {viewMode === 'kanban' ? (
               <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
                 {filteredEmployees.map((emp) => (
                   <div
                     key={emp.id}
                     onClick={() => openForm(emp)}
-                    className="bg-white border border-slate-200 hover:border-indigo-400 cursor-pointer transition flex items-stretch min-h-[104px] overflow-hidden"
+                    className="bg-white border border-slate-200 hover:border-[var(--brand-magenta)] cursor-pointer transition flex items-stretch min-h-[104px] overflow-hidden"
                   >
-                    <div className="w-24 bg-indigo-50 text-indigo-700 font-bold flex items-center justify-center text-lg shrink-0 overflow-hidden">
+                    <div className="w-24 bg-[var(--bg-soft)] text-[var(--brand-magenta)] font-bold flex items-center justify-center text-lg shrink-0 overflow-hidden">
                       {emp.avatar_url ? (
                         <img src={emp.avatar_url} alt={emp.name} className="w-full h-full object-cover" />
                       ) : (
@@ -708,7 +708,7 @@ export default function EmployeesModule({
                         <p className="text-slate-500 truncate">{emp.mobile_phone || emp.work_phone}</p>
                       </div>
                       <div className="flex items-center justify-end gap-1.5 pt-1 text-slate-400">
-                        <MessageSquare className="w-3.5 h-3.5 text-indigo-500" />
+                        <MessageSquare className="w-3.5 h-3.5 text-[var(--brand-magenta)]" />
                         <Clock className="w-3.5 h-3.5" />
                       </div>
                     </div>
@@ -763,7 +763,7 @@ export default function EmployeesModule({
 
       {/* EMPLOYEE PROFILE FORM VIEW (Screenshots 5, 7, 8) */}
       {subMenu === 'employees' && viewMode === 'form' && selected && (
-        <div className="flex-1 bg-[#F8FAFC] p-4 lg:p-6 space-y-3">
+        <div className="flex-1 bg-[var(--bg-subtle)] p-4 lg:p-6 space-y-3">
           {/* Launch Plan Ribbon */}
           <div>
             <button onClick={() => setPlanModal(true)} className="border border-slate-300 bg-white hover:bg-slate-50 px-3 py-1.5 rounded-xs text-xs font-medium text-slate-700 cursor-pointer">
@@ -783,7 +783,7 @@ export default function EmployeesModule({
                 type="button"
                 onClick={() => openRelatedPanel('attendance')}
                 className={`px-4 py-2.5 flex items-center gap-2 text-xs text-slate-700 hover:bg-slate-50 cursor-pointer transition ${
-                  relatedPanel === 'attendance' ? 'bg-blue-50 text-blue-700 font-semibold border-b-2 border-b-blue-600' : ''
+                  relatedPanel === 'attendance' ? 'bg-[var(--bg-soft)] text-[var(--brand-magenta)] font-semibold border-b-2 border-b-[var(--brand-magenta)]' : ''
                 }`}
               >
                 <span className={`w-3.5 h-3.5 rounded-full ${
@@ -816,13 +816,13 @@ export default function EmployeesModule({
                     type="button"
                     onClick={() => openRelatedPanel(sb.id)}
                     className={`px-4 py-2.5 flex items-center gap-2 hover:bg-slate-50 text-left cursor-pointer transition ${
-                      isActivePanel ? 'bg-blue-50 border-b-2 border-b-blue-600' : ''
+                      isActivePanel ? 'bg-[var(--bg-soft)] border-b-2 border-b-[var(--brand-magenta)]' : ''
                     }`}
                   >
-                    <sb.icon className={`w-4 h-4 shrink-0 ${isActivePanel ? 'text-blue-600' : 'text-slate-500'}`} />
+                    <sb.icon className={`w-4 h-4 shrink-0 ${isActivePanel ? 'text-[var(--brand-magenta)]' : 'text-slate-500'}`} />
                     <div>
-                      <div className="text-xs font-bold text-indigo-600 leading-none">{sb.val}</div>
-                      <div className={`text-xs ${isActivePanel ? 'text-blue-700 font-semibold' : 'text-slate-600'}`}>{sb.label}</div>
+                      <div className="text-xs font-bold text-[var(--brand-magenta)] leading-none">{sb.val}</div>
+                      <div className={`text-xs ${isActivePanel ? 'text-[var(--brand-magenta)] font-semibold' : 'text-slate-600'}`}>{sb.label}</div>
                     </div>
                   </button>
                 );
@@ -833,7 +833,7 @@ export default function EmployeesModule({
                   onClick={() => setMoreOpen(!moreOpen)}
                   className={`px-4 py-2.5 h-full text-xs font-medium hover:bg-slate-50 cursor-pointer ${
                     ['attendance', 'expenses', 'separation'].includes(relatedPanel)
-                      ? 'bg-blue-50 text-blue-700 font-semibold border-b-2 border-b-blue-600'
+                      ? 'bg-[var(--bg-soft)] text-[var(--brand-magenta)] font-semibold border-b-2 border-b-[var(--brand-magenta)]'
                       : 'text-slate-600'
                   }`}
                 >
@@ -862,7 +862,7 @@ export default function EmployeesModule({
                     <div>
                       <div className="flex items-center gap-2.5">
                         <h1 className="text-2xl font-bold text-slate-900">{selected.name}</h1>
-                        <MessageSquare className="w-5 h-5 text-indigo-600" />
+                        <MessageSquare className="w-5 h-5 text-[var(--brand-magenta)]" />
                       </div>
                       {(selected.job_title || selected.employee_code) && (
                         <div className="text-sm text-slate-600 font-medium mt-0.5">
@@ -975,7 +975,7 @@ export default function EmployeesModule({
                     key={t.id}
                     onClick={() => setActiveTab(t.id)}
                     className={`pb-2 border-b-2 transition ${
-                      activeTab === t.id ? 'border-indigo-600 text-slate-900 font-semibold' : 'border-transparent text-slate-500 hover:text-slate-800'
+                      activeTab === t.id ? 'border-[var(--brand-magenta)] text-slate-900 font-semibold' : 'border-transparent text-slate-500 hover:text-slate-800'
                     }`}
                   >
                     {t.label}
@@ -990,7 +990,7 @@ export default function EmployeesModule({
                     {JSON.parse(selected.resume_json || '[]').length === 0 ? (
                       <div className="text-xs italic text-slate-500 border-b border-slate-200 pb-2">Résumé empty</div>
                     ) : (
-                      <div className="space-y-2 border-l-2 border-indigo-200 pl-3 text-xs">
+                      <div className="space-y-2 border-l-2 border-[var(--border)] pl-3 text-xs">
                         {JSON.parse(selected.resume_json || '[]').map((r, idx) => (
                           <div key={idx}>
                             <div className="font-bold text-slate-900">{r.title}</div>
@@ -1000,7 +1000,7 @@ export default function EmployeesModule({
                       </div>
                     )}
                     {selected.id && (
-                      <button onClick={() => setResumeModal(true)} className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xs text-xs font-medium uppercase">
+                      <button onClick={() => setResumeModal(true)} className="bg-[#D4147A] hover:bg-[#B51067] text-white px-4 py-2 rounded-xs text-xs font-medium uppercase">
                         Create a New Entry
                       </button>
                     )}
@@ -1012,12 +1012,12 @@ export default function EmployeesModule({
                       {JSON.parse(selected.skills_json || '[]').map((sk, idx) => (
                         <div key={idx} className="flex items-center justify-between text-xs">
                           <span className="font-semibold text-slate-800">{sk.skill} ({sk.level})</span>
-                          <span className="text-indigo-600 font-bold">{sk.progress || 85}%</span>
+                          <span className="text-[var(--brand-magenta)] font-bold">{sk.progress || 85}%</span>
                         </div>
                       ))}
                     </div>
                     {selected.id && (
-                      <button onClick={() => setSkillModal(true)} className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xs text-xs font-medium uppercase">
+                      <button onClick={() => setSkillModal(true)} className="bg-[#D4147A] hover:bg-[#B51067] text-white px-4 py-2 rounded-xs text-xs font-medium uppercase">
                         Create a New Entry
                       </button>
                     )}
@@ -1029,7 +1029,7 @@ export default function EmployeesModule({
               {activeTab === 'work' && (
                 <div className="grid md:grid-cols-2 gap-10 pt-2 text-sm">
                   <div className="space-y-4">
-                    <div className="text-xs font-semibold text-indigo-600 border-b border-slate-200 pb-1">Location</div>
+                    <div className="text-xs font-semibold text-[var(--brand-magenta)] border-b border-slate-200 pb-1">Location</div>
                     <div className="grid grid-cols-3 gap-2 items-start">
                       <span className="font-bold text-slate-800">Work Address</span>
                       <div className="col-span-2 border-l border-slate-200 pl-3 text-slate-700 space-y-1.5">
@@ -1086,7 +1086,7 @@ export default function EmployeesModule({
                     <div className="space-y-3 text-xs">
                       {selected.manager_name && (
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center">
+                          <div className="w-10 h-10 rounded-full bg-[var(--bg-soft)] text-[var(--brand-magenta)] font-bold flex items-center justify-center">
                             {selected.manager_name.split(' ').map((n) => n[0]).join('').slice(0, 2)}
                           </div>
                           <div>
@@ -1173,7 +1173,7 @@ export default function EmployeesModule({
                       <button
                         type="button"
                         onClick={() => { setSubMenu('break_settings'); onSubMenuChange?.('break_settings'); }}
-                        className="px-3 py-1.5 rounded-lg border border-blue-200 bg-white hover:bg-blue-50 text-blue-700 text-xs font-semibold cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-white hover:bg-[var(--bg-soft)] text-[var(--brand-magenta)] text-xs font-semibold cursor-pointer"
                       >
                         {user?.role_key === 'manager' ? 'Configure Break Settings' : 'View Break Settings'}
                       </button>
@@ -1184,7 +1184,7 @@ export default function EmployeesModule({
                         return (
                           <div key={b.code} className="bg-white border border-slate-200 rounded-lg px-3 py-2 flex items-center justify-between">
                             <span className="font-medium text-slate-700">{b.name}</span>
-                            <span className="font-mono font-bold text-blue-700">
+                            <span className="font-mono font-bold text-[var(--brand-magenta)]">
                               {empOv ? `${empOv}m *` : `${b.duration_minutes}m`}
                             </span>
                           </div>
@@ -1226,7 +1226,7 @@ export default function EmployeesModule({
               <div ref={relatedPanelRef} className="bg-white border border-slate-200 rounded-lg shadow-2xs overflow-hidden">
                 <div className="px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                    <PanelIcon className="w-4 h-4 text-blue-600" />
+                    <PanelIcon className="w-4 h-4 text-[var(--brand-magenta)]" />
                     <span>{PANEL_META.title} — {selected.name}</span>
                   </div>
                   <button
@@ -1268,7 +1268,7 @@ export default function EmployeesModule({
                           {empAllocs.map((al) => (
                             <div key={al.id} className="p-3 rounded-lg border border-slate-200 bg-slate-50/70 flex items-center justify-between">
                               <span className="font-semibold text-slate-800">{al.leave_type_name}</span>
-                              <span className="font-mono font-bold text-blue-700">{al.number_of_days} days</span>
+                              <span className="font-mono font-bold text-[var(--brand-magenta)]">{al.number_of_days} days</span>
                             </div>
                           ))}
                         </div>
@@ -1294,7 +1294,7 @@ export default function EmployeesModule({
                                   <td className="p-3 font-mono">{lv.date_from} → {lv.date_to}</td>
                                   <td className="p-3 font-semibold">{lv.number_of_days}d</td>
                                   <td className="p-3 text-slate-600">{lv.reason || '—'}</td>
-                                  <td className="p-3 uppercase font-bold text-indigo-600">{lv.state}</td>
+                                  <td className="p-3 uppercase font-bold text-[var(--brand-magenta)]">{lv.state}</td>
                                 </tr>
                               ))}
                             </tbody>
@@ -1346,7 +1346,7 @@ export default function EmployeesModule({
                           placeholder="Ref / ID No"
                           className="w-40 border border-slate-300 rounded px-2.5 py-1.5"
                         />
-                        <button type="submit" className="bg-indigo-600 text-white px-3.5 py-1.5 rounded font-semibold cursor-pointer">
+                        <button type="submit" className="bg-[#D4147A] text-white px-3.5 py-1.5 rounded font-semibold cursor-pointer">
                           Add Document
                         </button>
                       </form>
@@ -1389,7 +1389,7 @@ export default function EmployeesModule({
                           <tbody className="divide-y divide-slate-100">
                             {empSlips.map((ps) => (
                               <tr key={ps.id}>
-                                <td className="p-3 font-mono font-bold text-blue-700">{ps.number || `SLIP-${ps.id}`}</td>
+                                <td className="p-3 font-mono font-bold text-[var(--brand-magenta)]">{ps.number || `SLIP-${ps.id}`}</td>
                                 <td className="p-3">{ps.period_label}</td>
                                 <td className="p-3 text-right font-mono">{ps.currency} {Number(ps.gross_salary || 0).toLocaleString()}</td>
                                 <td className="p-3 text-right font-mono text-rose-600">-{Number(ps.statutory_employee_deduction || 0).toLocaleString()}</td>
@@ -1444,7 +1444,7 @@ export default function EmployeesModule({
                           onChange={(e) => setInlineTsForm({ ...inlineTsForm, unit_amount: e.target.value })}
                           className="w-20 border border-slate-300 rounded px-2.5 py-1.5 font-mono"
                         />
-                        <button type="submit" className="bg-indigo-600 text-white px-3.5 py-1.5 rounded font-semibold cursor-pointer">
+                        <button type="submit" className="bg-[#D4147A] text-white px-3.5 py-1.5 rounded font-semibold cursor-pointer">
                           Log Hours
                         </button>
                       </form>
@@ -1467,7 +1467,7 @@ export default function EmployeesModule({
                                   <td className="p-3 font-mono">{ts.date}</td>
                                   <td className="p-3 font-semibold text-slate-900">{ts.project_name}</td>
                                   <td className="p-3 text-slate-600">{ts.task_name}</td>
-                                  <td className="p-3 text-right font-mono font-bold text-blue-700">{ts.unit_amount}h</td>
+                                  <td className="p-3 text-right font-mono font-bold text-[var(--brand-magenta)]">{ts.unit_amount}h</td>
                                 </tr>
                               ))}
                             </tbody>
@@ -1561,7 +1561,7 @@ export default function EmployeesModule({
                               <div className="font-bold text-slate-900">Resignation: {sp.resignation_date} • LWD: {sp.last_working_day}</div>
                               <div className="text-slate-500">Tenure: {sp.years_of_service} yrs • EOSB: {sp.eosb_amount?.toLocaleString()}</div>
                             </div>
-                            <span className="px-2.5 py-1 rounded bg-blue-50 text-blue-700 font-bold uppercase">{sp.status}</span>
+                            <span className="px-2.5 py-1 rounded bg-[var(--bg-soft)] text-[var(--brand-magenta)] font-bold uppercase">{sp.status}</span>
                           </div>
                         ))}
                       </div>
@@ -1582,7 +1582,7 @@ export default function EmployeesModule({
           <form onSubmit={async (e) => { e.preventDefault(); await api.createDepartment(newDept); setNewDept({ ...newDept, name: '', manager_name: '' }); notify('Department created'); refresh(); }} className="bg-white border border-slate-200 rounded p-4 flex flex-wrap gap-3 items-end text-sm">
             <input required value={newDept.name} onChange={(e) => setNewDept({ ...newDept, name: e.target.value })} placeholder="Department Name" className="flex-1 border border-slate-300 rounded px-3 py-1.5" />
             <input value={newDept.manager_name} onChange={(e) => setNewDept({ ...newDept, manager_name: e.target.value })} placeholder="Manager" className="border border-slate-300 rounded px-3 py-1.5" />
-            <button type="submit" className="bg-indigo-600 text-white px-4 py-1.5 rounded text-xs font-semibold">Create</button>
+            <button type="submit" className="bg-[#D4147A] text-white px-4 py-1.5 rounded text-xs font-semibold">Create</button>
           </form>
           <div className="grid sm:grid-cols-3 gap-4">
             {departments.map((d) => (
@@ -1600,7 +1600,7 @@ export default function EmployeesModule({
         <div className="p-6 max-w-6xl mx-auto w-full space-y-5">
           <form onSubmit={async (e) => { e.preventDefault(); await api.createJob(newJob); setNewJob({ ...newJob, name: '' }); notify('Created'); refresh(); }} className="bg-white border border-slate-200 rounded p-4 flex flex-wrap gap-3 items-end text-sm">
             <input required value={newJob.name} onChange={(e) => setNewJob({ ...newJob, name: e.target.value })} placeholder="Job / Template Title" className="flex-1 border border-slate-300 rounded px-3 py-1.5" />
-            <button type="submit" className="bg-indigo-600 text-white px-4 py-1.5 rounded text-xs font-semibold">Create</button>
+            <button type="submit" className="bg-[#D4147A] text-white px-4 py-1.5 rounded text-xs font-semibold">Create</button>
           </form>
           <div className="grid sm:grid-cols-3 gap-4">
             {(data?.jobs || []).map((j) => (
@@ -1632,7 +1632,7 @@ export default function EmployeesModule({
             </div>
             <div className="p-5 space-y-3 text-sm">
               <input required value={skillForm.skill} onChange={(e) => setSkillForm({ ...skillForm, skill: e.target.value })} placeholder="Skill name" className="w-full border border-slate-300 rounded px-3 py-2" />
-              <input type="range" min="10" max="100" step="5" value={skillForm.progress} onChange={(e) => setSkillForm({ ...skillForm, progress: Number(e.target.value) })} className="w-full accent-indigo-600" />
+              <input type="range" min="10" max="100" step="5" value={skillForm.progress} onChange={(e) => setSkillForm({ ...skillForm, progress: Number(e.target.value) })} className="w-full accent-[#D4147A]" />
               <div className="flex justify-end gap-2">
                 <button type="button" onClick={() => setSkillModal(false)} className="o_btn_secondary">Discard</button>
                 <button type="submit" className="o_btn_primary">Save &amp; Close</button>
@@ -1712,14 +1712,14 @@ export default function EmployeesModule({
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl h-[86vh] flex flex-col border border-slate-200 overflow-hidden">
             <div className="px-5 py-3 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-2 font-bold text-sm text-slate-900">
-                <Printer className="w-4 h-4 text-blue-600" />
+                <Printer className="w-4 h-4 text-[var(--brand-magenta)]" />
                 <span>Employee Résumé PDF — {selected.name} ({selected.employee_code})</span>
               </div>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={handleDownloadResumePdf}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-semibold cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" /> Download PDF
                 </button>

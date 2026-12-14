@@ -42,7 +42,7 @@ export default function PayslipsAndRegisterTab({
           <tbody className="divide-y">
             {payslips.map((p) => (
               <tr key={p.id} className="hover:bg-slate-50/70">
-                <td className="p-3 font-mono font-bold text-[#2C5A82]">{p.payslip_number}</td>
+                <td className="p-3 font-mono font-bold text-[var(--brand-magenta)]">{p.payslip_number}</td>
                 <td className="p-3 font-bold">{p.employee_name} <span className="font-normal text-slate-500">({p.employee_code})</span></td>
                 <td className="p-3">{p.period_code}</td>
                 <td className="p-3 font-mono">{p.payable_days} / {p.scheduled_days}</td>
@@ -79,9 +79,9 @@ export default function PayslipsAndRegisterTab({
               <tr
                 key={p.id}
                 onClick={() => setSelected(p)}
-                className={`cursor-pointer hover:bg-slate-50 ${current?.id === p.id ? 'bg-[#E3ECF5]/60' : ''}`}
+                className={`cursor-pointer hover:bg-[var(--bg-soft)] transition-colors ${current?.id === p.id ? 'bg-[var(--bg-soft)]' : ''}`}
               >
-                <td className="p-3 font-mono font-bold text-[#2C5A82]">{p.payslip_number}</td>
+                <td className="p-3 font-mono font-bold text-[var(--brand-magenta)]">{p.payslip_number}</td>
                 <td className="p-3 font-bold text-slate-900">{p.employee_name}<div className="text-[11px] text-slate-500 font-normal">{p.department_name}</div></td>
                 <td className="p-3 text-right font-mono font-bold text-emerald-700">{p.currency} {Number(p.net_payable).toLocaleString()}</td>
                 <td className="p-3 uppercase text-[11px] font-bold">{p.status}</td>
@@ -103,7 +103,7 @@ export default function PayslipsAndRegisterTab({
             <button
               type="button"
               onClick={onOpenBrandingSettings}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#BFDBFE] bg-[#EFF6FF] hover:bg-blue-100 text-[#1D4ED8] font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[var(--border)] bg-[var(--bg-soft)] hover:bg-[var(--bg-soft)] text-[var(--brand-magenta)] font-semibold cursor-pointer"
             >
               <Edit3 className="w-3.5 h-3.5" /> Edit Logo, Name &amp; Signature
             </button>

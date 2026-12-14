@@ -100,7 +100,7 @@ export default function EmployeeSalaryTab({
           <tbody className="divide-y">
             {contracts.map((c) => (
               <tr key={c.id} className="hover:bg-slate-50/70">
-                <td className="p-3 font-mono font-bold text-[#2C5A82]">{c.employee_code}</td>
+                <td className="p-3 font-mono font-bold text-[var(--brand-magenta)]">{c.employee_code}</td>
                 <td className="p-3 font-bold text-slate-900">{c.employee_name}</td>
                 <td className="p-3">{c.department_name}<div className="text-[11px] text-slate-500">{c.designation}</div></td>
                 <td className="p-3">{c.structure_name}</td>
@@ -109,7 +109,7 @@ export default function EmployeeSalaryTab({
                 <td className="p-3 text-[11px]">
                   {[c.pf_applicable && 'PF', c.esi_applicable && 'ESI', c.pt_applicable && 'PT', c.tds_applicable && 'TDS'].filter(Boolean).join(' • ') || 'None'}
                 </td>
-                <td className="p-3 font-mono text-[11px]">{c.effective_from} <span className="px-1.5 py-0.5 bg-[#E3ECF5] text-[#1B3A57] rounded font-bold">v{c.version}</span></td>
+                <td className="p-3 font-mono text-[11px]">{c.effective_from} <span className="px-1.5 py-0.5 bg-[var(--bg-soft)] text-[var(--brand-magenta)] rounded font-bold">v{c.version}</span></td>
                 <td className="p-3 text-right whitespace-nowrap">
                   <div className="inline-flex gap-1.5">
                     <button onClick={() => openHistory(c.employee_id)} className="px-2.5 py-1 border rounded hover:bg-slate-100 inline-flex items-center gap-1 cursor-pointer">
@@ -121,7 +121,7 @@ export default function EmployeeSalaryTab({
                           setRevModal(c);
                           setRevForm({ new_gross: c.monthly_gross_target, effective_date: new Date().toISOString().slice(0, 10), reason: 'Increment / Revision', structure_id: c.structure_id });
                         }}
-                        className="px-2.5 py-1 bg-[#1B3A57] text-white rounded hover:bg-[#2C5A82] inline-flex items-center gap-1 cursor-pointer"
+                        className="px-2.5 py-1 bg-[#D4147A] text-white rounded hover:bg-[var(--brand-magenta)] inline-flex items-center gap-1 cursor-pointer"
                       >
                         <TrendingUp className="w-3.5 h-3.5" /> Revise
                       </button>
@@ -141,7 +141,7 @@ export default function EmployeeSalaryTab({
       {assignModal && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <form onSubmit={handleAssign} className="bg-white rounded-lg shadow-xl w-full max-w-2xl border overflow-hidden max-h-[90vh] flex flex-col">
-            <div className="px-5 py-3.5 bg-[#12283D] text-white flex justify-between items-center font-bold text-sm">
+            <div className="px-5 py-3.5 bg-[#111111] text-white flex justify-between items-center font-bold text-sm">
               <span>Assign Salary Structure &amp; Targets</span>
               <button type="button" onClick={() => setAssignModal(false)}><X className="w-4 h-4" /></button>
             </div>
@@ -217,7 +217,7 @@ export default function EmployeeSalaryTab({
       {revModal && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <form onSubmit={handleRevision} className="bg-white rounded-lg shadow-xl w-full max-w-md border overflow-hidden">
-            <div className="px-5 py-3.5 bg-[#12283D] text-white flex justify-between items-center font-bold text-sm">
+            <div className="px-5 py-3.5 bg-[#111111] text-white flex justify-between items-center font-bold text-sm">
               <span>Salary Revision — {revModal.employee_name}</span>
               <button type="button" onClick={() => setRevModal(null)}><X className="w-4 h-4" /></button>
             </div>
@@ -248,7 +248,7 @@ export default function EmployeeSalaryTab({
       {histModal && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl border overflow-hidden">
-            <div className="px-5 py-3.5 bg-[#12283D] text-white flex justify-between items-center font-bold text-sm">
+            <div className="px-5 py-3.5 bg-[#111111] text-white flex justify-between items-center font-bold text-sm">
               <span>Salary Revision &amp; Contract History</span>
               <button onClick={() => setHistModal(null)}><X className="w-4 h-4" /></button>
             </div>

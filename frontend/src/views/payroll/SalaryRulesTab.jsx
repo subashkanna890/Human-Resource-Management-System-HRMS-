@@ -148,7 +148,7 @@ export default function SalaryRulesTab({
   return (
     <div className="space-y-4">
       {/* Top Header & Actions */}
-      <div className="bg-white border border-[#E2E8F0] rounded-xl p-4 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="bg-white border border-[var(--border)] rounded-xl p-4 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-slate-900">Salary Rules</h2>
           <p className="text-xs text-slate-500">
@@ -160,7 +160,7 @@ export default function SalaryRulesTab({
             <>
               <button
                 onClick={() => setModalState({ open: true, rule: null, readOnly: false })}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-semibold cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" /> Create
               </button>
@@ -195,7 +195,7 @@ export default function SalaryRulesTab({
           {isHrUser && (
             <button
               onClick={() => setConfigModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] hover:bg-blue-100 text-[#1D4ED8] text-xs font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--bg-soft)] hover:bg-[var(--bg-soft)] text-[var(--brand-magenta)] text-xs font-semibold cursor-pointer"
               title="HR-Only Salary Rules Configuration Settings"
             >
               <Settings className="w-3.5 h-3.5" /> Configuration Settings
@@ -206,13 +206,13 @@ export default function SalaryRulesTab({
             className="o_btn_secondary p-2 text-xs cursor-pointer"
             title="Refresh salary rules"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#1D4ED8]' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[var(--brand-magenta)]' : ''}`} />
           </button>
         </div>
       </div>
 
       {/* Filters & Search Bar */}
-      <div className="bg-white border border-[#E2E8F0] rounded-xl p-3.5 shadow-xs space-y-3">
+      <div className="bg-white border border-[var(--border)] rounded-xl p-3.5 shadow-xs space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
           <div className="lg:col-span-2 relative">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
@@ -220,7 +220,7 @@ export default function SalaryRulesTab({
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
               placeholder="Search rule name, code, structure..."
-              className="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-[#1D4ED8]"
+              className="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-[var(--brand-magenta)]"
             />
           </div>
           <select
@@ -273,7 +273,7 @@ export default function SalaryRulesTab({
       </div>
 
       {/* 9-Column Salary Rules Table */}
-      <div className="bg-white border border-[#E2E8F0] rounded-xl shadow-xs overflow-hidden">
+      <div className="bg-white border border-[var(--border)] rounded-xl shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[10px] tracking-wider">
@@ -328,7 +328,7 @@ export default function SalaryRulesTab({
                       <div>{r.name}</div>
                       {r.payslip_description && <div className="text-[10px] text-slate-400 font-normal">{r.payslip_description}</div>}
                     </td>
-                    <td className="px-2.5 py-2.5 font-mono font-bold text-[#1D4ED8] whitespace-nowrap">{r.code}</td>
+                    <td className="px-2.5 py-2.5 font-mono font-bold text-[var(--brand-magenta)] whitespace-nowrap">{r.code}</td>
                     <td className="px-2.5 py-2.5 whitespace-nowrap">
                       <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-semibold">
                         {r.category_name || r.category_code || r.category}
@@ -342,7 +342,7 @@ export default function SalaryRulesTab({
                       {COND_LABELS[r.condition_select || 'none'] || r.condition_select}
                     </td>
                     <td className="px-2.5 py-2.5 whitespace-nowrap">
-                      <span className="px-2 py-0.5 rounded bg-blue-50 text-[#1D4ED8] text-[10px] font-semibold">
+                      <span className="px-2 py-0.5 rounded bg-[var(--bg-soft)] text-[var(--brand-magenta)] text-[10px] font-semibold">
                         {AMOUNT_TYPE_LABELS[r.amount_select || 'legacy'] || r.calc_method}
                       </span>
                     </td>
@@ -364,7 +364,7 @@ export default function SalaryRulesTab({
                           <>
                             <button
                               onClick={() => setModalState({ open: true, rule: r, readOnly: false })}
-                              className="p-1 border border-slate-200 rounded hover:bg-slate-100 text-[#1D4ED8] cursor-pointer"
+                              className="p-1 border border-slate-200 rounded hover:bg-slate-100 text-[var(--brand-magenta)] cursor-pointer"
                               title="Edit Rule"
                             >
                               <Edit2 className="w-3.5 h-3.5" />

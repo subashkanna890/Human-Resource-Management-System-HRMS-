@@ -3,8 +3,8 @@ import { api } from '../api';
 
 const PORTS = { smtp: { none: 25, starttls: 587, ssl: 465 }, imap: { none: 143, starttls: 143, ssl: 993 }, pop: { none: 110, starttls: 110, ssl: 995 } };
 const BLANK = { name: '', direction: 'outgoing', protocol: 'smtp', host: '', port: 587, encryption: 'starttls', username: '', password: '', from_email: '', company_id: null, priority: 10, active: true, create_applicants: false };
-const input = 'mt-1 w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white text-slate-900';
-const button = 'px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50';
+const input = 'mt-1.5 w-full min-h-[44px] border border-[var(--border)] rounded-[var(--radius-control)] px-3.5 py-2 text-[14px] bg-[var(--bg)] text-[var(--ink)]';
+const button = 'min-h-[36px] px-3.5 py-1.5 rounded-[var(--radius-control)] border border-[var(--border-strong)] bg-[var(--bg)] text-[12px] font-bold text-[var(--ink)] hover:bg-[var(--bg-soft)] cursor-pointer transition-colors';
 
 export default function MailServersPanel({ companies, notify }) {
   const [servers, setServers] = useState([]);
@@ -88,7 +88,7 @@ export default function MailServersPanel({ companies, notify }) {
           <h3 className="font-bold text-slate-900">Email servers</h3>
           <p className="text-xs text-slate-500">A company's own server is used first; otherwise the one for all companies.</p>
         </div>
-        <button type="button" onClick={() => { setError(''); setForm({ ...BLANK }); }} className="px-4 py-2 rounded-lg bg-[#12283D] text-white text-xs font-bold">New server</button>
+        <button type="button" onClick={() => { setError(''); setForm({ ...BLANK }); }} className="o_btn_primary">New server</button>
       </div>
       {error && <p className="text-xs font-semibold text-red-600">{error}</p>}
 
@@ -108,7 +108,7 @@ export default function MailServersPanel({ companies, notify }) {
           {form.direction === 'incoming' && check('Create a job applicant from each email', 'create_applicants')}
           <div className="sm:col-span-2 flex justify-end gap-2">
             <button type="button" onClick={() => setForm(null)} className={button}>Cancel</button>
-            <button type="submit" className="px-4 py-2 rounded-lg bg-[#12283D] text-white text-xs font-bold">Save</button>
+            <button type="submit" className="o_btn_primary">Save</button>
           </div>
         </form>
       )}

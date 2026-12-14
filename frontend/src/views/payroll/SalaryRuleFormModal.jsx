@@ -85,7 +85,7 @@ const EMPTY_FORM = {
   calculation_explanation: '',
   payslip_description: '',
   internal_notes: '',
-  display_color: '#0F172A',
+  display_color: 'var(--ink)',
   is_title_only: false,
   is_indented: false,
   space_above: false,
@@ -425,7 +425,7 @@ export default function SalaryRuleFormModal({
               <h3 className="text-base font-bold text-slate-900">
                 {readOnly ? `Inspect Salary Rule: ${form.code}` : isEditing ? `Edit Salary Rule: ${form.code}` : 'New Salary Rule'}
               </h3>
-              <span className="px-2 py-0.5 rounded-full bg-blue-50 text-[#1D4ED8] border border-blue-200 text-[10px] font-semibold">
+              <span className="px-2 py-0.5 rounded-full bg-[var(--bg-soft)] text-[var(--brand-magenta)] border border-[var(--border)] text-[10px] font-semibold">
                 Odoo Engine
               </span>
             </div>
@@ -585,7 +585,7 @@ export default function SalaryRuleFormModal({
                         onClick={() => toggleStructure(st.id)}
                         className={`px-2.5 py-1 rounded-full border text-[11px] font-medium cursor-pointer transition ${
                           checked
-                            ? 'bg-[#EFF6FF] text-[#1D4ED8] border-[#93C5FD] font-semibold'
+                            ? 'bg-[var(--bg-soft)] text-[var(--brand-magenta)] border-[var(--brand-magenta)] font-semibold'
                             : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
                         }`}
                       >
@@ -631,7 +631,7 @@ export default function SalaryRuleFormModal({
                 onClick={() => setTab(t.id)}
                 className={`px-3.5 py-2 rounded-t-lg border border-b-0 font-semibold cursor-pointer ${
                   tab === t.id
-                    ? 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]'
+                    ? 'bg-[var(--bg-soft)] text-[var(--brand-magenta)] border-[var(--border)]'
                     : 'bg-slate-50 text-slate-600 border-transparent hover:bg-slate-100'
                 }`}
               >
@@ -672,7 +672,7 @@ export default function SalaryRuleFormModal({
                     <div className="space-y-2 bg-slate-50 p-3 rounded-lg border">
                       <div className="flex justify-between items-center">
                         <span className="text-[11px] font-semibold text-slate-600">Range Expression &amp; Thresholds</span>
-                        <button type="button" onClick={handleValidate} className="text-[#1D4ED8] font-semibold hover:underline cursor-pointer text-[11px]">
+                        <button type="button" onClick={handleValidate} className="text-[var(--brand-magenta)] font-semibold hover:underline cursor-pointer text-[11px]">
                           Validate Range Expression
                         </button>
                       </div>
@@ -685,7 +685,7 @@ export default function SalaryRuleFormModal({
                             value={form.condition_range}
                             onChange={(e) => setForm({ ...form, condition_range: e.target.value })}
                             placeholder="contract.wage or categories.BASIC"
-                            className={`w-full px-2.5 py-1.5 bg-white border rounded font-mono ${activeField === 'condition_range' ? 'ring-2 ring-blue-500/30 border-blue-500' : ''}`}
+                            className={`w-full px-2.5 py-1.5 bg-white border rounded font-mono ${activeField === 'condition_range' ? 'ring-2 ring-[#D4147A]/30 border-[var(--brand-magenta)]' : ''}`}
                           />
                         </div>
                         <div>
@@ -772,7 +772,7 @@ export default function SalaryRuleFormModal({
                     <div className="space-y-2">
                       <div className="flex justify-between items-center">
                         <label className="font-semibold text-slate-700">Condition Python Expression (sets boolean `result`)</label>
-                        <button type="button" onClick={handleValidate} className="text-[#1D4ED8] font-semibold hover:underline cursor-pointer">
+                        <button type="button" onClick={handleValidate} className="text-[var(--brand-magenta)] font-semibold hover:underline cursor-pointer">
                           Validate Condition
                         </button>
                       </div>
@@ -783,7 +783,7 @@ export default function SalaryRuleFormModal({
                         value={form.condition_python}
                         onChange={(e) => setForm({ ...form, condition_python: e.target.value })}
                         placeholder="result = employee.pf_applicable"
-                        className={`w-full p-2.5 border rounded-lg font-mono text-xs bg-slate-900 text-emerald-300 ${activeField === 'condition_python' ? 'ring-2 ring-blue-500/40' : ''}`}
+                        className={`w-full p-2.5 border rounded-lg font-mono text-xs bg-slate-900 text-emerald-300 ${activeField === 'condition_python' ? 'ring-2 ring-[#D4147A]/40' : ''}`}
                       />
                     </div>
                   )}
@@ -796,7 +796,7 @@ export default function SalaryRuleFormModal({
                           <button
                             type="button"
                             onClick={() => setForm({ ...form, conditions: [...form.conditions, { logic_op: 'AND', left_operand: 'employee.pf_applicable', operator: 'eq', right_value: 'true' }] })}
-                            className="text-[#1D4ED8] font-semibold cursor-pointer"
+                            className="text-[var(--brand-magenta)] font-semibold cursor-pointer"
                           >
                             + Add Row
                           </button>
@@ -843,14 +843,14 @@ export default function SalaryRuleFormModal({
                     <button
                       type="button"
                       onClick={handleValidate}
-                      className="px-2.5 py-1 rounded bg-blue-50 hover:bg-blue-100 text-[#1D4ED8] border border-blue-200 text-[11px] font-semibold cursor-pointer"
+                      className="px-2.5 py-1 rounded bg-[var(--bg-soft)] hover:bg-[var(--bg-soft)] text-[var(--brand-magenta)] border border-[var(--border)] text-[11px] font-semibold cursor-pointer"
                     >
                       Validate Expression
                     </button>
                   </div>
 
                   {form.condition_select === 'salary_input' ? (
-                    <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg text-[#1E40AF]">
+                    <div className="p-3 bg-[var(--bg-soft)] border border-[var(--border)] rounded-lg text-[var(--brand-magenta-hover)]">
                       When Condition Based On is set to <strong>Salary Input</strong>, the rule directly reads the employee/payslip input amount.
                     </div>
                   ) : (
@@ -918,7 +918,7 @@ export default function SalaryRuleFormModal({
                               value={form.quantity_expr}
                               onChange={(e) => setForm({ ...form, quantity_expr: e.target.value })}
                               placeholder="e.g., 1.0 or worked_days.WORK100.number_of_days"
-                              className={`w-full px-2.5 py-1.5 bg-white border rounded font-mono ${activeField === 'quantity_expr' ? 'ring-2 ring-blue-500/30 border-blue-500' : ''}`}
+                              className={`w-full px-2.5 py-1.5 bg-white border rounded font-mono ${activeField === 'quantity_expr' ? 'ring-2 ring-[#D4147A]/30 border-[var(--brand-magenta)]' : ''}`}
                             />
                           </div>
                         </div>
@@ -934,7 +934,7 @@ export default function SalaryRuleFormModal({
                               value={form.amount_percentage_base}
                               onChange={(e) => setForm({ ...form, amount_percentage_base: e.target.value })}
                               placeholder="contract.wage or categories.BASIC"
-                              className={`w-full px-2.5 py-1.5 bg-white border rounded font-mono ${activeField === 'amount_percentage_base' ? 'ring-2 ring-blue-500/30 border-blue-500' : ''}`}
+                              className={`w-full px-2.5 py-1.5 bg-white border rounded font-mono ${activeField === 'amount_percentage_base' ? 'ring-2 ring-[#D4147A]/30 border-[var(--brand-magenta)]' : ''}`}
                             />
                           </div>
                           <div>
@@ -945,7 +945,7 @@ export default function SalaryRuleFormModal({
                               value={form.quantity_expr}
                               onChange={(e) => setForm({ ...form, quantity_expr: e.target.value })}
                               placeholder="1.0"
-                              className={`w-full px-2.5 py-1.5 bg-white border rounded font-mono ${activeField === 'quantity_expr' ? 'ring-2 ring-blue-500/30 border-blue-500' : ''}`}
+                              className={`w-full px-2.5 py-1.5 bg-white border rounded font-mono ${activeField === 'quantity_expr' ? 'ring-2 ring-[#D4147A]/30 border-[var(--brand-magenta)]' : ''}`}
                             />
                           </div>
                           <div>
@@ -983,12 +983,12 @@ export default function SalaryRuleFormModal({
                         <div className="space-y-2.5">
                           <div className="flex flex-wrap justify-between items-center gap-2">
                             <span className="font-semibold text-slate-700 flex items-center gap-1.5">
-                              <Code2 className="w-3.5 h-3.5 text-[#1D4ED8]" /> Python Computation Script (Safe AST Sandbox)
+                              <Code2 className="w-3.5 h-3.5 text-[var(--brand-magenta)]" /> Python Computation Script (Safe AST Sandbox)
                             </span>
                             <button
                               type="button"
                               onClick={handleValidate}
-                              className="px-2.5 py-1 rounded bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-[11px] font-semibold cursor-pointer"
+                              className="px-2.5 py-1 rounded bg-[#D4147A] hover:bg-[#B51067] text-white text-[11px] font-semibold cursor-pointer"
                             >
                               Validate Syntax &amp; Sandbox
                             </button>
@@ -999,13 +999,13 @@ export default function SalaryRuleFormModal({
                             rows={6}
                             value={form.amount_python_compute}
                             onChange={(e) => setForm({ ...form, amount_python_compute: e.target.value })}
-                            className={`w-full p-3 border rounded-lg font-mono text-xs bg-slate-900 text-slate-100 leading-relaxed ${activeField === 'amount_python_compute' ? 'ring-2 ring-blue-500/40' : ''}`}
+                            className={`w-full p-3 border rounded-lg font-mono text-xs bg-slate-900 text-slate-100 leading-relaxed ${activeField === 'amount_python_compute' ? 'ring-2 ring-[#D4147A]/40' : ''}`}
                           />
                           <div className="text-[11px] text-slate-500">
-                            Assign outputs: <code className="text-[#1D4ED8] font-semibold">result</code>,{' '}
-                            <code className="text-[#1D4ED8] font-semibold">result_qty</code> (default 1.0),{' '}
-                            <code className="text-[#1D4ED8] font-semibold">result_rate</code> (default 100.0),{' '}
-                            <code className="text-[#1D4ED8] font-semibold">result_name</code>.
+                            Assign outputs: <code className="text-[var(--brand-magenta)] font-semibold">result</code>,{' '}
+                            <code className="text-[var(--brand-magenta)] font-semibold">result_qty</code> (default 1.0),{' '}
+                            <code className="text-[var(--brand-magenta)] font-semibold">result_rate</code> (default 100.0),{' '}
+                            <code className="text-[var(--brand-magenta)] font-semibold">result_name</code>.
                           </div>
                         </div>
                       )}
@@ -1029,7 +1029,7 @@ export default function SalaryRuleFormModal({
                               disabled={readOnly}
                               value={form.statutory_type || form.formula_expr}
                               onChange={(e) => setForm({ ...form, statutory_type: '', formula_expr: e.target.value })}
-                              className={`w-full px-2.5 py-1.5 bg-white border rounded font-mono ${activeField === 'formula_expr' ? 'ring-2 ring-blue-500/30 border-blue-500' : ''}`}
+                              className={`w-full px-2.5 py-1.5 bg-white border rounded font-mono ${activeField === 'formula_expr' ? 'ring-2 ring-[#D4147A]/30 border-[var(--brand-magenta)]' : ''}`}
                             />
                           </div>
                         </div>
@@ -1150,7 +1150,7 @@ export default function SalaryRuleFormModal({
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">Row Text Color</label>
                   <div className="flex items-center gap-2">
-                    <input disabled={readOnly} type="color" value={form.display_color || '#0F172A'} onChange={(e) => setForm({ ...form, display_color: e.target.value })} className="w-10 h-8 border rounded cursor-pointer" />
+                    <input disabled={readOnly} type="color" value={form.display_color || 'var(--ink)'} onChange={(e) => setForm({ ...form, display_color: e.target.value })} className="w-10 h-8 border rounded cursor-pointer" />
                     <span className="font-mono text-slate-600">{form.display_color}</span>
                   </div>
                 </div>
@@ -1241,7 +1241,7 @@ export default function SalaryRuleFormModal({
                   type="button"
                   onClick={handleRunTest}
                   disabled={testRunning}
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#D4147A] hover:bg-[#B51067] text-white font-semibold cursor-pointer"
                 >
                   <Play className="w-3.5 h-3.5" /> {testRunning ? 'Running...' : 'Preview Calculation'}
                 </button>
@@ -1251,8 +1251,8 @@ export default function SalaryRuleFormModal({
                 <div className="space-y-4">
                   {/* Core Rule Output Table matching Odoo Spec */}
                   <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-                    <div className="px-4 py-2.5 bg-[#EFF6FF] border-b border-[#BFDBFE] flex justify-between items-center">
-                      <span className="font-bold text-[#1D4ED8]">
+                    <div className="px-4 py-2.5 bg-[var(--bg-soft)] border-b border-[var(--border)] flex justify-between items-center">
+                      <span className="font-bold text-[var(--brand-magenta)]">
                         Test Result: {testResult.employee_name} ({testResult.period_code}) — {testResult.execution_ms} ms
                       </span>
                       <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${testResult.condition_passed ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}`}>
@@ -1277,7 +1277,7 @@ export default function SalaryRuleFormModal({
                           <td className="p-3 text-right font-mono">₹{Number(testResult.amount).toLocaleString('en-IN')}</td>
                           <td className="p-3 text-right font-mono">{testResult.quantity}</td>
                           <td className="p-3 text-right font-mono">{testResult.rate}%</td>
-                          <td className="p-3 text-right font-mono font-bold text-[#1D4ED8]">₹{Number(testResult.total).toLocaleString('en-IN')}</td>
+                          <td className="p-3 text-right font-mono font-bold text-[var(--brand-magenta)]">₹{Number(testResult.total).toLocaleString('en-IN')}</td>
                         </tr>
                       </tbody>
                     </table>
@@ -1383,7 +1383,7 @@ export default function SalaryRuleFormModal({
                           {testResult.prior_rules.map((pr) => (
                             <tr key={`${pr.sequence}-${pr.rule_code}`}>
                               <td className="p-2.5 font-mono text-slate-500">{pr.sequence}</td>
-                              <td className="p-2.5 font-mono font-semibold text-[#1D4ED8]">rules.{pr.rule_code}</td>
+                              <td className="p-2.5 font-mono font-semibold text-[var(--brand-magenta)]">rules.{pr.rule_code}</td>
                               <td className="p-2.5 text-slate-800">{pr.rule_name}</td>
                               <td className="p-2.5 font-mono text-slate-600">{pr.category_code}</td>
                               <td className="p-2.5 text-right font-mono font-semibold">₹{Number(pr.total || 0).toLocaleString('en-IN')}</td>
@@ -1406,7 +1406,7 @@ export default function SalaryRuleFormModal({
             onClick={() => setTab('preview')}
             className="o_btn_secondary px-3.5 py-1.5 text-xs cursor-pointer"
           >
-            <Play className="w-3.5 h-3.5 text-[#1D4ED8]" /> Test Rule in Sandbox
+            <Play className="w-3.5 h-3.5 text-[var(--brand-magenta)]" /> Test Rule in Sandbox
           </button>
           <div className="flex gap-2">
             <button type="button" onClick={onClose} className="o_btn_secondary px-4 py-1.5 text-xs cursor-pointer">
@@ -1416,7 +1416,7 @@ export default function SalaryRuleFormModal({
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-semibold cursor-pointer"
               >
                 <Save className="w-3.5 h-3.5" /> {saving ? 'Saving...' : 'Save Salary Rule'}
               </button>

@@ -4,10 +4,10 @@ import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react'
 import { activeCompanyId, saveCompanyId, scopeToCompany } from './utils/companyScope';
 import {
   Users, Clock, CalendarDays, Wallet, Briefcase, Receipt,
-  Timer, UserMinus, Building2, Globe, LogOut, CheckCircle2, RefreshCw,
+  Timer, UserMinus, Building2, Globe, LogOut,
   ChevronDown, ChevronRight, ChevronLeft, User, Settings, X, ArrowLeft,
-  Search, Bell, LayoutDashboard, Plus, Monitor, Sun, Moon,
-  KeyRound,
+  Search, Bell, LayoutDashboard, Monitor, Sun, Moon,
+  KeyRound, Menu,
 } from 'lucide-react';
 import { api } from './api';
 import { UI_TRANSLATIONS } from './i18n';
@@ -20,6 +20,7 @@ import HrOperationsModules from './views/HrOperationsModules';
 import SettingsModule from './views/SettingsModule';
 import RoleDashboard from './views/RoleDashboard';
 import AttendanceSystray from './components/AttendanceSystray';
+import { Button, Modal, Toast } from './components/ui';
 
 const MODULE_META = {
   home: { name: 'Dashboard', icon: LayoutDashboard },
@@ -100,6 +101,7 @@ export default function App() {
   };
   const [toast, setToast] = useState('');
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [companyMenuOpen, setCompanyMenuOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [prefsOpen, setPrefsOpen] = useState(false);
@@ -107,11 +109,13 @@ export default function App() {
   const [targetEmpId, setTargetEmpId] = useState(null);
   const [empFilterPreset, setEmpFilterPreset] = useState('all');
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [expandedGroups, setExpandedGroups] = useState({ core: true, time: true, comp: true, admin: true });
   const [globalQuery, setGlobalQuery] = useState('');
   const searchRef = useRef(null);
   const notifRef = useRef(null);
   const userMenuRef = useRef(null);
+  const companyMenuRef = useRef(null);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -120,6 +124,9 @@ export default function App() {
       }
       if (userMenuRef.current && !userMenuRef.current.contains(e.target)) {
         setUserMenuOpen(false);
+      }
+      if (companyMenuRef.current && !companyMenuRef.current.contains(e.target)) {
+        setCompanyMenuOpen(false);
       }
       if (searchRef.current && !searchRef.current.parentElement?.contains(e.target)) {
         setGlobalQuery('');
@@ -165,6 +172,7 @@ export default function App() {
     if (nextApp === 'employees') {
       setEmpFilterPreset(filterPreset);
     }
+    setMobileNavOpen(false);
     setActiveApp((prev) => {
       if (prev !== nextApp) {
         setNavHistory((h) => [...h, prev]);
@@ -190,6 +198,7 @@ export default function App() {
     setActiveApp('home');
     setNavHistory([]);
     setUserMenuOpen(false);
+    setMobileNavOpen(false);
   };
 
   if (!user) {
@@ -212,106 +221,160 @@ export default function App() {
       ]
     : [];
 
-  const allEmps = data?.employees || [];
+  const renderSidebarNav = () => (
+    <nav className="flex-1 min-h-0 py-4 px-3 space-y-1 overflow-y-auto nx-scroll text-[14px]" aria-label="Main navigation">
+      <button
+        type="button"
+        onClick={() => navigateTo('home')}
+        className={`nx-sidebar-item w-full text-left px-3.5 flex items-center gap-3 cursor-pointer ${
+          activeApp === 'home' ? 'active' : ''
+        }`}
+      >
+        <LayoutDashboard className="w-5 h-5 shrink-0" strokeWidth={1.75} />
+        <span className="truncate">{t.dashboard}</span>
+      </button>
+
+      {SIDEBAR_SECTIONS.map((sec) => {
+        const allowed = user?.allowed_modules;
+        const visibleItems = allowed
+          ? sec.items.filter((it) => allowed.includes(it.id))
+          : sec.items;
+        if (visibleItems.length === 0) return null;
+        return (
+          <div key={sec.id} className="pt-4">
+            <button
+              type="button"
+              onClick={() => setExpandedGroups((g) => ({ ...g, [sec.id]: !g[sec.id] }))}
+              className="w-full flex items-center justify-between px-3.5 py-2 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[var(--text-muted)] hover:text-[var(--ink)] transition-colors cursor-pointer"
+            >
+              <span>
+                {sec.id === 'core' ? t.workforce : sec.id === 'time' ? t.timeAttendance : sec.id === 'comp' ? t.payrollCompliance : t.administration}
+              </span>
+              {expandedGroups[sec.id] ? (
+                <ChevronDown className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+              ) : (
+                <ChevronRight className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+              )}
+            </button>
+            {expandedGroups[sec.id] && (
+              <div className="mt-1 space-y-0.5">
+                {visibleItems.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setTargetEmpId(null);
+                      navigateTo(item.id);
+                    }}
+                    className={`nx-sidebar-item w-full text-left px-3.5 flex items-center gap-3 cursor-pointer ${
+                      activeApp === item.id ? 'active' : ''
+                    }`}
+                  >
+                    <item.icon className="w-5 h-5 shrink-0" strokeWidth={1.75} />
+                    <span className="truncate">{t[item.id] || item.label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </nav>
+  );
+
+  const allowedNavItems = SIDEBAR_SECTIONS.flatMap((sec) => {
+    const allowed = user?.allowed_modules;
+    return allowed ? sec.items.filter((it) => allowed.includes(it.id)) : sec.items;
+  });
+
+  const hasUnread = (data?.kpis?.pending_leaves || 0) > 0;
 
   return (
-    <div className="h-screen overflow-hidden bg-[#F8FAFC] text-[#0F172A] flex">
+    <div className="h-screen overflow-hidden bg-[var(--bg-subtle)] text-[var(--ink)] flex">
       {passwordOpen && <PasswordDialog onClose={() => setPasswordOpen(false)} onDone={notify} />}
-      {/* Left Navigation Sidebar */}
+
+      {/* Mobile Overlay Drawer (< 1024px) */}
+      {mobileNavOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div className="fixed inset-0 bg-[var(--overlay)]" onClick={() => setMobileNavOpen(false)} />
+          <aside className="relative w-[264px] max-w-[85vw] bg-[var(--bg)] border-r border-[var(--border)] flex flex-col h-full overflow-hidden z-10 shadow-[var(--shadow-overlay)]">
+            <div className="h-[72px] px-5 flex items-center justify-between border-b border-[var(--border)] shrink-0">
+              <button type="button" onClick={() => navigateTo('home')} className="flex items-center shrink-0 cursor-pointer" aria-label="aixohr home">
+                <Brand heightClass="h-8" lightPlate />
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen(false)}
+                aria-label="Close navigation"
+                className="min-w-[40px] min-h-[40px] rounded-[var(--radius-control)] flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--bg-soft)] hover:text-[var(--ink)] cursor-pointer shrink-0"
+              >
+                <X className="w-5 h-5" strokeWidth={1.75} />
+              </button>
+            </div>
+            {renderSidebarNav()}
+          </aside>
+        </div>
+      )}
+
+      {/* Desktop Left Navigation Sidebar (>= 1024px) */}
       {sidebarOpen ? (
-        <aside className="w-64 bg-white border-r border-slate-200 shrink-0 hidden md:flex flex-col h-full overflow-hidden">
-          <div className="h-16 px-5 flex items-center justify-between border-b border-slate-200 shrink-0">
-            <button onClick={() => navigateTo('home')} className="flex items-center gap-1.5 font-extrabold text-lg tracking-tight text-slate-900">
-              <Brand />
+        <aside className="w-[264px] bg-[var(--bg)] border-r border-[var(--border)] shrink-0 hidden lg:flex flex-col h-full overflow-hidden">
+          <div className="h-[72px] px-5 flex items-center justify-between border-b border-[var(--border)] shrink-0">
+            <button type="button" onClick={() => navigateTo('home')} className="flex items-center shrink-0 cursor-pointer" aria-label="aixohr home">
+              <Brand heightClass="h-8" lightPlate />
             </button>
-            <button onClick={() => setSidebarOpen(false)} className="p-1.5 rounded hover:bg-slate-100 text-slate-500" title="Collapse sidebar">
-              <ChevronLeft className="w-4 h-4" />
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(false)}
+              aria-label="Collapse sidebar"
+              title="Collapse sidebar"
+              className="min-w-[36px] min-h-[36px] rounded-[var(--radius-control)] flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--bg-soft)] hover:text-[var(--ink)] transition-colors cursor-pointer"
+            >
+              <ChevronLeft className="w-5 h-5" strokeWidth={1.75} />
             </button>
           </div>
-
-          <nav className="flex-1 min-h-0 py-4 px-3 space-y-1 overflow-y-auto nx-scroll text-sm">
-            <button
-              onClick={() => navigateTo('home')}
-              className={`nx-sidebar-item w-full text-left px-3 py-2 rounded-lg flex items-center gap-3 transition ${
-                activeApp === 'home' ? 'active font-semibold' : 'text-slate-600'
-              }`}
-            >
-              <LayoutDashboard className="w-4 h-4 shrink-0" /> {t.dashboard}
-            </button>
-
-            {SIDEBAR_SECTIONS.map((sec) => {
-              const allowed = user?.allowed_modules;
-              const visibleItems = allowed
-                ? sec.items.filter((it) => allowed.includes(it.id))
-                : sec.items;
-              if (visibleItems.length === 0) return null;
-              return (
-                <div key={sec.id} className="pt-3">
-                  <button
-                    onClick={() => setExpandedGroups((g) => ({ ...g, [sec.id]: !g[sec.id] }))}
-                    className="w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 hover:text-slate-600"
-                  >
-                    <span>{sec.id === 'core' ? t.workforce : sec.id === 'time' ? t.timeAttendance : sec.id === 'comp' ? t.payrollCompliance : t.administration}</span>
-                    {expandedGroups[sec.id] ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-                  </button>
-                  {expandedGroups[sec.id] && (
-                    <div className="mt-1 space-y-0.5">
-                      {visibleItems.map((item) => (
-                        <button
-                          key={item.id}
-                          onClick={() => {
-                            setTargetEmpId(null);
-                            navigateTo(item.id);
-                          }}
-                          className={`nx-sidebar-item w-full text-left px-3 py-2 rounded-lg flex items-center gap-3 transition ${
-                            activeApp === item.id
-                              ? 'active font-semibold'
-                              : 'text-slate-600'
-                          }`}
-                        >
-                          <item.icon className="w-4 h-4 shrink-0" />
-                          <span className="truncate">{t[item.id] || item.label}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </nav>
+          {renderSidebarNav()}
         </aside>
       ) : (
-        <aside className="w-16 bg-white border-r border-slate-200 hidden md:flex flex-col items-center shrink-0 h-full overflow-hidden">
-          <div className="h-16 w-full flex items-center justify-center border-b border-slate-200 shrink-0">
-            <button onClick={() => setSidebarOpen(true)} className="p-2 rounded-lg hover:bg-slate-100 text-slate-600" title="Expand sidebar">
-              <ChevronRight className="w-4 h-4" />
+        <aside className="w-[72px] bg-[var(--bg)] border-r border-[var(--border)] hidden lg:flex flex-col items-center shrink-0 h-full overflow-hidden">
+          <div className="h-[72px] w-full flex items-center justify-center border-b border-[var(--border)] shrink-0">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Expand sidebar"
+              title="Expand sidebar"
+              className="w-11 h-11 rounded-[var(--radius-control)] flex items-center justify-center hover:bg-[var(--bg-soft)] transition-colors cursor-pointer"
+            >
+              <Brand collapsed />
             </button>
           </div>
-          <nav className="flex-1 min-h-0 py-4 px-2 space-y-1.5 overflow-y-auto nx-scroll flex flex-col items-center w-full">
+          <nav className="flex-1 min-h-0 py-4 px-2 space-y-1.5 overflow-y-auto nx-scroll flex flex-col items-center w-full" aria-label="Collapsed navigation">
             <button
+              type="button"
               onClick={() => navigateTo('home')}
-              title="Dashboard"
-              className={`nx-sidebar-item w-10 h-10 rounded-lg flex items-center justify-center transition ${
-                activeApp === 'home' ? 'active' : 'text-slate-500'
+              title={t.dashboard}
+              aria-label={t.dashboard}
+              className={`nx-sidebar-item w-11 h-11 flex items-center justify-center cursor-pointer ${
+                activeApp === 'home' ? 'active' : ''
               }`}
             >
-              <LayoutDashboard className="w-4 h-4" />
+              <LayoutDashboard className="w-5 h-5" strokeWidth={1.75} />
             </button>
-            {SIDEBAR_SECTIONS.flatMap((sec) => sec.items).map((item) => (
+            {allowedNavItems.map((item) => (
               <button
                 key={item.id}
+                type="button"
                 onClick={() => {
                   setTargetEmpId(null);
                   navigateTo(item.id);
                 }}
-                title={item.label}
-                className={`nx-sidebar-item w-10 h-10 rounded-lg flex items-center justify-center transition ${
-                  activeApp === item.id
-                    ? 'active'
-                    : 'text-slate-500'
+                title={t[item.id] || item.label}
+                aria-label={t[item.id] || item.label}
+                className={`nx-sidebar-item w-11 h-11 flex items-center justify-center cursor-pointer ${
+                  activeApp === item.id ? 'active' : ''
                 }`}
               >
-                <item.icon className="w-4 h-4" />
+                <item.icon className="w-5 h-5" strokeWidth={1.75} />
               </button>
             ))}
           </nav>
@@ -320,108 +383,181 @@ export default function App() {
 
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
-        {/* Top Header */}
-        <header className="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4 shrink-0 z-30">
+        {/* Top Header (72px) */}
+        <header className="h-[72px] bg-[var(--bg)] border-b border-[var(--border)] px-4 sm:px-6 flex items-center justify-between gap-4 shrink-0 z-30">
           <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(true)}
+              aria-label="Open navigation"
+              className="lg:hidden min-w-[44px] min-h-[44px] rounded-[var(--radius-control)] border border-[var(--border)] flex items-center justify-center text-[var(--ink)] hover:bg-[var(--bg-soft)] cursor-pointer shrink-0"
+            >
+              <Menu className="w-5 h-5" strokeWidth={1.75} />
+            </button>
+
             {activeApp !== 'home' && (
               <button
+                type="button"
                 onClick={handleBack}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1.5"
+                className="min-h-[40px] px-3.5 rounded-[var(--radius-pill)] border border-[var(--border)] bg-[var(--bg)] hover:bg-[var(--bg-soft)] hover:border-[var(--border-strong)] text-[var(--ink)] text-[13px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
               >
-                <ArrowLeft className="w-3.5 h-3.5" /> {t.back}
+                <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
+                <span className="hidden sm:inline">{t.back}</span>
               </button>
             )}
-            <div className="flex items-center gap-2 text-sm">
-              <button onClick={() => navigateTo('home')} className="text-slate-400 hover:text-indigo-600 font-medium hidden sm:inline">
-                Aixobee
+
+            <div className="flex items-center gap-2 text-[14px] min-w-0 whitespace-nowrap">
+              <button
+                type="button"
+                onClick={() => navigateTo('home')}
+                className="text-[var(--text-muted)] hover:text-[var(--brand-magenta)] font-bold hidden xl:inline transition-colors cursor-pointer shrink-0"
+              >
+                aixohr
               </button>
-              <span className="text-slate-300 hidden sm:inline">/</span>
-              <span className="font-bold text-slate-900 truncate">{currentTitle}</span>
+              <span className="text-[var(--border-strong)] hidden xl:inline shrink-0">/</span>
+              <span className="font-extrabold text-[var(--ink)] truncate">{currentTitle}</span>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            {/* Search */}
-            <div className="relative hidden lg:block w-72">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+            {/* Pill Search */}
+            <div className="relative hidden xl:block w-[248px] 2xl:w-72 shrink-0">
+              <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} />
               <input
                 ref={searchRef}
                 value={globalQuery}
                 onChange={(e) => setGlobalQuery(e.target.value)}
                 placeholder="Search employees or modules..."
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-9 pr-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500 focus:bg-white"
+                aria-label="Search employees or modules"
+                className="ax-pill-input w-full pl-10 pr-4 text-[13px] font-semibold placeholder:text-[var(--text-muted)]"
               />
               {searchMatches.length > 0 && (
-                <div className="absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 z-50 text-xs">
+                <div className="absolute left-0 right-0 mt-2 bg-[var(--bg)] border border-[var(--border)] rounded-[var(--radius-card)] shadow-[var(--shadow-overlay)] py-2 z-50 text-[13px]">
                   {searchMatches.map((m, idx) => (
                     <button
                       key={idx}
+                      type="button"
                       onClick={() => {
                         setGlobalQuery('');
                         setTargetEmpId(m.empId || null);
                         navigateTo(m.app);
                       }}
-                      className="w-full text-left px-3.5 py-2 hover:bg-indigo-50 flex items-center justify-between"
+                      className="w-full text-left px-4 py-2.5 hover:bg-[var(--bg-soft)] flex items-center justify-between gap-2 cursor-pointer transition-colors"
                     >
-                      <span className="font-medium text-slate-900">{m.label}</span>
-                      <span className="text-[11px] text-indigo-600 font-semibold">{m.type}</span>
+                      <span className="font-bold text-[var(--ink)] truncate">{m.label}</span>
+                      <span className="text-[11px] text-[var(--brand-magenta)] font-extrabold uppercase shrink-0">{m.type}</span>
                     </button>
                   ))}
                 </div>
               )}
             </div>
 
-            <select
-              value={company}
-              onChange={(e) => selectCompany(e.target.value)}
-              className="bg-slate-50 text-slate-700 border border-slate-200 rounded-lg px-3 py-1.5 text-xs font-medium focus:outline-none focus:border-indigo-500"
-            >
-              <option value={0}>All Companies</option>
-              {(allData?.companies || []).map((c) => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
-            </select>
+            {/* All Companies Selector (custom pill dropdown for consistent cross-browser chevron alignment) */}
+            <div className="relative hidden sm:block shrink-0" ref={companyMenuRef}>
+              <button
+                type="button"
+                aria-label="Select company"
+                aria-expanded={companyMenuOpen}
+                onClick={() => {
+                  setCompanyMenuOpen((o) => !o);
+                  setNotifOpen(false);
+                  setUserMenuOpen(false);
+                }}
+                className="ax-pill-input px-4 h-11 min-w-[152px] max-w-[190px] text-[13px] font-bold flex items-center justify-between gap-2.5 whitespace-nowrap cursor-pointer"
+              >
+                <span className="truncate">
+                  {company
+                    ? ((allData?.companies || []).find((c) => Number(c.id) === Number(company))?.name || 'All Companies')
+                    : 'All Companies'}
+                </span>
+                <ChevronDown className="w-4 h-4 text-[var(--text-muted)] shrink-0" strokeWidth={2} />
+              </button>
+              {companyMenuOpen && (
+                <div className="absolute right-0 mt-2 w-60 bg-[var(--bg)] border border-[var(--border)] rounded-[var(--radius-card)] shadow-[var(--shadow-overlay)] py-2 z-50 text-[13px]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      selectCompany(0);
+                      setCompanyMenuOpen(false);
+                    }}
+                    className={`w-full text-left px-4 py-2.5 font-bold transition-colors cursor-pointer ${
+                      !company ? 'bg-[var(--bg-soft)] text-[var(--brand-magenta)]' : 'text-[var(--ink)] hover:bg-[var(--bg-soft)]'
+                    }`}
+                  >
+                    All Companies
+                  </button>
+                  {(allData?.companies || []).map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => {
+                        selectCompany(c.id);
+                        setCompanyMenuOpen(false);
+                      }}
+                      className={`w-full text-left px-4 py-2.5 font-bold transition-colors cursor-pointer truncate ${
+                        Number(company) === Number(c.id)
+                          ? 'bg-[var(--bg-soft)] text-[var(--brand-magenta)]'
+                          : 'text-[var(--ink)] hover:bg-[var(--bg-soft)]'
+                      }`}
+                    >
+                      {c.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
 
+            {/* Notification Bell */}
             <div className="relative" ref={notifRef}>
               <button
+                type="button"
                 onClick={() => {
                   setNotifOpen((o) => !o);
                   setUserMenuOpen(false);
                 }}
-                className="p-2 rounded-lg hover:bg-slate-100 text-slate-600 relative"
+                aria-label="Notifications"
                 title="Notifications"
+                className="min-w-[44px] min-h-[44px] rounded-[var(--radius-pill)] hover:bg-[var(--bg-soft)] text-[var(--ink)] flex items-center justify-center relative transition-colors cursor-pointer"
               >
-                <Bell className="w-4 h-4" />
-                {(data?.kpis?.pending_leaves || 0) > 0 && (
-                  <span className="w-2 h-2 rounded-full bg-indigo-600 absolute top-1.5 right-1.5" />
+                <Bell className="w-5 h-5" strokeWidth={1.75} />
+                {hasUnread && (
+                  <span
+                    aria-label="Unread notifications"
+                    className="w-2.5 h-2.5 rounded-full bg-[var(--brand-orange)] ring-2 ring-[var(--bg)] absolute top-2.5 right-2.5"
+                  />
                 )}
               </button>
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 bg-white border border-slate-200 rounded-xl shadow-lg p-4 z-50 text-xs space-y-2.5">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                    <span className="font-bold text-slate-900">Notifications</span>
+                <div className="absolute right-0 mt-2 w-80 bg-[var(--bg)] border border-[var(--border)] rounded-[var(--radius-card)] shadow-[var(--shadow-overlay)] p-4 z-50 text-[13px] space-y-3">
+                  <div className="flex items-center justify-between border-b border-[var(--border)] pb-2.5">
+                    <span className="font-extrabold text-[var(--ink)]">Notifications</span>
                     <button
+                      type="button"
                       onClick={async () => {
                         await api.markNotificationsRead();
                         refresh();
                       }}
-                      className="text-[11px] font-semibold text-indigo-600 hover:underline cursor-pointer"
+                      className="text-[12px] font-bold text-[var(--brand-magenta)] hover:underline cursor-pointer"
                     >
                       Mark all read
                     </button>
                   </div>
-                  <div className="space-y-2 max-h-56 overflow-y-auto">
+                  <div className="space-y-2 max-h-56 overflow-y-auto nx-scroll">
                     {(data?.notifications || []).slice(0, 6).map((n) => (
-                      <div key={n.id} className="p-2 rounded bg-slate-50 border border-slate-100">
-                        <div className="font-bold text-slate-900">{n.title}</div>
-                        <div className="text-slate-600">{n.message}</div>
+                      <div key={n.id} className="p-3 rounded-[var(--radius-control)] bg-[var(--bg-soft)] border border-[var(--border)]">
+                        <div className="font-extrabold text-[var(--ink)]">{n.title}</div>
+                        <div className="text-[12px] text-[var(--text-muted)] mt-0.5">{n.message}</div>
                       </div>
                     ))}
                     {(!data?.notifications || data.notifications.length === 0) && (
-                      <div className="text-slate-500">• {data?.kpis?.pending_leaves || 0} pending leave request(s)</div>
+                      <div className="text-[var(--text-muted)] text-[12px]">• {data?.kpis?.pending_leaves || 0} pending leave request(s)</div>
                     )}
                   </div>
-                  <button onClick={() => { setNotifOpen(false); navigateTo('timeoff'); }} className="text-indigo-600 font-semibold hover:underline">
+                  <button
+                    type="button"
+                    onClick={() => { setNotifOpen(false); navigateTo('timeoff'); }}
+                    className="text-[12px] text-[var(--brand-magenta)] font-extrabold hover:underline cursor-pointer"
+                  >
                     Review Time Off →
                   </button>
                 </div>
@@ -433,35 +569,40 @@ export default function App() {
             {/* User Profile Dropdown */}
             <div className="relative" ref={userMenuRef}>
               <button
+                type="button"
                 onClick={() => {
                   setUserMenuOpen((o) => !o);
                   setNotifOpen(false);
                 }}
-                className="flex items-center gap-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-lg transition"
+                aria-label="User menu"
+                className="min-h-[44px] flex items-center gap-2.5 bg-[var(--bg)] hover:bg-[var(--bg-soft)] border border-[var(--border)] pl-2 pr-3 py-1 rounded-[var(--radius-pill)] transition-colors cursor-pointer"
               >
-                <span className="w-6 h-6 rounded-full bg-indigo-600 text-white font-bold text-xs flex items-center justify-center">
-                  {user.name[0]}
+                <span className="w-8 h-8 rounded-full bg-[#D4147A] text-white font-extrabold text-[13px] flex items-center justify-center shrink-0">
+                  {(user.name || 'U')[0].toUpperCase()}
                 </span>
-                <span className="hidden sm:inline text-xs font-semibold text-slate-800">{user.name}</span>
-                <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
+                <span className="hidden md:inline text-[13px] font-bold text-[var(--ink)] whitespace-nowrap max-w-[160px] truncate">
+                  {user.name}
+                </span>
+                <ChevronDown className="w-4 h-4 text-[var(--text-muted)] shrink-0" strokeWidth={1.75} />
               </button>
 
               {userMenuOpen && (
-                <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-2xl border border-slate-200 py-3 z-50 text-sm">
+                <div className="absolute right-0 mt-2 w-80 bg-[var(--bg)] rounded-[var(--radius-card)] shadow-[var(--shadow-overlay)] border border-[var(--border)] py-2.5 z-50 text-[14px]">
                   <button
+                    type="button"
                     onClick={() => {
                       setUserMenuOpen(false);
                       setTargetEmpId(user.employee_id || 1);
                       navigateTo('employees');
                     }}
-                    className="w-full text-left px-5 py-3 text-sm font-bold text-slate-800 hover:bg-slate-50 flex items-center gap-3 transition"
+                    className="w-full text-left px-5 min-h-[44px] text-[14px] font-bold text-[var(--ink)] hover:bg-[var(--bg-soft)] flex items-center gap-3 transition-colors cursor-pointer"
                   >
-                    <User className="w-4 h-4 text-slate-500" /> {t.profile}
+                    <User className="w-5 h-5 text-[var(--text-muted)]" strokeWidth={1.75} /> {t.profile}
                   </button>
 
-                  <div className="px-5 py-3 flex items-center justify-between gap-3">
-                    <span className="flex items-center gap-3 text-sm font-bold text-slate-800">
-                      <Globe className="w-4 h-4 text-slate-500" /> {t.language}
+                  <div className="px-5 min-h-[44px] py-2 flex items-center justify-between gap-3">
+                    <span className="flex items-center gap-3 text-[14px] font-bold text-[var(--ink)]">
+                      <Globe className="w-5 h-5 text-[var(--text-muted)]" strokeWidth={1.75} /> {t.language}
                     </span>
                     <select
                       value={lang}
@@ -469,7 +610,8 @@ export default function App() {
                         setLang(e.target.value);
                         notify(`Language switched to ${WORLD_LANGUAGES.find((l) => l.code === e.target.value)?.label || e.target.value}`);
                       }}
-                      className="border border-slate-200 bg-slate-50 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-indigo-600 focus:outline-none focus:border-indigo-500 max-w-[150px]"
+                      aria-label="Language"
+                      className="border border-[var(--border)] bg-[var(--bg-subtle)] rounded-[var(--radius-control)] px-2.5 py-1.5 text-[12px] font-bold text-[var(--brand-magenta)] max-w-[140px] cursor-pointer"
                     >
                       {WORLD_LANGUAGES.map((l) => (
                         <option key={l.code} value={l.code}>{l.label}</option>
@@ -477,11 +619,11 @@ export default function App() {
                     </select>
                   </div>
 
-                  <div className="px-5 py-3 flex items-center justify-between">
-                    <span className="flex items-center gap-3 text-sm font-bold text-slate-800">
-                      <Monitor className="w-4 h-4 text-slate-500" /> {t.visualMode}
+                  <div className="px-5 min-h-[44px] py-2 flex items-center justify-between">
+                    <span className="flex items-center gap-3 text-[14px] font-bold text-[var(--ink)]">
+                      <Monitor className="w-5 h-5 text-[var(--text-muted)]" strokeWidth={1.75} /> {t.visualMode}
                     </span>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1">
                       {[
                         { id: 'system', icon: Monitor, title: 'System' },
                         { id: 'light', icon: Sun, title: 'Light Mode' },
@@ -489,50 +631,57 @@ export default function App() {
                       ].map((m) => (
                         <button
                           key={m.id}
+                          type="button"
                           onClick={() => setThemeMode(m.id)}
                           title={m.title}
-                          className={`p-2 rounded-lg transition ${
-                            themeMode === m.id ? 'bg-indigo-100 text-indigo-600' : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'
+                          aria-label={m.title}
+                          className={`min-w-[36px] min-h-[36px] rounded-[var(--radius-control)] flex items-center justify-center transition-colors cursor-pointer ${
+                            themeMode === m.id
+                              ? 'bg-[var(--bg-soft)] text-[var(--brand-magenta)]'
+                              : 'text-[var(--text-muted)] hover:text-[var(--ink)] hover:bg-[var(--bg-soft)]'
                           }`}
                         >
-                          <m.icon className="w-4 h-4" />
+                          <m.icon className="w-4 h-4" strokeWidth={1.75} />
                         </button>
                       ))}
                     </div>
                   </div>
 
                   <button
+                    type="button"
                     onClick={() => {
                       setUserMenuOpen(false);
                       navigateTo('settings');
                     }}
-                    className="w-full text-left px-5 py-3 text-sm font-bold text-slate-800 hover:bg-slate-50 flex items-center gap-3 transition"
+                    className="w-full text-left px-5 min-h-[44px] text-[14px] font-bold text-[var(--ink)] hover:bg-[var(--bg-soft)] flex items-center gap-3 transition-colors cursor-pointer"
                   >
-                    <Settings className="w-4 h-4 text-slate-500" /> {t.settings}
+                    <Settings className="w-5 h-5 text-[var(--text-muted)]" strokeWidth={1.75} /> {t.settings}
                   </button>
                   <button
+                    type="button"
                     onClick={() => {
                       setUserMenuOpen(false);
                       setPasswordOpen(true);
                     }}
-                    className="w-full text-left px-5 py-3 text-sm font-bold text-slate-800 hover:bg-slate-50 flex items-center gap-3 transition"
+                    className="w-full text-left px-5 min-h-[44px] text-[14px] font-bold text-[var(--ink)] hover:bg-[var(--bg-soft)] flex items-center gap-3 transition-colors cursor-pointer"
                   >
-                    <KeyRound className="w-4 h-4 text-slate-500" /> Change password
+                    <KeyRound className="w-5 h-5 text-[var(--text-muted)]" strokeWidth={1.75} /> Change password
                   </button>
 
-                  <div className="border-t border-slate-100 my-2" />
+                  <div className="border-t border-[var(--border)] my-2" />
 
                   <div className="px-4 pt-1">
-                    <button
+                    <Button
+                      variant="destructive"
+                      className="w-full"
                       onClick={() => {
                         setUserMenuOpen(false);
                         localStorage.removeItem('nx_token');
                         setUser(null);
                       }}
-                      className="w-full py-2.5 px-4 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white font-bold text-sm flex items-center justify-center gap-2 transition"
                     >
-                      <LogOut className="w-4 h-4" /> {t.signOut}
-                    </button>
+                      <LogOut className="w-4 h-4" strokeWidth={1.75} /> {t.signOut}
+                    </Button>
                   </div>
                 </div>
               )}
@@ -541,17 +690,19 @@ export default function App() {
         </header>
 
         {/* Main Workspace */}
-        <main className="flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden">
+        <main className="flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden bg-[var(--bg-subtle)]">
           {activeApp === 'home' && (
-            <div className="flex-1 min-h-0 overflow-y-auto nx-scroll pb-6">
-              <RoleDashboard
-                user={user}
-                data={data}
-                refresh={refresh}
-                notify={notify}
-                navigateTo={navigateTo}
-                t={t}
-              />
+            <div className="flex-1 min-h-0 overflow-y-auto nx-scroll">
+              <div className="max-w-[1440px] mx-auto w-full p-4 sm:p-6 lg:p-8">
+                <RoleDashboard
+                  user={user}
+                  data={data}
+                  refresh={refresh}
+                  notify={notify}
+                  navigateTo={navigateTo}
+                  t={t}
+                />
+              </div>
             </div>
           )}
 
@@ -570,8 +721,10 @@ export default function App() {
           {activeApp === 'timeoff' && <TimeOffModule data={data} refresh={refresh} notify={notify} currentUser={user} />}
           {activeApp === 'payroll' && <PayrollWorkEntriesModule key={company} data={data} refresh={refresh} notify={notify} currentUser={user} />}
           {['recruitment', 'expenses', 'timesheets_fleet', 'separation', 'companies'].includes(activeApp) && (
-            <div className="flex-1 min-h-0 overflow-y-auto nx-scroll pb-6">
-              <HrOperationsModules activeApp={activeApp} data={data} refresh={refresh} notify={notify} />
+            <div className="flex-1 min-h-0 overflow-y-auto nx-scroll">
+              <div className="max-w-[1440px] mx-auto w-full p-4 sm:p-6 lg:p-8">
+                <HrOperationsModules activeApp={activeApp} data={data} refresh={refresh} notify={notify} />
+              </div>
             </div>
           )}
           {activeApp === 'settings' && <SettingsModule user={user} data={data} refresh={refresh} notify={notify} />}
@@ -579,53 +732,46 @@ export default function App() {
       </div>
 
       {/* Preferences Modal */}
-      {prefsOpen && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg border border-slate-200 overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-              <span className="font-bold text-base text-slate-900">User Preferences</span>
-              <button onClick={() => setPrefsOpen(false)}><X className="w-5 h-5 text-slate-400" /></button>
+      <Modal open={prefsOpen} title="User Preferences" onClose={() => setPrefsOpen(false)}>
+        <div className="p-6 space-y-4 text-[14px]">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="text-[12px] font-extrabold text-[var(--text-muted)] block mb-1.5">Language</label>
+              <select
+                value={lang}
+                onChange={(e) => setLang(e.target.value)}
+                className="w-full min-h-[44px] border border-[var(--border)] rounded-[var(--radius-control)] px-3 bg-[var(--bg)] text-[var(--ink)]"
+              >
+                <option value="en">English (US)</option>
+                <option value="ar">Arabic (RTL)</option>
+              </select>
             </div>
-            <div className="p-6 space-y-4 text-sm">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="text-xs font-semibold text-slate-600 block mb-1">Language</label>
-                  <select value={lang} onChange={(e) => setLang(e.target.value)} className="w-full border border-slate-300 rounded-lg px-3 py-2">
-                    <option value="en">English (US)</option>
-                    <option value="ar">Arabic (RTL)</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-slate-600 block mb-1">Company</label>
-                  <select value={company} onChange={(e) => selectCompany(e.target.value)} className="w-full border border-slate-300 rounded-lg px-3 py-2">
-                    <option value={0}>All Companies</option>
-                    {(allData?.companies || []).map((c) => (
-                      <option key={c.id} value={c.id}>{c.name}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              <label className="flex items-center gap-2 text-xs">
-                <input type="checkbox" checked={emailNotifs} onChange={(e) => setEmailNotifs(e.target.checked)} className="accent-indigo-600" />
-                <span>Receive email &amp; push notifications</span>
-              </label>
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
-                <button onClick={() => setPrefsOpen(false)} className="o_btn_secondary">Cancel</button>
-                <button onClick={() => { setPrefsOpen(false); notify('Preferences saved'); }} className="o_btn_primary">
-                  Save
-                </button>
-              </div>
+            <div>
+              <label className="text-[12px] font-extrabold text-[var(--text-muted)] block mb-1.5">Company</label>
+              <select
+                value={company}
+                onChange={(e) => selectCompany(e.target.value)}
+                className="w-full min-h-[44px] border border-[var(--border)] rounded-[var(--radius-control)] px-3 bg-[var(--bg)] text-[var(--ink)]"
+              >
+                <option value={0}>All Companies</option>
+                {(allData?.companies || []).map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+              </select>
             </div>
           </div>
+          <label className="flex items-center gap-2.5 text-[13px] font-semibold cursor-pointer">
+            <input type="checkbox" checked={emailNotifs} onChange={(e) => setEmailNotifs(e.target.checked)} />
+            <span>Receive email &amp; push notifications</span>
+          </label>
+          <div className="flex justify-end gap-2.5 pt-4 border-t border-[var(--border)]">
+            <Button variant="secondary" onClick={() => setPrefsOpen(false)}>Cancel</Button>
+            <Button variant="primary" onClick={() => { setPrefsOpen(false); notify('Preferences saved'); }}>Save</Button>
+          </div>
         </div>
-      )}
+      </Modal>
 
-      {/* Toast Notification */}
-      {toast && (
-        <div className="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 border border-slate-700">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400" /> {toast}
-        </div>
-      )}
+      <Toast message={toast} />
     </div>
   );
 }

@@ -1,13 +1,28 @@
 import React from 'react';
 
-// The Aixobee bee on a white tile, followed by the name. `dark` is for navy backgrounds.
-export default function Brand({ dark = false }) {
+// Supplied aixohr brand assets — rendered verbatim with no redrawing, recoloring, or stretching.
+export default function Brand({ collapsed = false, heightClass = 'h-8', lightPlate = false }) {
+  if (collapsed) {
+    return (
+      <img
+        src="/aixohr-icon.svg"
+        alt="aixohr"
+        width={36}
+        height={36}
+        className="w-9 h-9 block object-contain shrink-0"
+      />
+    );
+  }
   return (
-    <span className={`flex items-center gap-2 font-extrabold tracking-tight text-xl ${dark ? 'text-white' : 'text-slate-900'}`}>
-      <img src="/logo.png" alt="Aixobee logo" className="w-9 h-9 rounded-xl border border-slate-200 bg-white" />
-      <span>
-        Aixo<span className="text-[#E5B500]">bee</span>
-      </span>
+    <span className={lightPlate ? 'ax-brand-plate inline-flex items-center shrink-0' : 'inline-flex items-center shrink-0'}>
+      <img
+        src="/aixohr-logo-transparent.png"
+        alt="aixohr"
+        width={111}
+        height={32}
+        style={{ aspectRatio: '3055 / 880' }}
+        className={`${heightClass} w-auto block object-contain shrink-0`}
+      />
     </span>
   );
 }

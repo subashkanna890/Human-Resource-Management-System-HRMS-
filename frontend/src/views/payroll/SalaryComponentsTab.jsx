@@ -104,7 +104,7 @@ export default function SalaryComponentsTab({ components = [], reloadAll, notify
             {paged.map((c) => (
               <tr key={c.id} className="hover:bg-slate-50/70">
                 <td className="p-3 font-mono text-slate-500">{c.sequence}</td>
-                <td className="p-3 font-mono font-bold text-[#2C5A82]">{c.code}</td>
+                <td className="p-3 font-mono font-bold text-[var(--brand-magenta)]">{c.code}</td>
                 <td className="p-3 font-semibold text-slate-900">{c.name}</td>
                 <td className="p-3 capitalize">{c.category.replace('_', ' ')}</td>
                 <td className="p-3 capitalize">{c.component_type.replace('_', ' ')}</td>
@@ -158,7 +158,7 @@ export default function SalaryComponentsTab({ components = [], reloadAll, notify
       {modalOpen && (
         <div className="fixed inset-0 bg-black/45 z-50 flex items-center justify-center p-4">
           <form onSubmit={handleSave} className="bg-white rounded-lg shadow-xl w-full max-w-lg border overflow-hidden">
-            <div className="px-5 py-3.5 bg-[#12283D] text-white flex justify-between items-center font-bold text-sm">
+            <div className="px-5 py-3.5 bg-[#111111] text-white flex justify-between items-center font-bold text-sm">
               <span>{editingId ? 'Edit Salary Component' : 'Add Salary Component'}</span>
               <button type="button" onClick={() => setModalOpen(false)}><X className="w-4 h-4" /></button>
             </div>

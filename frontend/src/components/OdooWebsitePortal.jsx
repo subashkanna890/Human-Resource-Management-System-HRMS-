@@ -3,11 +3,11 @@ import ForgotPassword from './ForgotPassword';
 import React, { useState } from 'react';
 import {
   Users, Clock, CalendarDays, Wallet, Smartphone, ShieldCheck,
-  Briefcase, MapPin, ArrowRight, ArrowLeft, CheckCircle2, Globe, X,
-  Plus, Minus, Receipt, Timer, Building2, MessageSquare
+  Briefcase, MapPin, ArrowRight, ArrowLeft, CheckCircle2, X,
+  Plus, Minus, Receipt, Timer, Building2, MessageSquare,
 } from 'lucide-react';
 import { api } from '../api';
-
+import { Button, Field, Input, Modal } from './ui';
 
 const ORG_MODULES = [
   {
@@ -64,7 +64,7 @@ const ORG_MODULES = [
     icon: Building2,
     title: 'Next entity',
     sub: 'Growth, without re-platforming',
-    detail: 'Onboard new subsidiaries, legal entities, and country payroll rules onto the same unified Aixobee backbone in minutes.',
+    detail: 'Onboard new subsidiaries, legal entities, and country payroll rules onto the same unified aixohr backbone in minutes.',
     dashed: true,
   },
 ];
@@ -127,6 +127,13 @@ const WORKFLOWS = [
   },
 ];
 
+const HERO_BAR_COLORS = [
+  'bg-[var(--brand-magenta)]',
+  'bg-[var(--brand-orange)]',
+  'bg-[var(--brand-gold)]',
+  'bg-[var(--brand-magenta)]',
+];
+
 export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
   const [showLogin, setShowLogin] = useState(false);
   const [email, setEmail] = useState('');
@@ -174,22 +181,18 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
   const progressPct = ((activeFlowIdx + 1) / WORKFLOWS.length) * 100;
 
   return (
-    <div className="min-h-screen bg-[#12283D] text-white font-sans selection:bg-[#FFCA01] selection:text-[#12283D]">
-      {/* Sticky Architectural Header (#12283D) */}
-      <header className="sticky top-0 z-30 bg-[#12283D]/95 backdrop-blur border-b border-white/[0.07]">
+    <div className="ax-landing-light min-h-screen bg-[var(--bg)] text-[var(--ink)] font-sans selection:bg-[var(--brand-magenta)] selection:text-white">
+      {/* Sticky Minimalist Header */}
+      <header className="sticky top-0 z-30 bg-[var(--bg)]/95 backdrop-blur border-b border-[var(--border)]">
         <div className="max-w-[1320px] mx-auto px-5 sm:px-8 h-20 flex items-center justify-between gap-6">
-          <div className="flex items-center gap-3">
-            <div className="flex flex-col leading-none">
-              <div className="flex items-center gap-1.5 font-extrabold text-xl tracking-tight text-white">
-                <Brand dark />
-              </div>
-              <span className="text-[9px] tracking-[0.22em] text-[#93AECB] uppercase mt-1">
-                PEOPLE • PAYROLL • COMPLIANCE
-              </span>
-            </div>
+          <div className="flex flex-col leading-none">
+            <Brand heightClass="h-9" />
+            <span className="text-[10px] font-bold tracking-[0.22em] text-[var(--text-muted)] uppercase mt-1 pl-0.5">
+              PEOPLE · PAYROLL · COMPLIANCE
+            </span>
           </div>
 
-          <nav className="hidden md:flex items-center gap-8 text-[15px] font-medium text-[#BFCDDC]">
+          <nav className="hidden md:flex items-center gap-8 text-[15px] font-bold text-[var(--ink)]">
             {[
               { href: '#platform', label: 'Platform' },
               { href: '#workflows', label: 'Workflows' },
@@ -199,93 +202,77 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
               <a
                 key={nav.href}
                 href={nav.href}
-                className="relative py-1 hover:text-white transition after:content-[''] after:absolute after:left-0 after:bottom-0 after:w-0 after:h-[2px] after:bg-[#FFCA01] hover:after:w-full after:transition-all"
+                className="relative py-1 text-[var(--ink)] hover:text-[var(--brand-magenta)] transition-colors after:content-[''] after:absolute after:left-0 after:bottom-0 after:w-0 after:h-[2px] after:bg-[var(--brand-magenta)] hover:after:w-full after:transition-all"
               >
                 {nav.label}
               </a>
             ))}
           </nav>
 
-          <button
-            onClick={() => setShowLogin(true)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[4px] border border-white/25 bg-transparent hover:bg-white/10 text-white text-sm font-bold transition cursor-pointer"
-          >
-            <ShieldCheck className="w-4 h-4 text-[#FFCA01]" />
+          <Button variant="secondary" onClick={() => setShowLogin(true)}>
+            <ShieldCheck className="w-4 h-4 text-[var(--brand-magenta)]" strokeWidth={2} />
             Sign In
-          </button>
+          </Button>
         </div>
       </header>
 
-      {/* Section 1: Hero (#12283D + Blueprint Grid Overlay) */}
-      <section className="relative overflow-hidden bg-[#12283D] border-b border-[#2F4B69]/50">
-        <div className="absolute inset-0 hc-grid-dark pointer-events-none opacity-80" />
-        <div
-          className="absolute -top-24 left-1/4 w-[520px] h-[520px] rounded-full pointer-events-none blur-3xl opacity-35"
-          style={{ background: 'radial-gradient(circle, #4D87C6 0%, transparent 70%)' }}
-        />
-
-        <div className="relative max-w-[1320px] mx-auto px-5 sm:px-8 py-16 lg:py-24 grid lg:grid-cols-12 gap-12 items-center">
+      {/* Section 1: Hero (matches aixohr Home.png) */}
+      <section className="relative overflow-hidden bg-[var(--bg)] border-b border-[var(--border)]">
+        <div className="relative max-w-[1320px] mx-auto px-5 sm:px-8 py-14 lg:py-24 grid lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-6 space-y-6">
-            <div className="inline-flex items-center gap-2.5">
-              <span className="px-3 py-1 bg-[#FFCA01] text-[#12283D] text-xs font-extrabold uppercase tracking-wider rounded-[3px]">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="inline-flex items-center px-3.5 py-1.5 bg-[var(--brand-gold)] text-[#111111] text-[12px] font-extrabold uppercase tracking-[0.06em] rounded-[var(--radius-pill)]">
                 4-Country Suite
               </span>
-              <span className="text-xs font-semibold text-[#93AECB] tracking-wide flex items-center gap-1.5">
-                <Globe className="w-3.5 h-3.5 text-[#8FB3DC]" /> India • Oman • Saudi Arabia • UAE
+              <span className="text-[13px] font-bold text-[var(--text-muted)] tracking-wide">
+                India · Oman · Saudi Arabia · UAE
               </span>
             </div>
 
-            <h1 className="text-4xl sm:text-5xl lg:text-[56px] font-extrabold text-white tracking-[-0.03em] leading-[1.05]">
+            <h1 className="text-4xl sm:text-5xl lg:text-[60px] font-black text-[var(--ink)] tracking-[-0.03em] leading-[1.06]">
               Unified Multi-Country HR &amp; Payroll.{' '}
-              <span className="text-[#FFCA01]">Built for control.</span>
+              <span className="text-[var(--brand-magenta)]">Built for control.</span>
             </h1>
 
-            <p className="text-lg sm:text-[19px] text-[#BFCDDC] leading-[1.58] max-w-xl">
+            <p className="text-lg sm:text-[19px] font-semibold text-[var(--text-muted)] leading-[1.6] max-w-xl">
               Manage your entire workforce across borders—from employee onboarding, biometric attendance, and multi-level leave approvals to automated statutory payroll and Flutter Mobile ESS.
             </p>
 
             <div className="flex flex-wrap gap-3.5 pt-2">
-              <button
+              <Button
+                variant="primary"
+                size="lg"
                 onClick={() => handleLogin('admin@nexushrms.com')}
-                className="inline-flex items-center justify-center gap-2.5 min-h-[56px] px-7 bg-white hover:bg-[#E3ECF5] text-[#1B3A57] font-bold text-[16px] rounded-[4px] shadow-[0_10px_30px_-14px_rgba(0,0,0,0.6)] transition cursor-pointer"
               >
-                Open HR Dashboard <ArrowRight className="w-4 h-4" />
-              </button>
-              <button
+                Open HR Dashboard <ArrowRight className="w-4 h-4" strokeWidth={2} />
+              </Button>
+              <Button
+                variant="secondary"
+                size="lg"
                 onClick={() => handleLogin('ess@nexushrms.com')}
-                className="inline-flex items-center justify-center gap-2.5 min-h-[56px] px-7 bg-transparent hover:bg-white/[0.06] border border-white/35 text-white font-bold text-[16px] rounded-[4px] transition cursor-pointer"
               >
                 Employee Self-Service
-              </button>
+              </Button>
             </div>
           </div>
 
-          {/* Right Hero Architectural Proof Panel */}
+          {/* Right Hero Warm Proof Panel (#FFF6F0) */}
           <div className="lg:col-span-6">
-            <div className="relative bg-[#1B3A57] border border-[#2F4B69] p-7 sm:p-9 overflow-hidden shadow-2xl">
-              <div
-                className="absolute inset-0 pointer-events-none"
-                style={{
-                  background:
-                    'linear-gradient(160deg, rgba(18,40,61,0.92) 20%, rgba(18,40,61,0.68) 65%, rgba(44,90,130,0.45) 100%)',
-                }}
-              />
-              <div className="absolute inset-0 hc-grid-dark opacity-45 pointer-events-none" />
-
-              <div className="relative z-10 grid grid-cols-2 gap-x-8 gap-y-9">
+            <div className="bg-[var(--bg-soft)] border border-[var(--border)] rounded-[24px] p-8 sm:p-10">
+              <div className="grid grid-cols-2 gap-x-8 gap-y-10">
                 {[
                   { val: '360°', title: 'Employee Profiles', sub: 'Skills, contracts & visa alerts' },
                   { val: '4', title: 'Biometric Protocols', sub: 'ZKTeco, Suprema, Hikvision' },
-                  { val: '4+', title: 'Country Payrolls', sub: 'IN • OM • SA • AE statutory' },
+                  { val: '4+', title: 'Country Payrolls', sub: 'IN · OM · SA · AE statutory' },
                   { val: 'v1', title: 'Flutter Mobile ESS', sub: 'REST API connected live' },
-                ].map((stat) => (
-                  <div key={stat.title} className="pt-4 border-t border-white/20 relative">
-                    <span className="block w-8 h-[3px] bg-[#FFCA01] absolute top-0 left-0" />
-                    <div className="text-4xl sm:text-5xl font-extrabold text-white tracking-[-0.04em] tabular-nums leading-none">
+                ].map((stat, idx) => (
+                  <div key={stat.title} className="space-y-2.5">
+                    <span aria-hidden="true" className={`block w-9 h-1 rounded-full ${HERO_BAR_COLORS[idx]}`} />
+                    <div className="text-4xl sm:text-[52px] font-black text-[var(--ink)] tracking-[-0.03em] tabular-nums leading-none pt-1">
                       {stat.val}
                     </div>
-                    <div className="text-[15px] font-bold text-white mt-3">{stat.title}</div>
-                    <div className="text-xs sm:text-sm text-[#C9D6E3] mt-1 leading-snug">{stat.sub}</div>
+                    <div className="text-[16px] font-extrabold text-[var(--ink)] pt-1">{stat.title}</div>
+                    <div className="text-[13px] font-semibold text-[var(--text-muted)] leading-snug">{stat.sub}</div>
                   </div>
                 ))}
               </div>
@@ -294,32 +281,31 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
         </div>
       </section>
 
-      {/* Section 2: Interactive Platform Org Chart (#F5F8FB + Light Blueprint Grid) */}
-      <section id="platform" className="relative bg-[#F5F8FB] text-[#13263A] py-20 lg:py-24 overflow-hidden">
-        <div className="absolute inset-0 hc-grid-light pointer-events-none" />
-        <div className="relative max-w-[1320px] mx-auto px-5 sm:px-8 space-y-10">
+      {/* Section 2: Interactive Platform Org Chart */}
+      <section id="platform" className="relative bg-[var(--bg-subtle)] text-[var(--ink)] py-20 lg:py-24 border-b border-[var(--border)]">
+        <div className="max-w-[1320px] mx-auto px-5 sm:px-8 space-y-10">
           <div className="grid lg:grid-cols-12 gap-6 items-end">
             <div className="lg:col-span-7">
-              <h2 className="text-3xl sm:text-4xl lg:text-[48px] font-extrabold text-[#13263A] tracking-[-0.03em] leading-[1.06]">
+              <h2 className="text-3xl sm:text-4xl lg:text-[44px] font-black text-[var(--ink)] tracking-[-0.025em] leading-[1.08]">
                 One platform. Every HR function.
               </h2>
             </div>
             <div className="lg:col-span-5">
-              <p className="text-base sm:text-[18px] text-[#3B4D5F] leading-relaxed">
-                Select any module below to inspect how Aixobee connects workforce operations from hiring to statutory payout.
+              <p className="text-base sm:text-[18px] font-semibold text-[var(--text-muted)] leading-relaxed">
+                Select any module below to inspect how aixohr connects workforce operations from hiring to statutory payout.
               </p>
             </div>
           </div>
 
           {/* Centered Parent Node */}
           <div className="flex flex-col items-center">
-            <div className="bg-[#12283D] text-white px-8 py-5 min-w-[280px] sm:min-w-[360px] text-center border border-[#2F4B69] relative shadow-md">
-              <span className="inline-block w-2 h-2 rounded-full bg-[#FFCA01] mr-2 align-middle" />
-              <span className="font-bold text-lg tracking-tight">Your workforce</span>
-              <div className="text-xs text-[#93AECB] mt-1">Every department. Every country.</div>
+            <div className="bg-[var(--bg)] border border-[var(--border)] rounded-[var(--radius-card)] px-8 py-5 min-w-[280px] sm:min-w-[360px] text-center">
+              <span className="inline-block w-2.5 h-2.5 rounded-full bg-[var(--brand-magenta)] mr-2 align-middle" />
+              <span className="font-extrabold text-lg text-[var(--ink)] tracking-tight">Your workforce</span>
+              <div className="text-[13px] font-semibold text-[var(--text-muted)] mt-1">Every department. Every country.</div>
             </div>
-            <div className="w-[1px] h-7 bg-[#8FB3DC]" />
-            <div className="w-3/4 h-[1px] bg-[#8FB3DC] hidden lg:block" />
+            <div className="w-[1px] h-6 bg-[var(--border-strong)]" />
+            <div className="w-3/4 h-[1px] bg-[var(--border-strong)] hidden lg:block" />
           </div>
 
           {/* 4x2 Interactive Org Cards */}
@@ -331,70 +317,71 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
                   key={mod.id}
                   type="button"
                   onClick={() => setActiveOrg(mod)}
-                  className={`text-left p-6 transition relative cursor-pointer flex flex-col justify-between min-h-[148px] ${
+                  className={`text-left p-6 rounded-[var(--radius-card)] transition-[border-color,background-color,box-shadow] duration-150 relative overflow-hidden cursor-pointer flex flex-col justify-between min-h-[152px] border ${
                     isActive
-                      ? 'bg-[#12283D] text-white border border-[#12283D] border-t-4 border-t-[#FFCA01] shadow-md'
+                      ? 'bg-[var(--bg-soft)] border-[var(--brand-magenta)] shadow-[var(--shadow-hover)]'
                       : mod.dashed
-                      ? 'bg-white text-[#13263A] border border-dashed border-[#8FB3DC] hover:border-[#4D87C6]'
-                      : 'bg-white text-[#13263A] border border-[#D3DDE8] hover:border-[#4D87C6]'
+                        ? 'bg-[var(--bg)] border-dashed border-[var(--border-strong)] hover:border-[var(--brand-magenta)]'
+                        : 'bg-[var(--bg)] border-[var(--border)] hover:border-[var(--brand-magenta)]'
                   }`}
                 >
+                  {isActive && <span aria-hidden="true" className="absolute top-0 left-0 right-0 h-1 bg-[var(--brand-magenta)]" />}
                   <div className="flex items-start justify-between gap-3">
-                    <mod.icon className={`w-5 h-5 shrink-0 ${isActive ? 'text-[#FFCA01]' : 'text-[#2C5A82]'}`} />
+                    <div className={`w-10 h-10 rounded-[var(--radius-control)] flex items-center justify-center shrink-0 ${
+                      isActive ? 'bg-[#D4147A] text-white' : 'bg-[var(--bg-soft)] text-[var(--brand-magenta)]'
+                    }`}>
+                      <mod.icon className="w-5 h-5" strokeWidth={1.75} />
+                    </div>
                     {isActive ? (
-                      <Minus className="w-4 h-4 text-[#FFCA01] shrink-0" />
+                      <Minus className="w-4 h-4 text-[var(--brand-magenta)] shrink-0 mt-1" strokeWidth={2} />
                     ) : (
-                      <Plus className="w-4 h-4 text-[#8FB3DC] shrink-0" />
+                      <Plus className="w-4 h-4 text-[var(--text-muted)] shrink-0 mt-1" strokeWidth={2} />
                     )}
                   </div>
                   <div className="mt-4">
-                    <div className={`font-bold text-lg leading-snug ${isActive ? 'text-white' : 'text-[#13263A]'}`}>
-                      {mod.title}
-                    </div>
-                    <div className={`text-xs sm:text-sm mt-1 ${isActive ? 'text-[#BFCDDC]' : 'text-[#56697C]'}`}>
-                      {mod.sub}
-                    </div>
+                    <div className="font-extrabold text-[17px] text-[var(--ink)] leading-snug">{mod.title}</div>
+                    <div className="text-[13px] font-semibold text-[var(--text-muted)] mt-1">{mod.sub}</div>
                   </div>
                 </button>
               );
             })}
           </div>
 
-          {/* Selected Detail Panel (4px left #FFCA01 bar) */}
-          <div className="bg-white border border-[#D3DDE8] border-l-4 border-l-[#FFCA01] p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          {/* Selected Detail Panel */}
+          <div className="bg-[var(--bg)] border border-[var(--border)] border-l-4 border-l-[var(--brand-magenta)] rounded-[var(--radius-card)] p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-1.5 max-w-3xl">
-              <div className="text-xs font-bold uppercase tracking-wider text-[#2C5A82]">{activeOrg.title}</div>
-              <p className="text-lg font-medium text-[#13263A] leading-relaxed">{activeOrg.detail}</p>
+              <div className="text-[12px] font-extrabold uppercase tracking-[1px] text-[var(--brand-magenta)]">{activeOrg.title}</div>
+              <p className="text-[17px] font-semibold text-[var(--ink)] leading-relaxed">{activeOrg.detail}</p>
             </div>
             <button
+              type="button"
               onClick={() => handleLogin('admin@nexushrms.com')}
-              className="inline-flex items-center gap-2 text-sm font-bold text-[#1B3A57] hover:text-[#2C5A82] whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-2 text-[14px] font-extrabold text-[var(--brand-magenta)] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
             >
-              Open module in workspace <ArrowRight className="w-4 h-4" />
+              Open module in workspace <ArrowRight className="w-4 h-4" strokeWidth={2} />
             </button>
           </div>
         </div>
       </section>
 
-      {/* Section 3: Connected Workflows Carousel (#12283D -> #0C1E30 Stage) */}
-      <section id="workflows" className="bg-[#12283D] text-white py-20 lg:py-24 border-t border-[#2F4B69]/50">
-        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 space-y-12">
+      {/* Section 3: Connected Workflows Carousel */}
+      <section id="workflows" className="bg-[var(--bg)] text-[var(--ink)] py-20 lg:py-24 border-b border-[var(--border)]">
+        <div className="max-w-[1320px] mx-auto px-5 sm:px-8 space-y-12">
           <div className="grid lg:grid-cols-12 gap-6 items-end">
             <div className="lg:col-span-7">
-              <h2 className="text-3xl sm:text-4xl lg:text-[48px] font-extrabold text-white tracking-[-0.03em] leading-[1.06]">
+              <h2 className="text-3xl sm:text-4xl lg:text-[44px] font-black text-[var(--ink)] tracking-[-0.025em] leading-[1.08]">
                 When HR processes connect, compliance scales.
               </h2>
             </div>
             <div className="lg:col-span-5">
-              <p className="text-base sm:text-[18px] text-[#BFCDDC] leading-relaxed">
-                Statutory rules, attendance sync, and approval controls running end-to-end inside Aixobee.
+              <p className="text-base sm:text-[18px] font-semibold text-[var(--text-muted)] leading-relaxed">
+                Statutory rules, attendance sync, and approval controls running end-to-end inside aixohr.
               </p>
             </div>
           </div>
 
           <div className="grid lg:grid-cols-12 gap-8 items-stretch">
-            {/* Left Vertical Workflow Tabs */}
-            <div className="lg:col-span-3 flex flex-col border-l border-[#2F4B69]">
+            <div className="lg:col-span-3 flex flex-col gap-1">
               {WORKFLOWS.map((wf, idx) => {
                 const active = idx === activeFlowIdx;
                 return (
@@ -402,42 +389,37 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
                     key={wf.id}
                     type="button"
                     onClick={() => setActiveFlowIdx(idx)}
-                    className={`text-left px-5 py-3.5 text-sm sm:text-[15px] transition cursor-pointer -ml-[1px] ${
+                    className={`relative text-left px-4 min-h-[44px] rounded-[var(--radius-control)] text-[14px] transition-colors cursor-pointer ${
                       active
-                        ? 'border-l-2 border-[#FFCA01] text-white font-bold bg-white/[0.03]'
-                        : 'text-[#93AECB] hover:text-white'
+                        ? 'bg-[var(--bg-soft)] text-[var(--brand-magenta)] font-extrabold'
+                        : 'text-[var(--text-muted)] font-bold hover:bg-[var(--bg-soft)] hover:text-[var(--ink)]'
                     }`}
                   >
+                    {active && <span aria-hidden="true" className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r bg-[var(--brand-magenta)]" />}
                     {wf.title}
                   </button>
                 );
               })}
             </div>
 
-            {/* Right #0C1E30 Flow Stage */}
-            <div className="lg:col-span-9 bg-[#0C1E30] border border-[#2F4B69] p-7 sm:p-10 flex flex-col justify-between relative overflow-hidden">
+            <div className="lg:col-span-9 bg-[var(--bg-soft)] border border-[var(--border)] rounded-[var(--radius-card)] p-7 sm:p-10 flex flex-col justify-between relative overflow-hidden">
               <div className="space-y-8">
                 <div>
-                  <h3 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-                    {activeFlow.title}
-                  </h3>
-                  <p className="text-sm sm:text-base text-[#BFCDDC] mt-2 max-w-2xl leading-relaxed">
-                    {activeFlow.desc}
-                  </p>
+                  <h3 className="text-2xl sm:text-3xl font-black text-[var(--ink)] tracking-tight">{activeFlow.title}</h3>
+                  <p className="text-[15px] font-semibold text-[var(--text-muted)] mt-2 max-w-2xl leading-relaxed">{activeFlow.desc}</p>
                 </div>
 
-                {/* 4 Numbered Step Nodes on Dashed Line */}
                 <div className="relative pt-2">
-                  <div className="hidden md:block absolute top-7 left-6 right-6 border-t border-dashed border-[#8FB3DC]/50" />
+                  <div className="hidden md:block absolute top-7 left-6 right-6 border-t border-dashed border-[var(--border-strong)]" />
                   <div className="grid sm:grid-cols-2 md:grid-cols-4 gap-6 relative z-10">
                     {activeFlow.steps.map((st, i) => (
                       <div key={st.title} className="space-y-3">
-                        <div className="w-11 h-11 rounded-full bg-[#2C5A82] border border-[#8FB3DC] text-white font-bold text-sm flex items-center justify-center tabular-nums">
+                        <div className="w-11 h-11 rounded-full bg-[#D4147A] text-white font-extrabold text-sm flex items-center justify-center tabular-nums">
                           {i + 1}
                         </div>
                         <div>
-                          <div className="font-bold text-white text-sm sm:text-base">{st.title}</div>
-                          <div className="text-xs sm:text-sm text-[#93AECB] mt-1 leading-snug">{st.sub}</div>
+                          <div className="font-extrabold text-[var(--ink)] text-[15px]">{st.title}</div>
+                          <div className="text-[13px] font-semibold text-[var(--text-muted)] mt-1 leading-snug">{st.sub}</div>
                         </div>
                       </div>
                     ))}
@@ -445,48 +427,44 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
                 </div>
               </div>
 
-              {/* Prev / Next Controls + Yellow Progress Bar */}
               <div className="flex items-center justify-end gap-2.5 mt-10">
                 <button
                   type="button"
                   onClick={() => setActiveFlowIdx((i) => (i - 1 + WORKFLOWS.length) % WORKFLOWS.length)}
-                  className="w-10 h-10 rounded-full border border-[#2F4B69] hover:border-[#8FB3DC] flex items-center justify-center text-[#BFCDDC] hover:text-white transition cursor-pointer"
+                  className="w-11 h-11 rounded-full bg-[var(--bg)] border border-[var(--border)] hover:border-[var(--brand-magenta)] flex items-center justify-center text-[var(--ink)] transition-colors cursor-pointer"
                   aria-label="Previous workflow"
                 >
-                  <ArrowLeft className="w-4 h-4" />
+                  <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveFlowIdx((i) => (i + 1) % WORKFLOWS.length)}
-                  className="w-10 h-10 rounded-full border border-[#2F4B69] hover:border-[#8FB3DC] flex items-center justify-center text-[#BFCDDC] hover:text-white transition cursor-pointer"
+                  className="w-11 h-11 rounded-full bg-[var(--bg)] border border-[var(--border)] hover:border-[var(--brand-magenta)] flex items-center justify-center text-[var(--ink)] transition-colors cursor-pointer"
                   aria-label="Next workflow"
                 >
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
                 </button>
               </div>
 
-              <div className="absolute bottom-0 left-0 right-0 h-1 bg-[#1B3A57]">
-                <div
-                  className="h-full bg-[#FFCA01] transition-all duration-300"
-                  style={{ width: `${progressPct}%` }}
-                />
+              <div className="absolute bottom-0 left-0 right-0 h-1 bg-[var(--border)]">
+                <div className="h-full bg-[var(--brand-magenta)] transition-all duration-300" style={{ width: `${progressPct}%` }} />
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Section 4: 4-Country Statutory Compliance (#F5F8FB) */}
-      <section id="compliance" className="bg-[#F5F8FB] text-[#13263A] py-20 lg:py-24">
+      {/* Section 4: 4-Country Statutory Compliance */}
+      <section id="compliance" className="bg-[var(--bg-subtle)] text-[var(--ink)] py-20 lg:py-24 border-b border-[var(--border)]">
         <div className="max-w-[1320px] mx-auto px-5 sm:px-8 space-y-10">
           <div className="grid lg:grid-cols-12 gap-6 items-end">
             <div className="lg:col-span-7">
-              <h2 className="text-3xl sm:text-4xl lg:text-[48px] font-extrabold text-[#13263A] tracking-[-0.03em] leading-[1.06]">
+              <h2 className="text-3xl sm:text-4xl lg:text-[44px] font-black text-[var(--ink)] tracking-[-0.025em] leading-[1.08]">
                 Built-in 4-country statutory compliance.
               </h2>
             </div>
             <div className="lg:col-span-5">
-              <p className="text-base sm:text-[18px] text-[#3B4D5F] leading-relaxed">
+              <p className="text-base sm:text-[18px] font-semibold text-[var(--text-muted)] leading-relaxed">
                 Local labor laws, pension funds, and WPS formats pre-configured for India and GCC operations.
               </p>
             </div>
@@ -494,23 +472,24 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {[
-              { code: 'IN', name: 'India (INR)', accent: 'border-t-[#FFCA01]', items: ['EPF 12% + ESI 0.75%/3.25%', 'Income Tax (TDS) & PT / LWF', 'Gratuity & Optional Holidays'] },
-              { code: 'OM', name: 'Oman (OMR)', accent: 'border-t-[#4D87C6]', items: ['Social Protection Fund (SPF)', 'Omani vs Expat Savings', 'WPS Bank File & EOSB'] },
-              { code: 'SA', name: 'Saudi Arabia (SAR)', accent: 'border-t-[#2C5A82]', items: ['GOSI 9% + SANED 0.75% + 2%', 'Iqama Expiry & Saudisation', 'WPS, Qiwa & Mudad Ready'] },
-              { code: 'AE', name: 'UAE (AED)', accent: 'border-t-[#12283D]', items: ['GPSSA National Pension', 'Expat Gratuity / DEWS', 'WPS SIF & Emiratisation'] },
+              { code: 'IN', name: 'India (INR)', accent: 'bg-[var(--brand-magenta)]', items: ['EPF 12% + ESI 0.75%/3.25%', 'Income Tax (TDS) & PT / LWF', 'Gratuity & Optional Holidays'] },
+              { code: 'OM', name: 'Oman (OMR)', accent: 'bg-[var(--brand-orange)]', items: ['Social Protection Fund (SPF)', 'Omani vs Expat Savings', 'WPS Bank File & EOSB'] },
+              { code: 'SA', name: 'Saudi Arabia (SAR)', accent: 'bg-[var(--brand-gold)]', items: ['GOSI 9% + SANED 0.75% + 2%', 'Iqama Expiry & Saudisation', 'WPS, Qiwa & Mudad Ready'] },
+              { code: 'AE', name: 'UAE (AED)', accent: 'bg-[var(--brand-magenta)]', items: ['GPSSA National Pension', 'Expat Gratuity / DEWS', 'WPS SIF & Emiratisation'] },
             ].map((c) => (
-              <div key={c.code} className={`bg-white border border-[#D3DDE8] border-t-4 ${c.accent} p-6 flex flex-col justify-between`}>
-                <div>
-                  <div className="flex items-center justify-between mb-5">
-                    <span className="font-bold text-lg text-[#13263A]">{c.name}</span>
-                    <span className="text-xs font-extrabold px-2.5 py-1 bg-[#E3ECF5] text-[#1B3A57] tracking-wider">
+              <div key={c.code} className="relative overflow-hidden bg-[var(--bg)] border border-[var(--border)] rounded-[var(--radius-card)] p-6 flex flex-col justify-between">
+                <span aria-hidden="true" className={`absolute top-0 left-0 right-0 h-1 ${c.accent}`} />
+                <div className="pt-1">
+                  <div className="flex items-center justify-between mb-5 gap-2">
+                    <span className="font-extrabold text-[17px] text-[var(--ink)]">{c.name}</span>
+                    <span className="text-[11px] font-extrabold px-2.5 py-1 rounded-[var(--radius-pill)] bg-[var(--bg-soft)] text-[var(--brand-magenta)] border border-[var(--border)] tracking-wider">
                       {c.code}
                     </span>
                   </div>
-                  <ul className="space-y-2.5 text-sm text-[#3B4D5F]">
+                  <ul className="space-y-2.5 text-[14px] font-semibold text-[var(--text-muted)]">
                     {c.items.map((it) => (
                       <li key={it} className="flex items-start gap-2.5">
-                        <CheckCircle2 className="w-4 h-4 text-[#25A244] shrink-0 mt-0.5" />
+                        <CheckCircle2 className="w-4 h-4 text-[var(--success)] shrink-0 mt-0.5" strokeWidth={2} />
                         <span>{it}</span>
                       </li>
                     ))}
@@ -522,18 +501,18 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
         </div>
       </section>
 
-      {/* Section 5: Careers / Open Positions (#1B3A57 upper band + #FFFFFF cards) */}
-      <section id="careers" className="bg-white text-[#13263A] py-20 lg:py-24 border-t border-[#D3DDE8]">
+      {/* Section 5: Careers / Open Positions */}
+      <section id="careers" className="bg-[var(--bg)] text-[var(--ink)] py-20 lg:py-24 border-b border-[var(--border)]">
         <div className="max-w-[1320px] mx-auto px-5 sm:px-8 space-y-10">
           <div className="grid lg:grid-cols-12 gap-6 items-end">
             <div className="lg:col-span-7">
-              <h2 className="text-3xl sm:text-4xl lg:text-[46px] font-extrabold text-[#13263A] tracking-[-0.03em] leading-[1.06]">
+              <h2 className="text-3xl sm:text-4xl lg:text-[44px] font-black text-[var(--ink)] tracking-[-0.025em] leading-[1.08]">
                 Open positions.
               </h2>
             </div>
             <div className="lg:col-span-5">
-              <p className="text-base sm:text-[18px] text-[#3B4D5F]">
-                Apply directly online — candidates enter the Aixobee Recruitment Pipeline immediately.
+              <p className="text-base sm:text-[18px] font-semibold text-[var(--text-muted)]">
+                Apply directly online — candidates enter the aixohr Recruitment Pipeline immediately.
               </p>
             </div>
           </div>
@@ -542,222 +521,183 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
             {jobs.map((job) => (
               <div
                 key={job.id}
-                className="bg-[#F5F8FB] border border-[#D3DDE8] p-6 flex flex-col justify-between hover:border-[#4D87C6] transition"
+                className="bg-[var(--bg-soft)] border border-[var(--border)] rounded-[var(--radius-card)] p-6 flex flex-col justify-between hover:border-[var(--brand-magenta)] transition-colors"
               >
                 <div>
-                  <div className="flex items-center justify-between text-xs text-[#2C5A82] font-bold uppercase tracking-wider mb-3">
+                  <div className="flex items-center justify-between text-[12px] text-[var(--brand-magenta)] font-extrabold uppercase tracking-wider mb-3">
                     <span className="flex items-center gap-1.5">
-                      <Briefcase className="w-3.5 h-3.5" /> {job.no_of_recruitment} Open
+                      <Briefcase className="w-3.5 h-3.5" strokeWidth={2} /> {job.no_of_recruitment} Open
                     </span>
-                    <span className="flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5" /> {job.location}
+                    <span className="flex items-center gap-1.5 text-[var(--text-muted)]">
+                      <MapPin className="w-3.5 h-3.5" strokeWidth={2} /> {job.location}
                     </span>
                   </div>
-                  <h3 className="font-bold text-[#13263A] text-xl">{job.name}</h3>
-                  <p className="text-sm text-[#3B4D5F] mt-2 leading-relaxed">{job.description}</p>
+                  <h3 className="font-extrabold text-[var(--ink)] text-xl">{job.name}</h3>
+                  <p className="text-[14px] font-semibold text-[var(--text-muted)] mt-2 leading-relaxed">{job.description}</p>
                 </div>
-                <button
-                  onClick={() => setApplyJob(job)}
-                  className="mt-6 w-full py-3 px-4 bg-[#12283D] hover:bg-[#1B3A57] text-white text-sm font-bold rounded-[4px] transition cursor-pointer flex items-center justify-center gap-2"
-                >
-                  Apply Now <ArrowRight className="w-4 h-4 text-[#FFCA01]" />
-                </button>
+                <Button variant="primary" className="mt-6 w-full" onClick={() => setApplyJob(job)}>
+                  Apply Now <ArrowRight className="w-4 h-4" strokeWidth={2} />
+                </Button>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Section 6: Closing CTA (#12283D) */}
-      <section className="bg-[#12283D] text-white py-20 lg:py-24 border-t border-[#2F4B69]/50">
+      {/* Section 6: Closing CTA */}
+      <section className="bg-[var(--bg-subtle)] text-[var(--ink)] py-20 lg:py-24 border-b border-[var(--border)]">
         <div className="max-w-[1320px] mx-auto px-5 sm:px-8 grid lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-7 space-y-6">
-            {/* 4-color Brand Bar */}
-            <div className="grid grid-cols-4 w-48 h-1.5">
-              <span className="bg-[#FFCA01]" />
-              <span className="bg-[#64BE69]" />
-              <span className="bg-[#4D87C6]" />
-              <span className="bg-[#EF4945]" />
-            </div>
+            <div className="h-1.5 w-36 rounded-full" style={{ background: 'var(--brand-gradient)' }} />
 
-            <h2 className="text-4xl sm:text-5xl lg:text-[64px] font-extrabold text-white tracking-[-0.035em] leading-[1.02]">
+            <h2 className="text-4xl sm:text-5xl lg:text-[56px] font-black text-[var(--ink)] tracking-[-0.03em] leading-[1.04]">
               Let&apos;s streamline your workforce.
             </h2>
 
-            <p className="text-lg text-[#BFCDDC] max-w-xl leading-relaxed">
+            <p className="text-lg font-semibold text-[var(--text-muted)] max-w-xl leading-relaxed">
               Launch multi-country HR, attendance, and statutory payroll in one unified system.
             </p>
 
             <div className="flex flex-wrap gap-3.5 pt-1">
-              <button
-                onClick={() => handleLogin('admin@nexushrms.com')}
-                className="inline-flex items-center justify-center gap-2 min-h-[56px] px-7 bg-white hover:bg-[#E3ECF5] text-[#1B3A57] font-bold text-[16px] rounded-[4px] transition cursor-pointer"
-              >
-                Open HR Dashboard <ArrowRight className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => setShowLogin(true)}
-                className="inline-flex items-center justify-center gap-2 min-h-[56px] px-7 bg-transparent hover:bg-white/[0.06] border border-white/35 text-white font-bold text-[16px] rounded-[4px] transition cursor-pointer"
-              >
+              <Button variant="primary" size="lg" onClick={() => handleLogin('admin@nexushrms.com')}>
+                Open HR Dashboard <ArrowRight className="w-4 h-4" strokeWidth={2} />
+              </Button>
+              <Button variant="secondary" size="lg" onClick={() => setShowLogin(true)}>
                 Sign In
-              </button>
+              </Button>
             </div>
 
-            <div className="grid sm:grid-cols-3 gap-6 pt-6 border-t border-white/15 text-sm">
+            <div className="grid sm:grid-cols-3 gap-6 pt-6 border-t border-[var(--border)] text-[14px]">
               <div>
-                <div className="text-xs text-[#93AECB]">Regions</div>
-                <div className="font-bold text-white mt-1">IN • OM • SA • AE</div>
+                <div className="text-[12px] font-extrabold uppercase tracking-[1px] text-[var(--text-muted)]">Regions</div>
+                <div className="font-extrabold text-[var(--ink)] mt-1">IN · OM · SA · AE</div>
               </div>
               <div>
-                <div className="text-xs text-[#93AECB]">Mobile API</div>
-                <div className="font-bold text-white mt-1">REST v1 Connected</div>
+                <div className="text-[12px] font-extrabold uppercase tracking-[1px] text-[var(--text-muted)]">Mobile API</div>
+                <div className="font-extrabold text-[var(--ink)] mt-1">REST v1 Connected</div>
               </div>
               <div>
-                <div className="text-xs text-[#93AECB]">Platform</div>
-                <div className="font-bold text-white mt-1">Aixobee Suite</div>
+                <div className="text-[12px] font-extrabold uppercase tracking-[1px] text-[var(--text-muted)]">Platform</div>
+                <div className="font-extrabold text-[var(--ink)] mt-1">aixohr Suite</div>
               </div>
             </div>
           </div>
 
           <div className="lg:col-span-5">
-            <div className="bg-[#1B3A57] border border-[#2F4B69] p-7 space-y-5 relative overflow-hidden">
-              <div className="absolute inset-0 hc-grid-dark opacity-40 pointer-events-none" />
-              <div className="relative z-10 space-y-4">
-                <div className="text-xs font-bold uppercase tracking-wider text-[#FFCA01]">Regional Operations</div>
-                {[
-                  { city: 'India', detail: 'EPF 12% • ESI • TDS • Professional Tax' },
-                  { city: 'Oman', detail: 'Social Protection Fund (SPF) • WPS' },
-                  { city: 'Saudi Arabia', detail: 'GOSI • SANED • Qiwa & Mudad' },
-                  { city: 'UAE', detail: 'GPSSA • Gratuity / DEWS • WPS SIF' },
-                ].map((row) => (
-                  <div key={row.city} className="flex items-center justify-between gap-4 border-b border-white/15 pb-3 last:border-none last:pb-0">
-                    <span className="font-bold text-white text-sm">{row.city}</span>
-                    <span className="text-xs text-[#BFCDDC] text-right">{row.detail}</span>
-                  </div>
-                ))}
-              </div>
+            <div className="bg-[var(--bg-soft)] border border-[var(--border)] rounded-[24px] p-7 space-y-4">
+              <div className="text-[12px] font-extrabold uppercase tracking-[1px] text-[var(--brand-magenta)]">Regional Operations</div>
+              {[
+                { city: 'India', detail: 'EPF 12% · ESI · TDS · Professional Tax' },
+                { city: 'Oman', detail: 'Social Protection Fund (SPF) · WPS' },
+                { city: 'Saudi Arabia', detail: 'GOSI · SANED · Qiwa & Mudad' },
+                { city: 'UAE', detail: 'GPSSA · Gratuity / DEWS · WPS SIF' },
+              ].map((row) => (
+                <div key={row.city} className="flex items-center justify-between gap-4 border-b border-[var(--border)] pb-3 last:border-none last:pb-0">
+                  <span className="font-extrabold text-[var(--ink)] text-[14px]">{row.city}</span>
+                  <span className="text-[12px] font-semibold text-[var(--text-muted)] text-right">{row.detail}</span>
+                </div>
+              ))}
             </div>
           </div>
         </div>
       </section>
 
-      {/* Footer (#0C1C2C) */}
-      <footer id="mobile" className="bg-[#0C1C2C] text-[#93AECB] border-t border-white/[0.07]">
-        <div className="max-w-[1320px] mx-auto px-5 sm:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm">
-          <div className="flex items-center gap-2.5">
-            <Smartphone className="w-4 h-4 text-[#FFCA01]" />
-            <span>Flutter Mobile App REST API v1 Ready</span>
+      {/* Footer */}
+      <footer id="mobile" className="bg-[var(--bg)] text-[var(--text-muted)]">
+        <div className="max-w-[1320px] mx-auto px-5 sm:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px] font-semibold">
+          <div className="flex items-center gap-3">
+            <Brand heightClass="h-6" />
+            <span className="text-[var(--border-strong)]">|</span>
+            <span className="inline-flex items-center gap-1.5">
+              <Smartphone className="w-4 h-4 text-[var(--brand-magenta)]" strokeWidth={1.75} />
+              Flutter Mobile App REST API v1 Ready
+            </span>
           </div>
-          <div className="text-xs text-[#93AECB]">
-            Aixobee • Multi-Country Enterprise HR &amp; Payroll
+          <div className="text-[12px] font-semibold text-[var(--text-muted)]">
+            aixohr · Multi-Country Enterprise HR &amp; Payroll
           </div>
         </div>
       </footer>
 
-      {/* Floating Quick-Login Launcher */}
+      {/* Floating Quick-Login Launcher (matches aixohr Home.png bottom-right button) */}
       <button
         type="button"
         onClick={() => setShowLogin(true)}
-        title="Sign in to Aixobee"
-        className="fixed bottom-5 right-5 z-40 w-12 h-12 rounded-full bg-white text-[#12283D] shadow-xl flex items-center justify-center hover:scale-105 transition cursor-pointer"
+        aria-label="Sign in to aixohr"
+        title="Sign in to aixohr"
+        className="fixed bottom-5 right-5 z-40 w-12 h-12 rounded-full bg-[#111111] text-[var(--brand-gold)] shadow-[var(--shadow-overlay)] flex items-center justify-center hover:scale-105 transition-transform cursor-pointer"
       >
-        <MessageSquare className="w-5 h-5" />
+        <MessageSquare className="w-5 h-5" strokeWidth={1.75} />
       </button>
 
       {/* Sign In Modal */}
-      {showLogin && (
-        <div className="fixed inset-0 bg-[#0C1C2C]/75 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-lg shadow-2xl w-full max-w-md border border-[#D3DDE8] overflow-hidden text-[#13263A]">
-            <div className="px-6 py-4 bg-[#12283D] text-white flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-[#FFCA01]" />
-                <span className="font-bold text-base">Sign in to Aixobee</span>
-              </div>
-              <button onClick={() => setShowLogin(false)} className="text-[#93AECB] hover:text-white cursor-pointer">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            {forgot ? <ForgotPassword login={email} onBack={() => setForgot(false)} /> : (
-            <form onSubmit={handleLogin} className="p-6 space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-[#3B4D5F] mb-1">Work email or login ID</label>
-                <input
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full border border-[#D3DDE8] rounded-[4px] px-3.5 py-2 text-sm focus:outline-none focus:border-[#1B3A57]"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-[#3B4D5F] mb-1">Password</label>
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full border border-[#D3DDE8] rounded-[4px] px-3.5 py-2 text-sm focus:outline-none focus:border-[#1B3A57]"
-                />
-              </div>
-              {loginError && <p className="text-xs font-semibold text-red-600">{loginError}</p>}
-              <button
-                type="submit"
-                className="w-full py-2.5 bg-[#12283D] hover:bg-[#1B3A57] text-white font-bold text-sm rounded-[4px] transition cursor-pointer"
-              >
-                Sign In
-              </button>
-              <button type="button" onClick={() => setForgot(true)} className="w-full text-xs font-semibold text-[#1B3A57] cursor-pointer">
-                Forgot password?
-              </button>
-            </form>
-            )}
-          </div>
-        </div>
-      )}
+      <Modal
+        open={showLogin}
+        title="Sign in to aixohr"
+        subtitle="Enter your work email or login ID to access your workspace."
+        onClose={() => setShowLogin(false)}
+        maxWidth="max-w-md"
+      >
+        {forgot ? (
+          <ForgotPassword login={email} onBack={() => setForgot(false)} />
+        ) : (
+          <form onSubmit={handleLogin} className="p-6 space-y-4">
+            <Field label="Work email or login ID">
+              <Input
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@company.com"
+              />
+            </Field>
+            <Field label="Password" error={loginError}>
+              <Input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+              />
+            </Field>
+            <Button type="submit" variant="primary" className="w-full">
+              Sign In
+            </Button>
+            <button
+              type="button"
+              onClick={() => setForgot(true)}
+              className="w-full text-[13px] font-bold text-[var(--brand-magenta)] hover:underline cursor-pointer"
+            >
+              Forgot password?
+            </button>
+          </form>
+        )}
+      </Modal>
 
       {/* Apply Job Modal */}
-      {applyJob && (
-        <div className="fixed inset-0 bg-[#0C1C2C]/75 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <form onSubmit={handleApply} className="bg-white rounded-lg shadow-2xl w-full max-w-md border border-[#D3DDE8] overflow-hidden text-[#13263A]">
-            <div className="px-6 py-4 bg-[#12283D] text-white flex items-center justify-between">
-              <span className="font-bold text-base">Apply: {applyJob.name}</span>
-              <button type="button" onClick={() => setApplyJob(null)} className="text-[#93AECB] hover:text-white cursor-pointer">
-                <X className="w-5 h-5" />
-              </button>
+      <Modal
+        open={Boolean(applyJob)}
+        title={applyJob ? `Apply: ${applyJob.name}` : ''}
+        onClose={() => setApplyJob(null)}
+        maxWidth="max-w-md"
+      >
+        <form onSubmit={handleApply} className="p-6 space-y-4">
+          {appliedMsg ? (
+            <div className="p-4 bg-[var(--success-soft)] border border-[var(--success-border)] text-[var(--success-text)] text-[14px] rounded-[var(--radius-control)] font-bold">
+              {appliedMsg}
             </div>
-            <div className="p-6 space-y-4">
-              {appliedMsg ? (
-                <div className="p-3.5 bg-emerald-50 text-emerald-800 text-sm rounded-[4px] font-medium">{appliedMsg}</div>
-              ) : (
-                <>
-                  <div>
-                    <label className="block text-xs font-semibold text-[#3B4D5F] mb-1">Full Name</label>
-                    <input
-                      required
-                      value={applicantName}
-                      onChange={(e) => setApplicantName(e.target.value)}
-                      className="w-full border border-[#D3DDE8] rounded-[4px] px-3.5 py-2 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[#3B4D5F] mb-1">Email</label>
-                    <input
-                      required
-                      type="email"
-                      value={applicantEmail}
-                      onChange={(e) => setApplicantEmail(e.target.value)}
-                      className="w-full border border-[#D3DDE8] rounded-[4px] px-3.5 py-2 text-sm"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    className="w-full py-2.5 bg-[#12283D] hover:bg-[#1B3A57] text-white font-bold text-sm rounded-[4px] transition cursor-pointer"
-                  >
-                    Submit Application
-                  </button>
-                </>
-              )}
-            </div>
-          </form>
-        </div>
-      )}
+          ) : (
+            <>
+              <Field label="Full Name">
+                <Input required value={applicantName} onChange={(e) => setApplicantName(e.target.value)} />
+              </Field>
+              <Field label="Email">
+                <Input required type="email" value={applicantEmail} onChange={(e) => setApplicantEmail(e.target.value)} />
+              </Field>
+              <Button type="submit" variant="primary" className="w-full">
+                Submit Application
+              </Button>
+            </>
+          )}
+        </form>
+      </Modal>
     </div>
   );
 }
