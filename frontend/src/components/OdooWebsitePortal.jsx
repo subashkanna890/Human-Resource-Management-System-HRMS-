@@ -2,15 +2,15 @@ import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
-  ArrowDown, ArrowRight, Briefcase, CalendarDays, ChevronRight,
-  Clock, FileText, Fingerprint, MapPin, Menu, Minus, Pause, Play,
-  Plus, ShieldCheck, Smartphone, Users, Wallet, X,
+  ArrowRight, Briefcase, CalendarDays, CheckCircle2, Clock,
+  FileText, Fingerprint, MapPin, Menu, Minus, Plus, ShieldCheck,
+  Smartphone, Users, Wallet, X,
 } from 'lucide-react';
 import Logo from './Logo';
 import LoginModal from './LoginModal';
 import { api } from '../api';
 import { Button, Field, Input, Modal } from './ui';
-import { DeviceFrame, MockupScreen, SmartphoneEssMockup } from './landing/ProductMockups';
+import PayrollFlowVisualizer from './landing/PayrollFlowVisualizer';
 import ComplianceWorldMap from './landing/ComplianceWorldMap';
 import '../styles/landing.css';
 
@@ -18,88 +18,73 @@ gsap.registerPlugin(ScrollTrigger);
 
 const NAV_LINKS = [
   { href: '#platform', label: 'Platform' },
-  { href: '#workflows', label: 'Workflows' },
+  { href: '#payroll', label: 'Payroll Engine' },
+  { href: '#attendance', label: 'Biometrics' },
   { href: '#compliance', label: 'Compliance' },
   { href: '#careers', label: 'Careers' },
 ];
 
-const HERO_CARDS = [
+const HERO_VIEWS = [
   {
-    key: 'people',
-    icon: Users,
-    title: 'People Management',
-    desc: 'Manage employee information, contracts and documents from one connected workspace.',
-    theme: 'black',
-  },
-  {
-    key: 'payroll',
-    icon: Wallet,
-    title: 'Smart Payroll',
-    desc: 'Simplify multi-country payroll processing and salary management.',
-    theme: 'gold',
-  },
-  {
-    key: 'compliance',
-    icon: ShieldCheck,
-    title: 'Compliance',
-    desc: 'Manage supported country-specific workforce and statutory requirements.',
-    theme: 'black',
-  },
-];
-
-const CIRCLE_PILLARS = [
-  {
-    label: 'People',
-    sub: '360° profiles & hierarchies',
-    image: '/assets/hero/aixohr-workforce-bw.jpg',
-    position: 'center 25%',
-  },
-  {
+    id: 'payroll',
     label: 'Payroll',
-    sub: 'Multi-country statutory engine',
-    image: '/assets/hero/aixohr-hero-bg.jpg',
-    position: 'left center',
+    badge: 'IN · OM · SA · AE',
+    headline: 'Multi-Country Statutory Run',
+    rows: [
+      { title: 'India Entity (INR)', meta: 'EPF · ESI · TDS · PT', tag: 'Ready', tone: 'pink' },
+      { title: 'UAE Entity (AED)', meta: 'GPSSA · DEWS · WPS SIF', tag: 'Synced', tone: 'orange' },
+      { title: 'Saudi Entity (SAR)', meta: 'GOSI · SANED · Mudad', tag: 'Verified', tone: 'gold' },
+    ],
   },
   {
-    label: 'Compliance',
-    sub: 'IN · OM · SA · AE rules',
-    image: '/assets/hero/aixohr-hero-bg.jpg',
-    position: 'right center',
+    id: 'biometrics',
+    label: 'Biometrics',
+    badge: '4 Protocols',
+    headline: 'Live Attendance & Shifts',
+    rows: [
+      { title: 'ZKTeco Terminal', meta: 'ADMS / Push sync active', tag: 'Online', tone: 'pink' },
+      { title: 'Suprema BioStar', meta: 'API bridge connected', tag: 'Online', tone: 'orange' },
+      { title: 'Hikvision + Mobile GPS', meta: 'Shift & overtime mapped', tag: 'Live', tone: 'gold' },
+    ],
+  },
+  {
+    id: 'leave',
+    label: 'Leave Flow',
+    badge: '2-Stage Review',
+    headline: 'Multi-Level Approvals',
+    rows: [
+      { title: 'Nadia Hassan · Annual Leave', meta: '4 days · Balance verified', tag: 'HR Review', tone: 'orange' },
+      { title: 'Vikram Menon · Optional Holiday', meta: '1 day · Policy matched', tag: 'Approved', tone: 'pink' },
+      { title: 'Omar Al-Zahrani · Half-Day', meta: '0.5 day · Manager step', tag: 'Pending', tone: 'gold' },
+    ],
+  },
+  {
+    id: 'directory',
+    label: 'Directory',
+    badge: '360° Records',
+    headline: 'Workforce Profiles (Sample)',
+    rows: [
+      { title: 'Aarav Nair · Senior Analyst', meta: 'EMP-1042 · IN Entity', tag: 'Active', tone: 'pink' },
+      { title: 'Layla Mansoor · HR Coordinator', meta: 'EMP-2018 · AE Entity', tag: 'Active', tone: 'orange' },
+      { title: 'Khalid Al-Harbi · Site Engineer', meta: 'EMP-3081 · SA Entity', tag: 'Visa Alert', tone: 'gold' },
+    ],
   },
 ];
 
-const MODULE_CARDS = [
-  { icon: Users, title: 'Employee Management', desc: 'Maintain 360° profiles, skills, contracts, and proactive visa or Iqama expiry alerts across subsidiaries.', target: '#showcase' },
-  { icon: Fingerprint, title: 'Biometric Attendance', desc: 'Connect ZKTeco, Suprema, and Hikvision terminals with mobile GPS check-ins, shifts, and overtime rules.', target: '#showcase' },
-  { icon: Wallet, title: 'Payroll Automation', desc: 'Calculate EPF, ESI, TDS, SPF, GOSI, GPSSA, gratuity, and bank-ready WPS SIF/CSV exports automatically.', target: '#compliance' },
-  { icon: CalendarDays, title: 'Leave Management', desc: 'Country-specific leave policies, optional holidays, half-day requests, and two-stage approval workflows.', target: '#workflows' },
-  { icon: FileText, title: 'Document Management', desc: 'Centralize employee contracts, identification records, and renewal tracking in one secure workspace.', target: '#showcase' },
-  { icon: Smartphone, title: 'Mobile Employee Self-Service', desc: 'Flutter Mobile ESS v1 connected via REST API for attendance logs, leaves, payslips, and profiles.', target: '#mobile' },
-];
-
-const MASONRY_ITEMS = [
-  { num: '01', title: 'HR Dashboard', tag: 'Overview', variant: 'dashboard', url: 'app.aixohr.com/dashboard', dark: true, tall: true },
-  { num: '02', title: 'Employee Profile', tag: 'Directory', variant: 'employees', url: 'app.aixohr.com/employees', dark: false, tall: false },
-  { num: '03', title: 'Attendance', tag: 'Biometrics', variant: 'attendance', url: 'app.aixohr.com/attendance', dark: true, tall: true },
-  { num: '04', title: 'Payroll', tag: 'Statutory', variant: 'payroll', url: 'app.aixohr.com/payroll', dark: false, tall: false },
-  { num: '05', title: 'Leave Management', tag: 'Approvals', variant: 'leave', url: 'app.aixohr.com/time-off', dark: true, tall: false },
-  { num: '06', title: 'Mobile ESS', tag: 'Flutter v1', variant: 'mobile', url: 'ess.aixohr.com/v1', dark: false, tall: true },
+const LIFECYCLE_STEPS = [
+  { num: '01', title: 'Profile', detail: '360° employee records with contracts, skills, and entity assignment.' },
+  { num: '02', title: 'Punch', detail: 'ZKTeco, Suprema, Hikvision biometric terminals and Flutter GPS check-ins.' },
+  { num: '03', title: 'Shift', detail: 'Automated shift schedules, break tracking, and overtime reconciliation.' },
+  { num: '04', title: 'Leave', detail: 'Country holidays, accruals, and two-stage manager/HR approval flows.' },
+  { num: '05', title: 'Payroll', detail: 'Statutory deductions for EPF, SPF, GOSI, GPSSA, TDS, and EOSB.' },
+  { num: '06', title: 'WPS & ESS', detail: 'Bank-ready WPS SIF/CSV exports and instant payslips on Mobile ESS v1.' },
 ];
 
 const STATS = [
-  { key: 'profiles', target: 360, suffix: '°', label: 'Employee Profiles', sub: 'Skills, contracts & visa alerts', animate: true },
-  { key: 'protocols', target: 4, suffix: '', label: 'Biometric Protocols', sub: 'ZKTeco, Suprema, Hikvision', animate: true },
-  { key: 'payrolls', target: 4, suffix: '+', label: 'Country Payrolls', sub: 'IN · OM · SA · AE statutory', animate: true },
-  { key: 'ess', display: 'v1', label: 'Flutter Mobile ESS', sub: 'REST API connected live', animate: false },
-];
-
-const WORKFLOW_STEPS = [
-  { num: '01', title: 'Employee Onboarding', desc: 'Create unified 360° profiles with contracts, entity assignments, skills, and residency tracking.' },
-  { num: '02', title: 'Attendance Tracking', desc: 'Sync punches automatically from biometric terminals or mobile GPS check-ins into shift logs.' },
-  { num: '03', title: 'Leave Approval', desc: 'Validate balances and route requests through 1st-level manager review and HR sign-off.' },
-  { num: '04', title: 'Payroll Calculation', desc: 'Apply pre-built statutory rules across India, Oman, Saudi Arabia, and the UAE.' },
-  { num: '05', title: 'Payroll Approval', desc: 'Review locked registers, confirm net pay, and maintain a complete audit trail.' },
-  { num: '06', title: 'Payslip Generation', desc: 'Publish payslips to Mobile ESS and export bank-ready WPS SIF or CSV files.' },
+  { key: 'profiles', target: 360, suffix: '°', label: 'Employee Profiles', sub: 'Skills, contracts & visa alerts', animate: true, accent: '#D41473' },
+  { key: 'protocols', target: 4, suffix: '', label: 'Biometric Protocols', sub: 'ZKTeco, Suprema, Hikvision', animate: true, accent: '#FF5C16' },
+  { key: 'payrolls', target: 4, suffix: '+', label: 'Country Payrolls', sub: 'IN · OM · SA · AE statutory', animate: true, accent: '#FFB800' },
+  { key: 'ess', display: 'v1', label: 'Flutter Mobile ESS', sub: 'REST API connected live', animate: false, accent: '#D41473' },
 ];
 
 const FAQS = [
@@ -121,6 +106,12 @@ const FAQS = [
   },
 ];
 
+const TONE_CLASSES = {
+  pink: 'bg-[#FDF0F6] text-[#D41473] border-[#D41473]/20',
+  orange: 'bg-[#FFF3EC] text-[#FF5C16] border-[#FF5C16]/20',
+  gold: 'bg-[#FFF9E6] text-[#B45309] border-[#FFB800]/45',
+};
+
 export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
   const rootRef = useRef(null);
   const statsRef = useRef(null);
@@ -137,10 +128,11 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
   const [applicantEmail, setApplicantEmail] = useState('');
   const [appliedMsg, setAppliedMsg] = useState('');
 
-  // Homepage UI state
+  // Original interactive homepage state
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [heroPaused, setHeroPaused] = useState(false);
+  const [heroViewIdx, setHeroViewIdx] = useState(0);
+  const [activeLifeIdx, setActiveLifeIdx] = useState(0);
   const [openFaqIdx, setOpenFaqIdx] = useState(0);
   const [counters, setCounters] = useState({ profiles: 0, protocols: 0, payrolls: 0 });
   const countersStartedRef = useRef(false);
@@ -187,7 +179,7 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
   };
 
   useEffect(() => {
-    const onScroll = () => setIsScrolled(window.scrollY > 30);
+    const onScroll = () => setIsScrolled(window.scrollY > 18);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -211,8 +203,7 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
   useEffect(() => {
     const el = statsRef.current;
     if (!el) return;
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       setCounters({ profiles: 360, protocols: 4, payrolls: 4 });
       return;
     }
@@ -237,99 +228,74 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
           io.disconnect();
         }
       },
-      { threshold: 0.2 }
+      { threshold: 0.25 }
     );
     io.observe(el);
     return () => io.disconnect();
   }, []);
 
-  // GSAP ScrollTrigger choreography (safe with prefers-reduced-motion)
+  // Original GSAP entrance & ScrollTrigger reveals
   useEffect(() => {
     const root = rootRef.current;
-    if (!root) return;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-
+    if (!root || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const ctx = gsap.context(() => {
-      // Hero staged reveal
-      gsap.from('.ax-h-line', {
-        y: 36,
+      gsap.from('.ax-hero-in', {
+        y: 26,
         opacity: 0,
-        duration: 0.7,
-        stagger: 0.14,
+        duration: 0.65,
+        stagger: 0.08,
         ease: 'power3.out',
         clearProps: 'transform,opacity',
       });
-
-      // Scroll-triggered reveals
       gsap.utils.toArray('.ax-reveal').forEach((el) => {
         gsap.from(el, {
-          y: 36,
+          y: 28,
           opacity: 0,
-          duration: 0.7,
+          duration: 0.68,
           ease: 'power3.out',
           clearProps: 'transform,opacity',
-          scrollTrigger: { trigger: el, start: 'top 86%', once: true },
-        });
-      });
-
-      // Staggered cards
-      gsap.utils.toArray('.ax-stagger-group').forEach((grp) => {
-        const items = grp.querySelectorAll('.ax-stagger-item');
-        if (!items.length) return;
-        gsap.from(items, {
-          y: 40,
-          opacity: 0,
-          duration: 0.65,
-          stagger: 0.12,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity',
-          scrollTrigger: { trigger: grp, start: 'top 85%', once: true },
+          scrollTrigger: { trigger: el, start: 'top 87%', once: true },
         });
       });
     }, root);
-
     return () => ctx.revert();
   }, []);
 
+  const heroView = HERO_VIEWS[heroViewIdx];
+  const activeLife = LIFECYCLE_STEPS[activeLifeIdx];
+
   return (
     <div ref={rootRef} className="ax-site ax-landing-light min-h-screen">
-      {/* PHASE 4 — TRANSPARENT -> STICKY LIGHT HEADER */}
+      {/* 1. SIGNATURE FLOATING GLASS HEADER */}
       <header className={`ax-header ${isScrolled ? 'is-scrolled' : ''}`}>
-        <div className="ax-container flex items-center justify-between gap-6">
+        <div className="ax-container flex items-center justify-between gap-4">
           <a href="#top" aria-label="aixohr home" className="inline-flex items-center shrink-0">
-            <Logo variant="full" height={34} surface="dark" className="ax-logo-for-dark" />
-            <Logo variant="full" height={32} surface="light" className="ax-logo-for-light" />
+            <Logo variant="full" height={33} surface="light" />
           </a>
 
-          <nav className="hidden md:flex items-center gap-8" aria-label="Primary navigation">
+          <nav className="hidden lg:flex items-center gap-1" aria-label="Primary navigation">
             {NAV_LINKS.map((nav) => (
-              <a key={nav.href} href={nav.href} className="ax-nav-link">
+              <a key={nav.href} href={nav.href} className="ax-nav-pill">
                 {nav.label}
               </a>
             ))}
           </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={openSignIn}
-              className={`hidden sm:inline-flex items-center gap-2 min-h-[40px] px-5 rounded-[2px] text-[12.5px] font-semibold uppercase tracking-[0.08em] transition-all cursor-pointer border ${
-                isScrolled
-                  ? 'border-[#111111] bg-[#000000] text-white hover:bg-[#FFB800] hover:border-[#FFB800] hover:text-black'
-                  : 'border-white/75 text-white bg-transparent hover:bg-[#FFB800] hover:border-[#FFB800] hover:text-black'
-              }`}
+              className="hidden sm:inline-flex items-center gap-2 min-h-[40px] px-4 rounded-[10px] text-[13px] font-bold bg-[#101014] text-white hover:bg-[#D41473] transition-colors cursor-pointer"
             >
+              <ShieldCheck className="w-4 h-4 text-[#FFB800]" />
               Sign In
             </button>
-
             <button
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileMenuOpen}
-              className={`md:hidden inline-flex items-center justify-center w-10 h-10 rounded-[2px] border cursor-pointer transition-colors ${
-                isScrolled ? 'border-[#111111]/25 text-[#111111]' : 'border-white/40 text-white'
-              }`}
+              className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-[10px] border border-[#CFD4DC] bg-white text-[#101014] cursor-pointer"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -340,7 +306,7 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
       {/* Mobile Navigation Drawer */}
       {mobileMenuOpen && (
         <div
-          className="ax-mobile-drawer fixed inset-0 z-70 md:hidden bg-[#000000] text-white flex flex-col justify-between p-6 pt-24 ax-fade-in"
+          className="ax-mobile-drawer fixed inset-0 z-70 lg:hidden bg-[#101014] text-white flex flex-col justify-between p-6 pt-24 ax-fade-in"
           role="dialog"
           aria-modal="true"
           aria-label="Mobile navigation"
@@ -349,338 +315,316 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
             type="button"
             onClick={() => setMobileMenuOpen(false)}
             aria-label="Close navigation menu"
-            className="absolute top-5 right-5 w-10 h-10 rounded-[2px] border border-white/25 flex items-center justify-center text-white cursor-pointer"
+            className="absolute top-5 right-5 w-10 h-10 rounded-[10px] border border-white/20 flex items-center justify-center text-white cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
 
-          <nav className="flex flex-col gap-6">
+          <nav className="flex flex-col gap-5">
             {NAV_LINKS.map((nav) => (
               <a
                 key={nav.href}
                 href={nav.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className="text-[28px] font-semibold tracking-tight text-white hover:text-[#FFB800] transition-colors"
+                className="text-[26px] font-extrabold tracking-tight text-white hover:text-[#FFB800] transition-colors"
               >
                 {nav.label}
               </a>
             ))}
           </nav>
 
-          <div className="space-y-4 pt-6 border-t border-white/15">
-            <button type="button" onClick={openSignIn} className="ax-btn-gold w-full">
-              Sign In
-              <ArrowRight className="w-4 h-4" />
+          <div className="space-y-3 pt-6 border-t border-white/12">
+            <button type="button" onClick={openSignIn} className="ax-btn-brand w-full">
+              Sign In to Workspace <ArrowRight className="w-4 h-4" />
             </button>
-            <p className="text-[12px] text-white/55 text-center uppercase tracking-widest">
-              India · Oman · Saudi Arabia · UAE
-            </p>
+            <p className="text-[12px] text-white/55 text-center">India · Oman · Saudi Arabia · UAE</p>
           </div>
         </div>
       )}
 
-      {/* PHASE 3 — FULL-SCREEN CINEMATIC HERO (Centered, B&W Photo + Gold Highlights) */}
+      {/* 2. ORIGINAL HERO — SPLIT EDITORIAL + INTERACTIVE HR COMMAND WORKBENCH */}
       <section
         id="top"
-        className={`relative min-h-[100svh] flex flex-col items-center justify-center overflow-hidden bg-[#000000] text-white pt-[96px] pb-[140px] ${
-          heroPaused ? 'ax-hero-paused' : ''
-        }`}
+        className="ax-aurora-bg pt-[112px] pb-16 lg:pb-24 min-h-[min(100svh,880px)] flex items-center overflow-x-clip"
       >
-        {/* Cinematic B&W Architectural Background Photo */}
-        <img
-          src="/assets/hero/aixohr-hero-bg.jpg"
-          alt=""
-          aria-hidden="true"
-          className="ax-hero-photo absolute inset-0 w-full h-full object-cover object-center opacity-70"
-        />
-        {/* Halftone texture + dark readability overlay */}
-        <div aria-hidden="true" className="ax-halftone absolute inset-0 opacity-35 pointer-events-none" />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background:
-              'linear-gradient(180deg, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.58) 45%, rgba(0,0,0,0.88) 100%)',
-          }}
-        />
-
-        {/* Pause background motion button (subtle bottom-left) */}
-        <button
-          type="button"
-          onClick={() => setHeroPaused((p) => !p)}
-          aria-label={heroPaused ? 'Resume hero motion' : 'Pause hero motion'}
-          className="hidden sm:inline-flex items-center gap-1.5 absolute bottom-28 right-6 z-20 px-3 py-1.5 rounded-[2px] border border-white/25 bg-black/45 text-white/75 hover:border-[#FFB800] hover:text-[#FFB800] text-[11px] font-medium uppercase tracking-wider cursor-pointer transition-colors"
-        >
-          {heroPaused ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
-          {heroPaused ? 'Play' : 'Pause'}
-        </button>
-
-        {/* Centered Hero Content */}
-        <div className="ax-container relative z-10 text-center max-w-[1040px] mx-auto space-y-7">
-          <h1 className="ax-hero-title">
-            <span className="ax-h-line block">
-              Empowering <span className="text-[#FFB800]">People.</span>
-            </span>
-            <span className="ax-h-line block">
-              Simplifying <span className="text-[#FFB800]">Payroll.</span>
-            </span>
-            <span className="ax-h-line block">
-              Transforming <span className="text-[#FFB800]">HR.</span>
-            </span>
-          </h1>
-
-          <p className="ax-h-line text-[15px] sm:text-[17px] text-white/85 max-w-[680px] mx-auto leading-[1.7] font-normal">
-            Manage your workforce, attendance, payroll and compliance across India, Oman, Saudi Arabia and the UAE through one connected HR platform.
-          </p>
-
-          <div className="ax-h-line flex flex-wrap items-center justify-center gap-4 pt-2">
-            <button type="button" onClick={openSignIn} className="ax-btn-gold">
-              Open HR Dashboard
-              <ArrowRight className="w-4 h-4" />
-            </button>
-            <button type="button" onClick={openSignIn} className="ax-btn-outline-light">
-              Employee Self-Service
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-
-        {/* Scroll Down Indicator */}
-        <a
-          href="#highlights"
-          aria-label="Scroll down"
-          className="ax-scroll-indicator absolute bottom-28 left-1/2 -translate-x-1/2 z-10 hidden md:flex flex-col items-center gap-2 text-white/65 hover:text-[#FFB800] transition-colors"
-        >
-          <span className="text-[10px] uppercase tracking-[0.22em]">Scroll</span>
-          <ArrowDown className="w-4 h-4" />
-        </a>
-      </section>
-
-      {/* PHASE 5 — THREE OVERLAPPING FEATURE CARDS (Black / Gold / Black) */}
-      <section id="highlights" className="relative z-20 bg-white pb-10">
-        <div className="ax-container -mt-[84px] sm:-mt-[96px]">
-          <div className="grid md:grid-cols-3 gap-5 ax-stagger-group">
-            {HERO_CARDS.map((card) => {
-              const isGold = card.theme === 'gold';
-              return (
-                <div
-                  key={card.key}
-                  className={`ax-stagger-item ax-feature-card p-10 sm:p-12 min-h-[300px] sm:min-h-[325px] flex flex-col items-center justify-center text-center border ${
-                    isGold
-                      ? 'bg-[#FFB800] text-[#000000] border-[#FFB800]'
-                      : 'bg-[#000000] text-white border-[#000000] hover:border-[#FFB800]'
-                  }`}
-                >
-                  <div className={`ax-feature-icon mb-6 ${isGold ? 'text-[#000000]' : 'text-[#FFB800]'}`}>
-                    <card.icon className="w-12 h-12" strokeWidth={1.5} />
-                  </div>
-                  <h3 className="text-[22px] sm:text-[24px] font-semibold tracking-tight mb-4">
-                    {card.title}
-                  </h3>
-                  <p className={`text-[14px] leading-relaxed max-w-[290px] ${isGold ? 'text-black/80' : 'text-white/75'}`}>
-                    {card.desc}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* PHASE 6 — ABOUT THE PLATFORM (2-Column White + B&W Editorial Collage) */}
-      <section className="bg-white ax-section-pad">
         <div className="ax-container">
-          <div className="grid lg:grid-cols-12 gap-12 lg:gap-16 items-center">
-            <div className="lg:col-span-6 space-y-6 ax-reveal">
-              <h2 className="ax-section-title text-[#111111]">
-                One Workforce.
-                <br />
-                Four Countries.
-                <br />
-                <span className="text-[#FFB800]">Complete Control.</span>
-              </h2>
-              <p className="text-[16px] text-[#525252] leading-[1.75] max-w-[520px]">
-                AixoHR unifies employee profiles, biometric attendance terminals, multi-level leave approvals, and country-specific statutory payroll engines for India, Oman, Saudi Arabia, and the UAE.
+          <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            {/* Left Copy */}
+            <div className="lg:col-span-6 space-y-6">
+              <div className="ax-hero-in inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white border border-[#E5E7EB] shadow-[0_4px_14px_-6px_rgba(16,16,20,0.12)]">
+                <span className="flex items-center -space-x-1">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#D41473]" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#FF5C16]" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#FFB800]" />
+                </span>
+                <span className="text-[11.5px] font-bold uppercase tracking-[0.12em] text-[#101014]">
+                  Multi-Country HR &amp; Payroll
+                </span>
+              </div>
+
+              <h1 className="ax-hero-in ax-hero-title">
+                Where Every Team{' '}
+                <span className="ax-brand-text">Moves in Sync.</span>
+              </h1>
+
+              <p className="ax-hero-in text-[16px] sm:text-[18px] text-[#5F626E] leading-[1.65] max-w-[530px]">
+                Run employee onboarding, biometric attendance, multi-level leave approvals, and automated statutory payroll across India, Oman, Saudi Arabia, and the UAE.
               </p>
-              <div className="pt-2">
-                <a href="#platform" className="ax-btn-black">
-                  Explore Platform
+
+              <div className="ax-hero-in flex flex-wrap items-center gap-3.5 pt-1">
+                <button type="button" onClick={openSignIn} className="ax-btn-brand">
+                  Open HR Dashboard
                   <ArrowRight className="w-4 h-4" />
-                </a>
+                </button>
+                <button type="button" onClick={openSignIn} className="ax-btn-ghost-light">
+                  Employee Self-Service
+                </button>
+              </div>
+
+              <div className="ax-hero-in pt-2 flex flex-wrap items-center gap-3 text-[12.5px] font-semibold text-[#5F626E]">
+                <span className="text-[#101014] font-bold">Regions:</span>
+                {['India (INR)', 'Oman (OMR)', 'Saudi Arabia (SAR)', 'UAE (AED)'].map((r) => (
+                  <span key={r} className="px-2.5 py-1 rounded-[8px] bg-white border border-[#E5E7EB] text-[12px] text-[#101014]">
+                    {r}
+                  </span>
+                ))}
               </div>
             </div>
 
-            <div className="lg:col-span-6 relative ax-reveal">
-              <div className="relative mx-auto max-w-[460px]">
-                {/* Yellow offset architectural backdrop */}
-                <div aria-hidden="true" className="absolute -bottom-5 -right-5 w-2/3 h-2/3 bg-[#FFB800]" />
-                {/* Grayscale editorial photograph */}
-                <div className="relative aspect-[4/5] overflow-hidden bg-[#111111] border border-black/10">
-                  <img
-                    src="/assets/hero/aixohr-workforce-bw.jpg"
-                    alt="Modern workforce collaborating in office"
-                    loading="lazy"
-                    className="w-full h-full object-cover grayscale"
-                  />
-                  <div className="ax-halftone absolute inset-0 opacity-20 pointer-events-none" />
+            {/* Right — Interactive AixoHR Command Workbench */}
+            <div className="lg:col-span-6 ax-hero-in">
+              <div className="rounded-[24px] bg-white border border-[#E5E7EB] shadow-[0_32px_70px_-28px_rgba(16,16,20,0.22)] p-4 sm:p-6 space-y-5">
+                {/* Workbench Tabs */}
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB]">
+                  <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Interactive workspace preview">
+                    {HERO_VIEWS.map((v, idx) => {
+                      const active = idx === heroViewIdx;
+                      return (
+                        <button
+                          key={v.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          onClick={() => setHeroViewIdx(idx)}
+                          className={`px-3.5 py-1.5 rounded-[8px] text-[12.5px] font-bold transition-all cursor-pointer ${
+                            active
+                              ? 'bg-[#101014] text-white'
+                              : 'bg-[#F7F8FA] text-[#5F626E] hover:text-[#D41473]'
+                          }`}
+                        >
+                          {v.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <span className="ax-mono text-[10.5px] font-semibold text-[#D41473] hidden sm:inline">
+                    {heroView.badge}
+                  </span>
                 </div>
-                {/* Minimal layered biometric accent tag */}
-                <div className="absolute bottom-6 -left-4 sm:-left-8 bg-[#000000] text-white px-5 py-4 border border-[#FFB800]/60 flex items-center gap-3 shadow-[0_20px_40px_-16px_rgba(0,0,0,0.4)]">
-                  <Fingerprint className="w-7 h-7 text-[#FFB800]" strokeWidth={1.6} />
-                  <div>
-                    <div className="text-[12px] font-bold uppercase tracking-wider text-white">Biometric Ready</div>
-                    <div className="text-[11px] text-white/65 ax-mono">ZKTeco · Suprema · Hikvision</div>
+
+                {/* Live Interactive Panel */}
+                <div key={heroView.id} className="space-y-3.5 ax-panel-in">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-[18px] font-extrabold text-[#101014]">{heroView.headline}</h2>
+                    <span className="text-[11px] font-semibold text-[#5F626E]">Preview data</span>
+                  </div>
+                  <div className="space-y-2.5">
+                    {heroView.rows.map((row) => (
+                      <div
+                        key={row.title}
+                        className="rounded-[14px] bg-[#F7F8FA] border border-[#E5E7EB] px-4 py-3.5 flex items-center justify-between gap-3 hover:border-[#D41473]/40 transition-colors"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-[14px] font-bold text-[#101014] truncate">{row.title}</div>
+                          <div className="text-[12px] text-[#5F626E] mt-0.5 truncate">{row.meta}</div>
+                        </div>
+                        <span className={`px-2.5 py-1 rounded-full border text-[11px] font-bold shrink-0 ${TONE_CLASSES[row.tone]}`}>
+                          {row.tag}
+                        </span>
+                      </div>
+                    ))}
                   </div>
                 </div>
+
+                {/* Brand Progress Bar Footer */}
+                <div className="pt-2 flex items-center justify-between gap-3">
+                  <div className="flex-1 h-1.5 rounded-full bg-[#F2F4F7] overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all duration-500"
+                      style={{
+                        width: `${((heroViewIdx + 1) / HERO_VIEWS.length) * 100}%`,
+                        background: 'linear-gradient(90deg, #D41473, #FF5C16, #FFB800)',
+                      }}
+                    />
+                  </div>
+                  <span className="text-[11px] font-semibold text-[#5F626E] ax-mono">
+                    0{heroViewIdx + 1} / 0{HERO_VIEWS.length}
+                  </span>
+                </div>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* VERIFIED HORIZONTAL STATS BAR */}
-      <section ref={statsRef} className="bg-[#F5F6F8] border-y border-[#E5E5E5] py-14 sm:py-16">
-        <div className="ax-container">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
-            {STATS.map((s, idx) => (
-              <div key={s.key} className={`text-center lg:text-left ${idx > 0 ? 'lg:border-l lg:border-[#D4D4D4] lg:pl-8' : ''}`}>
-                <div className="text-[38px] sm:text-[48px] font-bold text-[#111111] leading-none ax-mono tracking-tight">
-                  {s.animate ? `${counters[s.key]}${s.suffix}` : s.display}
-                </div>
-                <div className="w-8 h-[3px] bg-[#FFB800] mx-auto lg:mx-0 my-3" />
-                <div className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#111111]">
-                  {s.label}
-                </div>
-                <div className="text-[12.5px] text-[#525252] mt-1">{s.sub}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* PHASE 7 — PURE BLACK MODULES SECTION + 3 CIRCULAR GRAYSCALE VISUALS */}
-      <section id="platform" className="bg-[#000000] text-white ax-section-pad">
-        <div className="ax-container space-y-16">
-          <div className="text-center max-w-[700px] mx-auto space-y-4 ax-reveal">
-            <h2 className="ax-section-title text-white">
-              Everything Your <span className="text-[#FFB800]">Workforce Needs.</span>
-            </h2>
-            <p className="text-[15px] text-white/70 leading-relaxed">
-              One connected architecture uniting employee data, payroll automation, and regional statutory compliance.
+      {/* 3. INTERACTIVE WORKFORCE LIFECYCLE RIBBON (#101014) */}
+      <section id="platform" className="bg-[#101014] text-white py-16 sm:py-20">
+        <div className="ax-container space-y-10">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 ax-reveal">
+            <div className="space-y-2">
+              <span className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#FFB800]">
+                Connected Lifecycle
+              </span>
+              <h2 className="ax-section-title text-white">
+                One Continuous HR Flow.
+              </h2>
+            </div>
+            <p className="text-[15px] text-white/65 max-w-[440px]">
+              Select any stage below to see how one employee record travels seamlessly from onboarding to payslip.
             </p>
           </div>
 
-          {/* 3 Circular Grayscale Visuals with Golden Handwritten Script */}
-          <div className="grid sm:grid-cols-3 gap-8 max-w-[900px] mx-auto ax-stagger-group">
-            {CIRCLE_PILLARS.map((c) => (
-              <div key={c.label} className="ax-stagger-item flex flex-col items-center text-center group">
-                <div className="relative w-48 h-48 sm:w-52 sm:h-52 rounded-full overflow-hidden border border-white/25 group-hover:border-[#FFB800] transition-colors">
-                  <img
-                    src={c.image}
-                    alt={c.label}
-                    loading="lazy"
-                    style={{ objectPosition: c.position }}
-                    className="w-full h-full object-cover grayscale contrast-115 group-hover:scale-105 transition-transform duration-500"
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            {LIFECYCLE_STEPS.map((st, idx) => {
+              const active = idx === activeLifeIdx;
+              return (
+                <button
+                  key={st.num}
+                  type="button"
+                  onClick={() => setActiveLifeIdx(idx)}
+                  className={`text-left rounded-[14px] p-4 border transition-all cursor-pointer ${
+                    active
+                      ? 'bg-[#1E1E28] border-[#D41473] shadow-[0_12px_28px_-14px_rgba(212,20,115,0.65)]'
+                      : 'bg-white/[0.03] border-white/10 hover:border-white/30'
+                  }`}
+                >
+                  <div className={`ax-mono text-[11px] font-bold ${active ? 'text-[#FFB800]' : 'text-white/45'}`}>
+                    {st.num}
+                  </div>
+                  <div className="text-[15px] font-bold text-white mt-2">{st.title}</div>
+                  <div
+                    className={`h-1 rounded-full mt-3 transition-all ${active ? 'w-full' : 'w-6 bg-white/15'}`}
+                    style={active ? { background: 'linear-gradient(90deg, #D41473, #FF5C16, #FFB800)' } : undefined}
                   />
-                  <div className="absolute inset-0 bg-black/45 flex items-center justify-center">
-                    <span className="ax-script text-[42px] sm:text-[46px] font-bold text-[#FFB800] leading-none -rotate-6 drop-shadow-[0_4px_12px_rgba(0,0,0,0.85)]">
-                      {c.label}
-                    </span>
-                  </div>
-                </div>
-                <p className="text-[13px] text-white/70 mt-4 font-medium">{c.sub}</p>
-              </div>
-            ))}
+                </button>
+              );
+            })}
           </div>
 
-          {/* 3x2 Outlined Dark Module Grid */}
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 ax-stagger-group">
-            {MODULE_CARDS.map((mod) => (
-              <a
-                key={mod.title}
-                href={mod.target}
-                className="ax-stagger-item ax-module-card p-8 flex flex-col justify-between min-h-[250px]"
+          <div
+            key={activeLife.num}
+            className="rounded-[18px] bg-[#18181F] border border-white/10 px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ax-panel-in"
+          >
+            <div className="flex items-start gap-4">
+              <span
+                className="w-10 h-10 rounded-[12px] shrink-0 flex items-center justify-center text-[13px] font-extrabold text-white ax-mono"
+                style={{ background: 'linear-gradient(115deg, #D41473, #FF5C16)' }}
               >
-                <div>
-                  <div className="ax-module-icon text-[#FFB800] mb-6">
-                    <mod.icon className="w-10 h-10" strokeWidth={1.5} />
-                  </div>
-                  <h3 className="text-[20px] font-semibold text-white mb-3">
-                    {mod.title}
-                  </h3>
-                  <p className="text-[14px] text-white/68 leading-relaxed">
-                    {mod.desc}
-                  </p>
-                </div>
-                <div className="mt-7 inline-flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.1em] text-[#FFB800] border-b border-white/30 pb-1.5 w-fit">
-                  Explore
-                  <ArrowRight className="ax-module-arrow w-4 h-4" />
-                </div>
-              </a>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* PHASE 8 — MASONRY PRODUCT SCREEN SHOWCASE (Grayscale -> Color on hover) */}
-      <section id="showcase" className="bg-white ax-section-pad">
-        <div className="ax-container space-y-12">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 ax-reveal">
-            <div className="space-y-3 max-w-[600px]">
-              <h2 className="ax-section-title text-[#111111]">
-                Product <span className="text-[#FFB800]">Showcase.</span>
-              </h2>
-              <p className="text-[15px] text-[#525252]">
-                Anonymized preview screens across the AixoHR platform. Hover or focus any module to inspect in full color.
-              </p>
+                {activeLife.num}
+              </span>
+              <div>
+                <div className="text-[16px] font-bold text-white">{activeLife.title} Stage</div>
+                <p className="text-[14px] text-white/70 mt-0.5">{activeLife.detail}</p>
+              </div>
             </div>
-            <button type="button" onClick={openSignIn} className="ax-btn-outline-dark shrink-0">
-              Open Workspace
-              <ArrowRight className="w-4 h-4" />
+            <button type="button" onClick={openSignIn} className="ax-btn-brand shrink-0">
+              Open Workspace <ArrowRight className="w-4 h-4" />
             </button>
           </div>
-
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {MASONRY_ITEMS.map((item) => (
-              <div
-                key={item.num}
-                tabIndex={0}
-                className="ax-masonry-card group border border-[#E5E5E5] hover:border-[#FFB800] bg-[#F5F6F8] overflow-hidden transition-colors focus:outline-none focus:ring-2 focus:ring-[#FFB800]"
-              >
-                <div className="ax-masonry-media p-4">
-                  <DeviceFrame title={item.tag} url={item.url} dark={item.dark}>
-                    <MockupScreen variant={item.variant} dark={item.dark} />
-                  </DeviceFrame>
-                </div>
-                <div className="px-5 py-4 bg-white border-t border-[#E5E5E5] flex items-center justify-between gap-3">
-                  <div>
-                    <div className="ax-mono text-[11px] font-semibold text-[#737373]">
-                      {item.num} · {item.tag}
-                    </div>
-                    <div className="text-[16px] font-semibold text-[#111111]">
-                      {item.title}
-                    </div>
-                  </div>
-                  <ArrowRight className="ax-masonry-arrow w-4 h-4 text-[#111111] group-hover:text-[#FFB800]" />
-                </div>
-              </div>
-            ))}
-          </div>
         </div>
       </section>
 
-      {/* PHASE 9 — MULTI-COUNTRY COMPLIANCE (Dark Map + Glowing Gold Arcs) */}
-      <section id="compliance" className="bg-[#000000] text-white ax-section-pad">
-        <div className="ax-container space-y-12">
+      {/* 4. ORIGINAL PAYROLL PROCESSING VISUALIZER (#FFFFFF) */}
+      <section id="payroll" className="bg-white ax-section-pad border-b border-[#E5E7EB]">
+        <div className="ax-container space-y-10">
           <div className="grid lg:grid-cols-12 gap-6 items-end ax-reveal">
-            <div className="lg:col-span-7 space-y-3">
-              <h2 className="ax-section-title text-white">
-                Multi-Country <span className="text-[#FFB800]">Compliance.</span>
+            <div className="lg:col-span-7 space-y-2.5">
+              <span className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#D41473]">
+                Automated Payroll Engine
+              </span>
+              <h2 className="ax-section-title text-[#101014]">
+                Inputs In. <span className="ax-brand-text">Compliant Payslips Out.</span>
               </h2>
             </div>
             <div className="lg:col-span-5">
-              <p className="text-[15px] text-white/70 leading-relaxed">
-                Select India, Oman, Saudi Arabia, or the UAE to inspect verified statutory rules and payroll exports.
+              <p className="text-[15.5px] text-[#5F626E] leading-relaxed">
+                Switch countries to inspect pre-built statutory rules, bank WPS output formats, and sample anonymized payslip breakdowns.
+              </p>
+            </div>
+          </div>
+
+          <div className="ax-reveal">
+            <PayrollFlowVisualizer />
+          </div>
+        </div>
+      </section>
+
+      {/* 5. BIOMETRIC & ATTENDANCE SYNC STUDIO (#101014) */}
+      <section id="attendance" className="bg-[#101014] text-white ax-section-pad">
+        <div className="ax-container grid lg:grid-cols-12 gap-12 items-center">
+          <div className="lg:col-span-5 flex items-center justify-center ax-reveal">
+            <div className="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center">
+              <div aria-hidden="true" className="ax-bio-ring absolute inset-0 rounded-full border border-[#D41473]/45" />
+              <div aria-hidden="true" className="ax-bio-ring-2 absolute inset-4 rounded-full border border-[#FF5C16]/40" />
+              <div className="relative w-44 h-44 rounded-[36px] bg-[#18181F] border border-white/15 flex items-center justify-center overflow-hidden shadow-[0_24px_60px_-20px_rgba(212,20,115,0.5)]">
+                <Fingerprint className="w-20 h-20 text-[#D41473]" strokeWidth={1.5} />
+                <div
+                  aria-hidden="true"
+                  className="ax-bio-scan-line absolute left-5 right-5 h-[2.5px] rounded-full"
+                  style={{
+                    background: 'linear-gradient(90deg, transparent, #FF5C16, #FFB800, #FF5C16, transparent)',
+                    boxShadow: '0 0 14px rgba(255,92,22,0.85)',
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="lg:col-span-7 space-y-6 ax-reveal">
+            <span className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#FF5C16]">
+              Biometric Attendance
+            </span>
+            <h2 className="ax-section-title text-white">
+              Every Punch Synced. Zero Manual Reconciliation.
+            </h2>
+            <p className="text-[15.5px] text-white/70 leading-relaxed max-w-[540px]">
+              Bridge hardware biometric terminals directly with mobile GPS check-ins, automated shifts, break policies, and overtime entries.
+            </p>
+            <div className="grid sm:grid-cols-2 gap-3.5 pt-2">
+              {[
+                { name: 'ZKTeco Terminals', desc: 'ADMS / push sync directly into shift logs.', dot: '#D41473' },
+                { name: 'Suprema BioStar', desc: 'Connected device bridge for enterprise sites.', dot: '#FF5C16' },
+                { name: 'Hikvision Access', desc: 'Access control punches mapped to attendance.', dot: '#FFB800' },
+                { name: 'Flutter GPS Check-In', desc: 'Remote & field staff clock-in via Mobile ESS v1.', dot: '#D41473' },
+              ].map((d) => (
+                <div key={d.name} className="rounded-[14px] bg-[#18181F] border border-white/10 p-4 space-y-1.5">
+                  <div className="flex items-center gap-2 text-[14.5px] font-bold text-white">
+                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: d.dot }} />
+                    {d.name}
+                  </div>
+                  <p className="text-[12.5px] text-white/60 leading-snug">{d.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. MULTI-COUNTRY WORKFORCE CORRIDOR (#F7F8FA) */}
+      <section id="compliance" className="bg-[#F7F8FA] ax-section-pad">
+        <div className="ax-container space-y-10">
+          <div className="grid lg:grid-cols-12 gap-6 items-end ax-reveal">
+            <div className="lg:col-span-7 space-y-2.5">
+              <span className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#D41473]">
+                Regional Compliance
+              </span>
+              <h2 className="ax-section-title text-[#101014]">
+                Built for India &amp; <span className="ax-brand-text">GCC Entities.</span>
+              </h2>
+            </div>
+            <div className="lg:col-span-5">
+              <p className="text-[15.5px] text-[#5F626E] leading-relaxed">
+                Click any marker or country badge to inspect verified statutory rules and payroll exports.
               </p>
             </div>
           </div>
@@ -691,82 +635,104 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
         </div>
       </section>
 
-      {/* WORKFLOW TIMELINE (Light monochrome editorial grid) */}
-      <section id="workflows" className="bg-white ax-section-pad border-b border-[#E5E5E5]">
-        <div className="ax-container space-y-12">
-          <div className="text-center max-w-[680px] mx-auto space-y-3 ax-reveal">
-            <h2 className="ax-section-title text-[#111111]">
-              From Onboarding to <span className="text-[#FFB800]">Payroll.</span>
-            </h2>
-            <p className="text-[15px] text-[#525252]">
-              Six connected stages running inside one auditable HR backbone.
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 ax-stagger-group">
-            {WORKFLOW_STEPS.map((st) => (
-              <div
-                key={st.num}
-                className="ax-stagger-item border border-[#E5E5E5] hover:border-[#FFB800] bg-white p-7 transition-colors"
-              >
-                <div className="flex items-center justify-between mb-5">
-                  <span className="inline-flex items-center justify-center w-10 h-10 bg-[#000000] text-[#FFB800] ax-mono text-[13px] font-bold">
-                    {st.num}
-                  </span>
-                  <ChevronRight className="w-4 h-4 text-[#737373]" />
-                </div>
-                <h3 className="text-[19px] font-semibold text-[#111111] mb-2">{st.title}</h3>
-                <p className="text-[14px] text-[#525252] leading-relaxed">{st.desc}</p>
+      {/* 7. VERIFIED CAPABILITIES BAR (#FFFFFF) */}
+      <section ref={statsRef} className="bg-white border-y border-[#E5E7EB] py-14 sm:py-16">
+        <div className="ax-container grid grid-cols-2 lg:grid-cols-4 gap-8">
+          {STATS.map((s, idx) => (
+            <div key={s.key} className={idx > 0 ? 'lg:border-l lg:border-[#E5E7EB] lg:pl-8' : ''}>
+              <div className="text-[38px] sm:text-[46px] font-extrabold text-[#101014] ax-mono leading-none tracking-tight">
+                {s.animate ? `${counters[s.key]}${s.suffix}` : s.display}
               </div>
-            ))}
-          </div>
+              <div className="w-8 h-1 rounded-full my-3" style={{ backgroundColor: s.accent }} />
+              <div className="text-[14.5px] font-bold text-[#101014]">{s.label}</div>
+              <div className="text-[12.5px] text-[#5F626E] mt-0.5">{s.sub}</div>
+            </div>
+          ))}
         </div>
       </section>
 
-      {/* MOBILE ESS SECTION */}
-      <section id="mobile" className="bg-[#0A0A0A] text-white ax-section-pad">
+      {/* 8. FLUTTER MOBILE ESS v1 SHOWCASE (#101014) */}
+      <section id="mobile" className="bg-[#101014] text-white ax-section-pad overflow-x-clip">
         <div className="ax-container grid lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-6 space-y-6 ax-reveal">
+            <span className="inline-flex items-center gap-2 text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#FFB800]">
+              <Smartphone className="w-4 h-4" /> Mobile Employee Self-Service
+            </span>
             <h2 className="ax-section-title text-white">
-              Flutter Mobile <span className="text-[#FFB800]">ESS v1.</span>
+              Connected HR in Every Pocket.
             </h2>
-            <p className="text-[15px] sm:text-[16px] text-white/75 leading-relaxed max-w-[500px]">
-              Give every employee direct mobile access to GPS attendance check-ins, leave requests, payslips, and profile records connected over REST API v1.
+            <p className="text-[15.5px] text-white/70 leading-relaxed max-w-[500px]">
+              The Flutter Mobile ESS v1 app links directly to your live REST API v1 backend for attendance punches, leave requests, payslips, and employee profile viewing.
             </p>
-            <div className="grid grid-cols-2 gap-3 max-w-[420px] pt-1">
+            <div className="grid grid-cols-2 gap-3 max-w-[440px]">
               {[
-                { icon: Clock, text: 'Attendance Logs' },
-                { icon: CalendarDays, text: 'Leave Requests' },
-                { icon: Wallet, text: 'Monthly Payslips' },
-                { icon: Users, text: 'Employee Profile' },
-              ].map((f) => (
-                <div key={f.text} className="border border-white/15 bg-white/[0.03] px-4 py-3 flex items-center gap-2.5 text-[13px] font-medium text-white/90">
-                  <f.icon className="w-4 h-4 text-[#FFB800] shrink-0" />
-                  <span>{f.text}</span>
+                { icon: Clock, label: 'Attendance Logs' },
+                { icon: CalendarDays, label: 'Leave Requests' },
+                { icon: FileText, label: 'Monthly Payslips' },
+                { icon: Users, label: 'Employee Profile' },
+              ].map((it) => (
+                <div key={it.label} className="rounded-[12px] bg-[#18181F] border border-white/10 px-4 py-3 flex items-center gap-2.5 text-[13.5px] font-semibold">
+                  <it.icon className="w-4 h-4 text-[#FF5C16] shrink-0" />
+                  <span>{it.label}</span>
                 </div>
               ))}
             </div>
-            <div className="pt-2">
-              <button type="button" onClick={openSignIn} className="ax-btn-gold">
-                Employee Self-Service
-                <ArrowRight className="w-4 h-4" />
+            <div className="pt-1">
+              <button type="button" onClick={openSignIn} className="ax-btn-brand">
+                Employee Self-Service <ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </div>
+
           <div className="lg:col-span-6 flex justify-center ax-reveal">
-            <SmartphoneEssMockup />
+            <div className="relative w-[278px] sm:w-[300px] ax-soft-bob">
+              <div
+                aria-hidden="true"
+                className="absolute -inset-8 rounded-full blur-3xl opacity-35 pointer-events-none"
+                style={{ background: 'radial-gradient(circle, #D41473, #FF5C16 55%, transparent 74%)' }}
+              />
+              <div className="relative rounded-[38px] p-3 bg-[#18181F] border border-white/18 shadow-[0_32px_70px_-20px_rgba(0,0,0,0.75)]">
+                <div className="w-20 h-1 rounded-full bg-white/18 mx-auto mb-3 mt-1" />
+                <div className="rounded-[28px] bg-[#101014] border border-white/10 p-5 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[13px] font-bold text-white">aixohr Mobile</span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#D41473]/25 text-[#FFB800] ax-mono">v1</span>
+                  </div>
+                  <div className="rounded-[16px] p-4 text-white" style={{ background: 'linear-gradient(120deg, #D41473, #FF5C16)' }}>
+                    <div className="text-[10.5px] font-semibold opacity-85">Live Status</div>
+                    <div className="text-[19px] font-extrabold mt-0.5">Clocked In · 09:02</div>
+                    <div className="text-[11px] opacity-90 flex items-center gap-1 mt-1">
+                      <CheckCircle2 className="w-3.5 h-3.5" /> GPS verified
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {[
+                      { icon: CalendarDays, label: 'Leave', val: '2-Stage' },
+                      { icon: Wallet, label: 'Payslip', val: 'PDF Ready' },
+                    ].map((tile) => (
+                      <div key={tile.label} className="rounded-[12px] bg-white/[0.05] border border-white/10 p-3">
+                        <tile.icon className="w-4 h-4 text-[#FFB800]" />
+                        <div className="text-[10px] text-white/55 mt-2">{tile.label}</div>
+                        <div className="text-[12px] font-bold text-white">{tile.val}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* CAREERS */}
-      <section id="careers" className="bg-[#F5F6F8] ax-section-pad border-b border-[#E5E5E5]">
+      {/* 9. CAREERS */}
+      <section id="careers" className="bg-[#F7F8FA] ax-section-pad border-b border-[#E5E7EB]">
         <div className="ax-container space-y-10">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 ax-reveal">
-            <h2 className="ax-section-title text-[#111111]">
-              Open <span className="text-[#FFB800]">Positions.</span>
-            </h2>
-            <p className="text-[15px] text-[#525252]">
+            <div>
+              <span className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#D41473]">Careers</span>
+              <h2 className="ax-section-title text-[#101014] mt-1">Open Positions.</h2>
+            </div>
+            <p className="text-[15px] text-[#5F626E]">
               Candidates apply directly into the AixoHR Recruitment Pipeline.
             </p>
           </div>
@@ -774,70 +740,79 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
           {jobs.length > 0 ? (
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
               {jobs.map((job) => (
-                <div key={job.id} className="bg-white border border-[#E5E5E5] hover:border-[#FFB800] p-7 flex flex-col justify-between transition-colors">
+                <div key={job.id} className="rounded-[18px] bg-white border border-[#E5E7EB] hover:border-[#D41473] p-6 flex flex-col justify-between transition-colors shadow-[0_6px_22px_-16px_rgba(16,16,20,0.2)]">
                   <div>
-                    <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider mb-4">
-                      <span className="inline-flex items-center gap-1.5 text-[#111111]">
-                        <Briefcase className="w-3.5 h-3.5 text-[#FFB800]" /> {job.no_of_recruitment} Open
+                    <div className="flex items-center justify-between text-[11.5px] font-bold uppercase tracking-wider mb-3">
+                      <span className="inline-flex items-center gap-1.5 text-[#D41473]">
+                        <Briefcase className="w-3.5 h-3.5" /> {job.no_of_recruitment} Open
                       </span>
-                      <span className="inline-flex items-center gap-1.5 text-[#525252]">
+                      <span className="inline-flex items-center gap-1.5 text-[#5F626E]">
                         <MapPin className="w-3.5 h-3.5" /> {job.location}
                       </span>
                     </div>
-                    <h3 className="text-[19px] font-semibold text-[#111111]">{job.name}</h3>
-                    <p className="text-[14px] text-[#525252] mt-2 leading-relaxed">{job.description}</p>
+                    <h3 className="text-[19px] font-extrabold text-[#101014]">{job.name}</h3>
+                    <p className="text-[14px] text-[#5F626E] mt-2 leading-relaxed">{job.description}</p>
                   </div>
-                  <button type="button" onClick={() => setApplyJob(job)} className="ax-btn-gold w-full mt-6">
+                  <button type="button" onClick={() => setApplyJob(job)} className="ax-btn-brand w-full mt-6">
                     Apply Now <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
               ))}
             </div>
           ) : (
-            <div className="bg-white border border-[#E5E5E5] p-10 text-center space-y-2">
-              <div className="text-[17px] font-semibold text-[#111111]">No open roles listed right now</div>
-              <p className="text-[14px] text-[#525252]">Published positions from the AixoHR Recruitment Pipeline appear here automatically.</p>
+            <div className="rounded-[18px] bg-white border border-[#E5E7EB] p-10 text-center space-y-2">
+              <div className="text-[17px] font-bold text-[#101014]">No open roles listed right now</div>
+              <p className="text-[14px] text-[#5F626E]">Published positions from the AixoHR Recruitment Pipeline appear here automatically.</p>
             </div>
           )}
         </div>
       </section>
 
-      {/* FAQ */}
+      {/* 10. FAQ */}
       <section id="faq" className="bg-white ax-section-pad">
         <div className="ax-container grid lg:grid-cols-12 gap-12 items-start">
           <div className="lg:col-span-5 space-y-4 ax-reveal">
-            <h2 className="ax-section-title text-[#111111]">
-              Frequently Asked <span className="text-[#FFB800]">Questions.</span>
+            <span className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#FF5C16]">FAQ</span>
+            <h2 className="ax-section-title text-[#101014]">
+              Questions Before You <span className="ax-brand-text">Get Started.</span>
             </h2>
-            <p className="text-[15px] text-[#525252] leading-relaxed">
+            <p className="text-[15px] text-[#5F626E] leading-relaxed">
               Verified answers about AixoHR payroll rules, biometric integrations, and multi-entity workflows.
             </p>
             <div className="pt-2">
-              <button type="button" onClick={openSignIn} className="ax-btn-black">
-                Open HR Dashboard
-                <ArrowRight className="w-4 h-4" />
+              <button type="button" onClick={openSignIn} className="ax-btn-brand">
+                Open HR Dashboard <ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </div>
 
-          <div className="lg:col-span-7 divide-y divide-[#E5E5E5] border-y border-[#E5E5E5] ax-reveal">
+          <div className="lg:col-span-7 space-y-3 ax-reveal">
             {FAQS.map((item, idx) => {
               const isOpen = idx === openFaqIdx;
               return (
-                <div key={item.q}>
+                <div
+                  key={item.q}
+                  className={`rounded-[16px] border transition-colors ${
+                    isOpen ? 'bg-[#F7F8FA] border-[#D41473]/35' : 'bg-white border-[#E5E7EB] hover:border-[#CFD4DC]'
+                  }`}
+                >
                   <button
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => setOpenFaqIdx(isOpen ? -1 : idx)}
-                    className="w-full py-5 flex items-center justify-between gap-4 text-left cursor-pointer"
+                    className="w-full px-6 py-4.5 flex items-center justify-between gap-4 text-left cursor-pointer"
                   >
-                    <span className="text-[16px] font-semibold text-[#111111]">{item.q}</span>
-                    <span className={`w-8 h-8 flex items-center justify-center shrink-0 transition-colors ${isOpen ? 'bg-[#FFB800] text-black' : 'bg-[#F5F6F8] text-[#111111]'}`}>
+                    <span className="text-[15.5px] font-bold text-[#101014]">{item.q}</span>
+                    <span
+                      className={`w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0 transition-colors ${
+                        isOpen ? 'bg-[#D41473] text-white' : 'bg-[#F2F4F7] text-[#101014]'
+                      }`}
+                    >
                       {isOpen ? <Minus className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
                     </span>
                   </button>
                   <div className={`ax-accordion-body ${isOpen ? 'is-open' : ''}`}>
-                    <div className="ax-accordion-inner pb-5 text-[14.5px] text-[#525252] leading-relaxed">
+                    <div className="ax-accordion-inner px-6 pb-5 text-[14.5px] text-[#5F626E] leading-relaxed">
                       {item.a}
                     </div>
                   </div>
@@ -848,18 +823,25 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
         </div>
       </section>
 
-      {/* DARK FOOTER */}
-      <footer className="ax-footer bg-[#000000] text-white/75 pt-16 pb-10 border-t border-white/10">
+      {/* 11. ORIGINAL AIXOHR FOOTER (#101014) */}
+      <footer className="ax-footer bg-[#101014] text-white/75 pt-16 pb-10 border-t border-white/10">
         <div className="ax-container space-y-12">
           <div className="grid md:grid-cols-12 gap-10">
             <div className="md:col-span-5 space-y-4">
               <Logo variant="full" height={34} surface="dark" />
               <p className="text-[14px] text-white/60 leading-relaxed max-w-sm">
-                Unified multi-country HR, biometric attendance, multi-level leave approvals, and automated statutory payroll for India, Oman, Saudi Arabia, and the UAE.
+                Original multi-country HR, biometric attendance, multi-level leave approvals, and automated statutory payroll built for modern teams.
               </p>
+              <div className="flex items-center gap-2 pt-1">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#D41473]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#FF5C16]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#FFB800]" />
+                <span className="text-[12px] text-white/55 ml-1">IN · OM · SA · AE</span>
+              </div>
             </div>
+
             <div className="md:col-span-3 space-y-3">
-              <div className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#FFB800]">Platform</div>
+              <div className="text-[12px] font-bold uppercase tracking-[0.14em] text-white">Platform</div>
               <ul className="space-y-2.5 text-[14px]">
                 {NAV_LINKS.map((nav) => (
                   <li key={nav.href}>
@@ -868,8 +850,9 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
                 ))}
               </ul>
             </div>
+
             <div className="md:col-span-4 space-y-3">
-              <div className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#FFB800]">Workspace</div>
+              <div className="text-[12px] font-bold uppercase tracking-[0.14em] text-white">Access</div>
               <ul className="space-y-2.5 text-[14px]">
                 <li>
                   <button type="button" onClick={openSignIn} className="hover:text-[#FFB800] transition-colors cursor-pointer">
@@ -886,14 +869,14 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
             </div>
           </div>
 
-          <div className="pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-[12px] text-white/55">
+          <div className="pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-[12px] text-white/50">
             <span>© {new Date().getFullYear()} aixohr. Multi-Country Enterprise HR &amp; Payroll.</span>
-            <span className="ax-mono text-[#FFB800]">India · Oman · Saudi Arabia · UAE</span>
+            <span className="ax-mono">REST API v1 · Multi-Entity</span>
           </div>
         </div>
       </footer>
 
-      {/* Two-Column Black, White & Gold Login Wizard */}
+      {/* Original AixoHR Login Wizard */}
       <LoginModal
         open={showLogin}
         onClose={() => setShowLogin(false)}
@@ -917,7 +900,7 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
       >
         <form onSubmit={handleApply} className="p-6 space-y-4">
           {appliedMsg ? (
-            <div className="p-4 bg-[var(--success-soft)] border border-[var(--success-border)] text-[var(--success-text)] text-[14px] rounded-[8px] font-bold">
+            <div className="p-4 bg-[var(--success-soft)] border border-[var(--success-border)] text-[var(--success-text)] text-[14px] rounded-[10px] font-bold">
               {appliedMsg}
             </div>
           ) : (

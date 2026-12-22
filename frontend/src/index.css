@@ -2,7 +2,7 @@
 @import "./styles/tokens.css";
 
 @theme inline {
-  --font-sans: 'Poppins', 'Noto Sans Arabic', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', 'Noto Sans Arabic', system-ui, -apple-system, sans-serif;
   --font-mono: 'IBM Plex Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --color-brand-magenta: var(--brand-magenta);
@@ -104,27 +104,29 @@ textarea:focus {
   cursor: not-allowed;
 }
 .ax-btn-primary {
-  background: #FFB800;
-  border: 1px solid #FFB800;
-  color: #000000;
-  border-radius: 8px;
-  transition: transform 180ms var(--ease-out), background-color 180ms var(--ease-out);
+  background: var(--brand-gradient-btn);
+  border: 1px solid transparent;
+  color: #FFFFFF;
+  border-radius: 10px;
+  box-shadow: 0 8px 20px -8px rgba(212, 20, 115, 0.45);
+  transition: transform 180ms var(--ease-out), box-shadow 180ms var(--ease-out), filter 180ms var(--ease-out);
 }
 .ax-btn-primary:hover:not(:disabled) {
   transform: translateY(-2px);
-  background: #FF9700;
-  border-color: #FF9700;
+  box-shadow: 0 12px 24px -8px rgba(212, 20, 115, 0.55);
+  filter: brightness(1.04);
 }
 .ax-btn-secondary {
   background-color: var(--bg);
   border: 1px solid var(--border-strong);
   color: var(--ink);
-  border-radius: 8px;
+  border-radius: 10px;
   transition: transform 180ms var(--ease-out), border-color 180ms var(--ease-out), background-color 180ms var(--ease-out);
 }
 .ax-btn-secondary:hover:not(:disabled) {
   background-color: var(--bg-soft);
-  border-color: #FFB800;
+  border-color: #D41473;
+  color: #D41473;
   transform: translateY(-1px);
 }
 .ax-btn-ghost {
@@ -203,10 +205,10 @@ select:not(.ax-pill-input) {
 }
 
 .o_btn_primary {
-  background: #FFB800;
-  color: #000000;
-  border: 1px solid #FFB800;
-  border-radius: 8px;
+  background: var(--brand-gradient-btn);
+  color: #FFFFFF;
+  border: 1px solid transparent;
+  border-radius: 10px;
   font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 700;
@@ -216,13 +218,12 @@ select:not(.ax-pill-input) {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  transition: transform 180ms var(--ease-out), background-color 180ms var(--ease-out);
+  transition: transform 180ms var(--ease-out), filter 180ms var(--ease-out);
   cursor: pointer;
 }
 .o_btn_primary:hover:not(:disabled) {
   transform: translateY(-1px);
-  background: #FF9700;
-  border-color: #FF9700;
+  filter: brightness(1.05);
 }
 .o_btn_primary:disabled {
   opacity: 0.5;
@@ -657,17 +658,17 @@ select:not(.ax-pill-input) {
   animation: ax-login-float 5.5s ease-in-out infinite;
 }
 
-/* Always-dark matte black enterprise sidebar styling */
+/* Original AixoHR #101014 enterprise sidebar */
 .ax-dark-sidebar {
-  background-color: #000000;
+  background-color: #101014;
   color: rgba(255, 255, 255, 0.72);
-  border-right: 1px solid rgba(255, 255, 255, 0.1);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .ax-dark-sidebar .nx-sidebar-item {
   position: relative;
   min-height: 42px;
-  border-radius: 8px;
+  border-radius: 10px;
   color: rgba(255, 255, 255, 0.72) !important;
   background: transparent;
   font-weight: 500;
@@ -675,15 +676,15 @@ select:not(.ax-pill-input) {
 }
 
 .ax-dark-sidebar .nx-sidebar-item:hover {
-  background: rgba(255, 255, 255, 0.08) !important;
+  background: rgba(255, 255, 255, 0.07) !important;
   color: #FFFFFF !important;
 }
 
 .ax-dark-sidebar .nx-sidebar-item.active {
-  background: #FFB800 !important;
-  color: #000000 !important;
+  background: linear-gradient(115deg, #D41473 0%, #FF5C16 100%) !important;
+  color: #FFFFFF !important;
   font-weight: 700;
-  box-shadow: none;
+  box-shadow: 0 8px 20px -10px rgba(212, 20, 115, 0.65);
 }
 
 .ax-dark-sidebar .nx-sidebar-item.active::before {
@@ -692,9 +693,9 @@ select:not(.ax-pill-input) {
 
 .ax-dark-sidebar .ax-sidebar-toggle {
   color: rgba(255, 255, 255, 0.7);
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
   width: 34px;
   height: 34px;
   display: inline-flex;
@@ -705,23 +706,23 @@ select:not(.ax-pill-input) {
 }
 
 .ax-dark-sidebar .ax-sidebar-toggle:hover {
-  background: #FFB800;
-  color: #000000;
-  border-color: #FFB800;
+  background: #D41473;
+  color: #FFFFFF;
+  border-color: #D41473;
 }
 
 /* White input lock inside LoginModal right panel even if dark mode is active */
 .ax-login-white-panel input {
   background-color: #FFFFFF !important;
-  color: #111111 !important;
-  border-color: #E5E5E5 !important;
+  color: #101014 !important;
+  border-color: #E5E7EB !important;
 }
 .ax-login-white-panel input:focus {
-  border-color: #FFB800 !important;
-  box-shadow: 0 0 0 3px rgba(255, 184, 0, 0.22) !important;
+  border-color: #D41473 !important;
+  box-shadow: 0 0 0 4px rgba(212, 20, 115, 0.14) !important;
 }
 .ax-login-white-panel input::placeholder {
-  color: #737373 !important;
+  color: #7D8291 !important;
 }
 
 @media print {

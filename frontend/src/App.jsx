@@ -609,7 +609,7 @@ export default function App() {
                 }}
                 aria-label={user.name ? `User menu (${user.name})` : 'User menu'}
                 title={user.name || 'User menu'}
-                className="w-10 h-10 rounded-full bg-[#FFB800] hover:bg-[#FF9700] text-[#000000] font-bold text-[14px] leading-none flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                className="w-10 h-10 rounded-full bg-[#D41473] hover:bg-[#B81063] text-white font-bold text-[14px] leading-none flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
                 {(user.name || 'U')[0].toUpperCase()}
               </button>

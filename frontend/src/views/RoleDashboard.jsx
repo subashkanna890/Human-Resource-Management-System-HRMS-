@@ -39,24 +39,19 @@ function WelcomeBanner({ user, subtitle, actionLabel, onAction }) {
   });
   const firstName = (user?.name || 'there').split(' ')[0];
   return (
-    <div className="relative overflow-hidden rounded-[12px] bg-[#000000] text-white px-6 py-6 sm:px-8 sm:py-7 flex flex-col sm:flex-row sm:items-center justify-between gap-6 border border-white/10">
-      <img
-        src="/assets/hero/aixohr-hero-bg.jpg"
-        alt=""
-        aria-hidden="true"
-        className="absolute inset-0 w-full h-full object-cover opacity-22 grayscale pointer-events-none"
-      />
+    <div className="relative overflow-hidden rounded-[18px] bg-[#101014] text-white px-6 py-6 sm:px-8 sm:py-7 flex flex-col sm:flex-row sm:items-center justify-between gap-6 border border-white/10 shadow-[0_18px_40px_-20px_rgba(16,16,20,0.45)]">
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-r from-black via-black/85 to-black/60 pointer-events-none"
+        className="absolute -top-20 -right-12 w-64 h-64 rounded-full blur-3xl opacity-30 pointer-events-none"
+        style={{ background: 'radial-gradient(circle, #D41473 0%, #FF5C16 55%, transparent 72%)' }}
       />
       <div className="relative z-10 space-y-1.5 min-w-0">
         <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#FFB800]">
           {todayLabel}
         </div>
-        <h2 className="text-[24px] sm:text-[28px] font-bold tracking-[-0.025em] leading-tight text-white">
+        <h2 className="text-[24px] sm:text-[28px] font-extrabold tracking-[-0.03em] leading-tight text-white">
           {greetingText()},{' '}
-          <span className="text-[#FFB800]">
+          <span className="bg-gradient-to-r from-[#D41473] via-[#FF5C16] to-[#FFB800] bg-clip-text text-transparent">
             {firstName}
           </span>
         </h2>
@@ -70,7 +65,8 @@ function WelcomeBanner({ user, subtitle, actionLabel, onAction }) {
           <button
             type="button"
             onClick={onAction}
-            className="inline-flex items-center gap-2 min-h-[42px] px-5 rounded-[8px] text-[13px] font-bold bg-[#FFB800] hover:bg-[#FF9700] text-[#000000] hover:-translate-y-[2px] transition-all cursor-pointer"
+            className="inline-flex items-center gap-2 min-h-[42px] px-5 rounded-[10px] text-[13px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(212,20,115,0.65)] hover:-translate-y-[2px] hover:brightness-105 transition-all cursor-pointer"
+            style={{ background: 'linear-gradient(115deg, #D41473, #FF5C16)' }}
           >
             {actionLabel} <ArrowRight className="w-4 h-4" strokeWidth={2} />
           </button>
@@ -529,10 +525,10 @@ export default function RoleDashboard({ user, data, refresh, notify, navigateTo,
       />
       {data?.kpis && (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
-          <KpiCard featured label={t.totalEmployees} value={data.kpis.total_employees} sub="Active workforce" icon={Users} onClick={() => navigateTo('employees')} />
-          <KpiCard label={t.presentToday} value={data.kpis.present_today} sub="Checked in now" icon={Clock} onClick={() => navigateTo('attendance')} />
-          <KpiCard label={t.pendingLeaves} value={data.kpis.pending_leaves} sub="Awaiting HR approval" icon={CalendarDays} onClick={() => navigateTo('timeoff')} />
-          <KpiCard label={t.payslipsGenerated} value={data.kpis.total_payslips} sub="4-country payroll" icon={Wallet} onClick={() => navigateTo('payroll')} />
+          <KpiCard featured label={t.totalEmployees} value={data.kpis.total_employees} sub="Active workforce" icon={Users} accent="magenta" onClick={() => navigateTo('employees')} />
+          <KpiCard label={t.presentToday} value={data.kpis.present_today} sub="Checked in now" icon={Clock} accent="orange" onClick={() => navigateTo('attendance')} />
+          <KpiCard label={t.pendingLeaves} value={data.kpis.pending_leaves} sub="Awaiting HR approval" icon={CalendarDays} accent="gold" onClick={() => navigateTo('timeoff')} />
+          <KpiCard label={t.payslipsGenerated} value={data.kpis.total_payslips} sub="4-country payroll" icon={Wallet} accent="magenta" onClick={() => navigateTo('payroll')} />
         </div>
       )}
 
@@ -550,10 +546,10 @@ export default function RoleDashboard({ user, data, refresh, notify, navigateTo,
           </div>
           <div className="space-y-4">
             {[
-              { code: 'IN', name: 'India (INR)', count: employees.filter((e) => e.country_code === 'IN').length, color: 'bg-[#FFB800]' },
-              { code: 'OM', name: 'Oman (OMR)', count: employees.filter((e) => e.country_code === 'OM').length, color: 'bg-[#111111]' },
-              { code: 'SA', name: 'Saudi Arabia (SAR)', count: employees.filter((e) => e.country_code === 'SA').length, color: 'bg-[#737373]' },
-              { code: 'AE', name: 'United Arab Emirates (AED)', count: employees.filter((e) => e.country_code === 'AE').length, color: 'bg-[#A3A3A3]' },
+              { code: 'IN', name: 'India (INR)', count: employees.filter((e) => e.country_code === 'IN').length, color: 'bg-[#D41473]' },
+              { code: 'OM', name: 'Oman (OMR)', count: employees.filter((e) => e.country_code === 'OM').length, color: 'bg-[#FF5C16]' },
+              { code: 'SA', name: 'Saudi Arabia (SAR)', count: employees.filter((e) => e.country_code === 'SA').length, color: 'bg-[#FFB800]' },
+              { code: 'AE', name: 'United Arab Emirates (AED)', count: employees.filter((e) => e.country_code === 'AE').length, color: 'bg-[#101014]' },
             ].map((r) => (
               <div key={r.code} className="space-y-2">
                 <div className="flex justify-between text-[14px]">
