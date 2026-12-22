@@ -23,6 +23,8 @@ export default function LoginModal({
   const [showPwd, setShowPwd] = useState(false);
   const emailInputRef = useRef(null);
   const lastFocusRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
@@ -35,7 +37,7 @@ export default function LoginModal({
     }, 80);
 
     const onKey = (e) => {
-      if (e.key === 'Escape') onClose?.();
+      if (e.key === 'Escape') onCloseRef.current?.();
     };
     window.addEventListener('keydown', onKey);
 
@@ -45,7 +47,7 @@ export default function LoginModal({
       window.removeEventListener('keydown', onKey);
       lastFocusRef.current?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
@@ -71,11 +73,21 @@ export default function LoginModal({
           <X className="w-4 h-4" strokeWidth={2} />
         </button>
 
-        {/* Left Panel — Original AixoHR Animated HR Constellation */}
+        {/* Left Panel — Corporate Workforce Photography + Animated HR Constellation */}
         <div className="hidden md:flex md:col-span-5 relative flex-col justify-between p-8 bg-[#101014] text-white overflow-hidden">
+          <img
+            src="/assets/hero/aixohr-workforce-bw.jpg"
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 w-full h-full object-cover opacity-28 grayscale"
+          />
           <div
             aria-hidden="true"
-            className="absolute -top-20 -right-16 w-64 h-64 rounded-full blur-3xl opacity-30 pointer-events-none"
+            className="absolute inset-0 bg-gradient-to-t from-[#101014] via-[#101014]/82 to-[#101014]/65"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute -top-20 -right-16 w-64 h-64 rounded-full blur-3xl opacity-35 pointer-events-none"
             style={{ background: 'radial-gradient(circle, #D41473 0%, #FF5C16 60%, transparent 72%)' }}
           />
           <div

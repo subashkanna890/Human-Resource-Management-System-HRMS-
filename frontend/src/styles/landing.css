@@ -243,13 +243,72 @@
   color: rgba(255, 255, 255, 0.72) !important;
 }
 
+/* Cinematic Hero Photo Sequence + Ken Burns */
+@keyframes ax-cinematic-zoom {
+  0% { transform: scale(1) translate3d(0, 0, 0); }
+  50% { transform: scale(1.075) translate3d(-1.4%, -0.8%, 0); }
+  100% { transform: scale(1) translate3d(0, 0, 0); }
+}
+
+.ax-cinematic-zoom {
+  animation: ax-cinematic-zoom 18s ease-in-out infinite;
+  will-change: transform;
+}
+.ax-hero-paused .ax-cinematic-zoom {
+  animation-play-state: paused;
+}
+
+/* Transparent-over-hero Header -> Frosted White on Scroll */
+.ax-site header.ax-header.ax-header-hero,
+.theme-dark .ax-site header.ax-header.ax-header-hero {
+  background-color: transparent !important;
+  border-bottom-color: transparent !important;
+  color: #FFFFFF !important;
+  box-shadow: none !important;
+}
+.ax-site header.ax-header.ax-header-hero .ax-nav-pill {
+  color: rgba(255, 255, 255, 0.88);
+}
+.ax-site header.ax-header.ax-header-hero .ax-nav-pill:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #FFFFFF;
+}
+.ax-site header.ax-header.ax-header-hero.is-scrolled,
+.theme-dark .ax-site header.ax-header.ax-header-hero.is-scrolled {
+  background-color: rgba(255, 255, 255, 0.94) !important;
+  border-bottom-color: rgba(16, 16, 20, 0.08) !important;
+  color: #101014 !important;
+  box-shadow: 0 10px 30px -20px rgba(16, 16, 20, 0.2) !important;
+}
+.ax-site header.ax-header.ax-header-hero.is-scrolled .ax-nav-pill {
+  color: #3F424E;
+}
+.ax-site header.ax-header.ax-header-hero.is-scrolled .ax-nav-pill:hover {
+  background: rgba(212, 20, 115, 0.08);
+  color: #D41473;
+}
+.ax-site header.ax-header.ax-header-hero .ax-logo-hero-dark { display: block; }
+.ax-site header.ax-header.ax-header-hero .ax-logo-hero-light { display: none; }
+.ax-site header.ax-header.ax-header-hero.is-scrolled .ax-logo-hero-dark { display: none; }
+.ax-site header.ax-header.ax-header-hero.is-scrolled .ax-logo-hero-light { display: block; }
+
+@keyframes ax-float-card {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-9px); }
+}
+.ax-float-slow { animation: ax-float-card 6.5s ease-in-out infinite; }
+.ax-float-delay { animation: ax-float-card 7.2s ease-in-out 1.4s infinite; }
+
 @media (prefers-reduced-motion: reduce) {
   .ax-site { scroll-behavior: auto; }
   .ax-bio-ring,
   .ax-bio-ring-2,
   .ax-bio-scan-line,
   .ax-corridor-arc,
-  .ax-soft-bob {
+  .ax-soft-bob,
+  .ax-cinematic-zoom,
+  .ax-float-slow,
+  .ax-float-delay {
     animation: none !important;
   }
 }
