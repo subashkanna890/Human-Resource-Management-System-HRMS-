@@ -2,8 +2,8 @@
 @import "./styles/tokens.css";
 
 @theme inline {
-  --font-sans: 'Nunito', 'Noto Sans Arabic', system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: 'Poppins', 'Noto Sans Arabic', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --color-brand-magenta: var(--brand-magenta);
   --color-brand-orange: var(--brand-orange);
@@ -104,21 +104,28 @@ textarea:focus {
   cursor: not-allowed;
 }
 .ax-btn-primary {
-  background-color: #D4147A;
-  border: 1px solid #D4147A;
-  color: #FFFFFF;
+  background: #FFB800;
+  border: 1px solid #FFB800;
+  color: #000000;
+  border-radius: 8px;
+  transition: transform 180ms var(--ease-out), background-color 180ms var(--ease-out);
 }
 .ax-btn-primary:hover:not(:disabled) {
-  background-color: #B51067;
-  border-color: #B51067;
+  transform: translateY(-2px);
+  background: #FF9700;
+  border-color: #FF9700;
 }
 .ax-btn-secondary {
   background-color: var(--bg);
-  border: 2px solid var(--ink);
+  border: 1px solid var(--border-strong);
   color: var(--ink);
+  border-radius: 8px;
+  transition: transform 180ms var(--ease-out), border-color 180ms var(--ease-out), background-color 180ms var(--ease-out);
 }
 .ax-btn-secondary:hover:not(:disabled) {
   background-color: var(--bg-soft);
+  border-color: #FFB800;
+  transform: translateY(-1px);
 }
 .ax-btn-ghost {
   background-color: transparent;
@@ -196,25 +203,26 @@ select:not(.ax-pill-input) {
 }
 
 .o_btn_primary {
-  background-color: #D4147A;
-  color: #FFFFFF;
-  border: 1px solid #D4147A;
-  border-radius: var(--radius-control);
+  background: #FFB800;
+  color: #000000;
+  border: 1px solid #FFB800;
+  border-radius: 8px;
   font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 700;
   min-height: 40px;
-  padding: 8px 16px;
+  padding: 8px 18px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  transition: background-color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: transform 180ms var(--ease-out), background-color 180ms var(--ease-out);
   cursor: pointer;
 }
 .o_btn_primary:hover:not(:disabled) {
-  background-color: #B51067;
-  border-color: #B51067;
+  transform: translateY(-1px);
+  background: #FF9700;
+  border-color: #FF9700;
 }
 .o_btn_primary:disabled {
   opacity: 0.5;
@@ -431,8 +439,8 @@ select:not(.ax-pill-input) {
   background-color: var(--bg-subtle) !important;
   color: var(--ink) !important;
 }
-.theme-dark aside,
-.theme-dark header {
+.theme-dark aside:not(.ax-dark-sidebar),
+.theme-dark header:not(.ax-header) {
   background-color: var(--bg) !important;
   border-color: var(--border) !important;
 }
@@ -596,6 +604,124 @@ select:not(.ax-pill-input) {
 .ax-soft-grid {
   background-image: radial-gradient(var(--border) 1px, transparent 1px);
   background-size: 24px 24px;
+}
+
+/* ==========================================================================
+   Global Micro-Interactions (Login Wizard, Modals, Page Switch, Dark Sidebar)
+   ========================================================================== */
+@keyframes ax-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ax-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ax-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ax-login-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+
+.ax-fade-in {
+  animation: ax-fade-in 240ms var(--ease-out) both;
+}
+
+.ax-modal-in {
+  animation: ax-modal-in 380ms var(--ease-out) both;
+}
+
+.ax-page-in {
+  animation: ax-page-in 300ms var(--ease-out) both;
+}
+
+.ax-login-float {
+  animation: ax-login-float 5.5s ease-in-out infinite;
+}
+
+/* Always-dark matte black enterprise sidebar styling */
+.ax-dark-sidebar {
+  background-color: #000000;
+  color: rgba(255, 255, 255, 0.72);
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.ax-dark-sidebar .nx-sidebar-item {
+  position: relative;
+  min-height: 42px;
+  border-radius: 8px;
+  color: rgba(255, 255, 255, 0.72) !important;
+  background: transparent;
+  font-weight: 500;
+  transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out);
+}
+
+.ax-dark-sidebar .nx-sidebar-item:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #FFFFFF !important;
+}
+
+.ax-dark-sidebar .nx-sidebar-item.active {
+  background: #FFB800 !important;
+  color: #000000 !important;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.ax-dark-sidebar .nx-sidebar-item.active::before {
+  display: none !important;
+}
+
+.ax-dark-sidebar .ax-sidebar-toggle {
+  color: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out);
+}
+
+.ax-dark-sidebar .ax-sidebar-toggle:hover {
+  background: #FFB800;
+  color: #000000;
+  border-color: #FFB800;
+}
+
+/* White input lock inside LoginModal right panel even if dark mode is active */
+.ax-login-white-panel input {
+  background-color: #FFFFFF !important;
+  color: #111111 !important;
+  border-color: #E5E5E5 !important;
+}
+.ax-login-white-panel input:focus {
+  border-color: #FFB800 !important;
+  box-shadow: 0 0 0 3px rgba(255, 184, 0, 0.22) !important;
+}
+.ax-login-white-panel input::placeholder {
+  color: #737373 !important;
 }
 
 @media print {

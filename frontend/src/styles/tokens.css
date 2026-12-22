@@ -1,66 +1,87 @@
-/* aixohr Global Design Tokens
- * Single source of truth for brand, neutral, status, typography, radii, spacing, and motion.
- * Never hard-code brand colors inside screens — always reference these CSS custom properties.
+/* aixohr Global Design Tokens — Black, White & Golden-Yellow (#FFB800)
+ * Inspired by Datanex homepage: high-contrast monochrome enterprise SaaS identity.
  */
 
 :root {
-  /* Brand Colors */
-  --brand-magenta: #D4147A;
-  --brand-magenta-hover: #B51067;
-  --brand-magenta-soft: #FCEAF3;
-  --brand-orange: #FF5722;
-  --brand-orange-soft: #FFF1EB;
+  /* Core Palette (requested tokens) */
+  --primary: #FFB800;
+  --primary-hover: #FF9700;
+  --black: #000000;
+  --dark-background: #0A0A0A;
+  --dark-surface: #171717;
+  --dark-card: #222222;
+  --white: #FFFFFF;
+  --light-background: #F5F6F8;
+  --heading: #111111;
+  --body-text: #525252;
+  --secondary-text: #737373;
+  --border: #E5E5E5;
+
+  /* Mapped Application Brand Tokens (keeps every internal module coherent) */
+  --brand-magenta: #FFB800;
+  --brand-magenta-hover: #FF9700;
+  --brand-magenta-soft: #FFF8E1;
+  --brand-orange: #FF9700;
+  --brand-orange-soft: #FFF3DC;
   --brand-gold: #FFB800;
   --brand-gold-soft: #FFF8E1;
-  --brand-gradient: linear-gradient(90deg, #D4147A 0%, #FF5722 52%, #FFB800 100%);
+  --brand-gradient: linear-gradient(110deg, #FFB800 0%, #FF9700 100%);
+  --brand-gradient-accent: linear-gradient(110deg, #FFB800 0%, #FF9700 100%);
 
-  /* Neutrals */
+  /* Neutrals (Light Workspace) */
   --ink: #111111;
-  --ink-soft: #262229;
-  --text-muted: #5B5560;
+  --ink-soft: #262626;
+  --text-muted: #525252;
   --bg: #FFFFFF;
-  --bg-soft: #FFF6F0;
-  --bg-subtle: #F7F4F5;
-  --border: #ECE7EA;
-  --border-strong: #D9D1D6;
+  --bg-soft: #F7F7F7;
+  --bg-subtle: #F5F6F8;
+  --border-strong: #D4D4D4;
 
-  /* Status Only (never use as brand color) */
-  --success: #1F9D55;
+  /* Matte Black Sidebar */
+  --sidebar-bg: #000000;
+  --sidebar-surface: #171717;
+  --sidebar-border: rgba(255, 255, 255, 0.1);
+  --sidebar-text: rgba(255, 255, 255, 0.72);
+  --sidebar-text-active: #000000;
+  --sidebar-muted: rgba(255, 255, 255, 0.45);
+
+  /* Accessible Status Colors */
+  --success: #16A34A;
   --success-text: #166534;
-  --success-soft: #EAF8F0;
-  --success-border: #BCE6CD;
+  --success-soft: #F0FDF4;
+  --success-border: #BBF7D0;
 
-  --warning: #B45309;
+  --warning: #D97706;
   --warning-text: #92400E;
-  --warning-soft: #FEF5E7;
-  --warning-border: #F6D8A4;
+  --warning-soft: #FFFBEB;
+  --warning-border: #FDE68A;
 
-  --danger: #D92D20;
-  --danger-text: #B42318;
-  --danger-soft: #FEF0EE;
-  --danger-border: #F7C7C3;
+  --danger: #DC2626;
+  --danger-text: #991B1B;
+  --danger-soft: #FEF2F2;
+  --danger-border: #FECACA;
 
   --info: #2563EB;
-  --info-text: #1D4ED8;
-  --info-soft: #EEF4FF;
-  --info-border: #C4D8FE;
+  --info-text: #1E40AF;
+  --info-soft: #EFF6FF;
+  --info-border: #BFDBFE;
 
   /* Overlay */
-  --overlay: rgba(17, 17, 17, 0.40);
+  --overlay: rgba(0, 0, 0, 0.68);
 
   /* Typography */
-  --font-sans: 'Nunito', 'Noto Sans Arabic', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-sans: 'Poppins', 'Noto Sans Arabic', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Type Scale */
-  --text-page-title: 1.75rem;   /* 28px */
-  --text-section-title: 1.25rem;/* 20px */
-  --text-card-label: 0.75rem;   /* 12px */
-  --text-kpi: 2.5rem;           /* 40px */
-  --text-body: 0.875rem;        /* 14px */
-  --text-caption: 0.75rem;      /* 12px */
+  --text-page-title: 1.75rem;
+  --text-section-title: 1.25rem;
+  --text-card-label: 0.75rem;
+  --text-kpi: 2.25rem;
+  --text-body: 0.875rem;
+  --text-caption: 0.75rem;
 
-  /* Spacing Grid (8px base) */
+  /* Spacing Grid */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -71,148 +92,120 @@
   --space-16: 64px;
 
   /* Layout */
-  --sidebar-width: 264px;
+  --sidebar-width: 248px;
   --sidebar-collapsed-width: 72px;
-  --topbar-height: 72px;
+  --topbar-height: 70px;
   --content-max-width: 1440px;
   --touch-target: 44px;
 
-  /* Shape & Radii */
-  --radius-card: 16px;
-  --radius-control: 12px;
+  /* Shape & Radii (sharp / structured geometric) */
+  --radius-card: 12px;
+  --radius-modal: 14px;
+  --radius-control: 8px;
   --radius-pill: 999px;
 
-  /* Elevation (flat by default, subtle lift on hover only) */
+  /* Elevation */
   --shadow-none: none;
-  --shadow-hover: 0 1px 2px rgba(17, 17, 17, 0.04);
-  --shadow-overlay: 0 12px 32px rgba(17, 17, 17, 0.12);
+  --shadow-card: 0 2px 10px -4px rgba(0, 0, 0, 0.06);
+  --shadow-hover: 0 12px 28px -12px rgba(0, 0, 0, 0.14);
+  --shadow-overlay: 0 24px 64px -16px rgba(0, 0, 0, 0.45);
 
   /* Focus Ring */
-  --focus-ring: 0 0 0 2px var(--brand-magenta);
-  --focus-ring-soft: 0 0 0 3px rgba(212, 20, 122, 0.18);
+  --focus-ring: 0 0 0 2px #FFB800;
+  --focus-ring-soft: 0 0 0 3px rgba(255, 184, 0, 0.25);
 
   /* Motion */
-  --transition-fast: 150ms ease;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-base: 260ms cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* Legacy alias mappings so existing styles stay in sync */
-  --nx-primary: var(--brand-magenta);
-  --nx-primary-hover: var(--brand-magenta-hover);
-  --nx-primary-soft: var(--bg-soft);
+  /* Legacy aliases */
+  --nx-primary: #FFB800;
+  --nx-primary-hover: #FF9700;
+  --nx-primary-soft: #FFF8E1;
   --nx-bg: var(--bg-subtle);
   --nx-surface: var(--bg);
   --nx-border: var(--border);
   --nx-text: var(--ink);
   --nx-muted: var(--text-muted);
 
-  /* Chart Series Order */
-  --chart-1: #D4147A;
-  --chart-2: #FF5722;
-  --chart-3: #FFB800;
-  --chart-4: #111111;
-  --chart-5: #8E8793;
+  /* Chart Series Order (Gold, Black, Neutral Grey) */
+  --chart-1: #FFB800;
+  --chart-2: #111111;
+  --chart-3: #737373;
+  --chart-4: #A3A3A3;
+  --chart-5: #D4D4D4;
 
   color-scheme: light;
 }
 
-/* Dark Mode Token Overrides (keeps visual mode toggle crisp and accessible) */
+/* Dark Mode Token Overrides */
 .theme-dark {
-  --ink: #FAF8F9;
-  --ink-soft: #EDE7EB;
-  --text-muted: #B9AFB6;
-  --bg: #181418;
-  --bg-soft: #261D22;
-  --bg-subtle: #110E11;
-  --border: #33282F;
-  --border-strong: #473942;
+  --ink: #FFFFFF;
+  --ink-soft: #E5E5E5;
+  --text-muted: #A3A3A3;
+  --bg: #191919;
+  --bg-soft: #222222;
+  --bg-subtle: #0A0A0A;
+  --border: #333333;
+  --border-strong: #454545;
 
-  --brand-magenta: #F04B9F;
-  --brand-magenta-hover: #FF6BB5;
-  --brand-magenta-soft: rgba(212, 20, 122, 0.22);
-  --brand-orange-soft: rgba(255, 87, 34, 0.18);
-  --brand-gold-soft: rgba(255, 184, 0, 0.18);
+  --brand-magenta: #FFB800;
+  --brand-magenta-hover: #FF9700;
+  --brand-magenta-soft: rgba(255, 184, 0, 0.16);
+  --brand-orange-soft: rgba(255, 151, 0, 0.16);
+  --brand-gold-soft: rgba(255, 184, 0, 0.16);
 
-  --success-text: #6EE7A0;
-  --success-soft: rgba(31, 157, 85, 0.18);
-  --success-border: rgba(110, 231, 160, 0.30);
+  --success-text: #4ADE80;
+  --success-soft: rgba(22, 163, 74, 0.16);
+  --success-border: rgba(74, 222, 128, 0.3);
 
   --warning-text: #FCD34D;
-  --warning-soft: rgba(180, 83, 9, 0.22);
-  --warning-border: rgba(252, 211, 77, 0.30);
+  --warning-soft: rgba(217, 119, 6, 0.18);
+  --warning-border: rgba(252, 211, 77, 0.3);
 
   --danger-text: #FCA5A5;
-  --danger-soft: rgba(217, 45, 32, 0.20);
-  --danger-border: rgba(252, 165, 165, 0.32);
+  --danger-soft: rgba(220, 38, 38, 0.18);
+  --danger-border: rgba(252, 165, 165, 0.3);
 
   --info-text: #93C5FD;
-  --info-soft: rgba(37, 99, 235, 0.22);
-  --info-border: rgba(147, 197, 253, 0.32);
+  --info-soft: rgba(37, 99, 235, 0.18);
+  --info-border: rgba(147, 197, 253, 0.3);
 
-  --overlay: rgba(0, 0, 0, 0.65);
+  --overlay: rgba(0, 0, 0, 0.78);
+  --shadow-card: 0 4px 18px -6px rgba(0, 0, 0, 0.55);
+  --shadow-hover: 0 14px 32px -12px rgba(0, 0, 0, 0.75);
 
-  --nx-primary: #D4147A;
-  --nx-primary-hover: #B51067;
-  --nx-primary-soft: var(--bg-soft);
-  --nx-bg: var(--bg-subtle);
-  --nx-surface: var(--bg);
-  --nx-border: var(--border);
-  --nx-text: var(--ink);
-  --nx-muted: var(--text-muted);
+  --nx-primary: #FFB800;
+  --nx-primary-hover: #FF9700;
+  --nx-primary-soft: rgba(255, 184, 0, 0.16);
+  --nx-bg: #0A0A0A;
+  --nx-surface: #191919;
+  --nx-border: #333333;
+  --nx-text: #FFFFFF;
+  --nx-muted: #A3A3A3;
 
   color-scheme: dark;
 }
 
-/* Force clean light brand palette on the public landing page regardless of saved dark mode */
+/* Public website preserves clean monochrome palette regardless of saved app theme */
 .ax-landing-light {
   --ink: #111111;
-  --ink-soft: #262229;
-  --text-muted: #5B5560;
+  --ink-soft: #262626;
+  --text-muted: #525252;
   --bg: #FFFFFF;
-  --bg-soft: #FFF6F0;
-  --bg-subtle: #F7F4F5;
-  --border: #ECE7EA;
-  --border-strong: #D9D1D6;
-  --brand-magenta: #D4147A;
-  --brand-magenta-hover: #B51067;
-  --brand-magenta-soft: #FCEAF3;
-  --brand-orange: #FF5722;
-  --brand-gold: #FFB800;
-  --success: #1F9D55;
-  --success-text: #166534;
-  --success-soft: #EAF8F0;
-  --success-border: #BCE6CD;
-  --warning: #B45309;
-  --warning-text: #92400E;
-  --warning-soft: #FEF5E7;
-  --warning-border: #F6D8A4;
-  --danger: #D92D20;
-  --danger-text: #B42318;
-  --danger-soft: #FEF0EE;
-  --danger-border: #F7C7C3;
-  --overlay: rgba(17, 17, 17, 0.40);
+  --bg-soft: #F7F7F7;
+  --bg-subtle: #F5F6F8;
+  --border: #E5E5E5;
+  --border-strong: #D4D4D4;
+  --brand-magenta: #FFB800;
+  --brand-magenta-hover: #FF9700;
+  --brand-magenta-soft: #FFF8E1;
+  --overlay: rgba(0, 0, 0, 0.68);
   color-scheme: light;
 }
 
-.theme-dark .ax-landing-light header,
-.theme-dark .ax-landing-light footer {
-  background-color: #FFFFFF !important;
-  border-color: #ECE7EA !important;
-  color: #111111 !important;
-}
-.theme-dark .ax-landing-light nav a {
-  color: #111111 !important;
-}
-.theme-dark .ax-landing-light nav a:hover {
-  color: #D4147A !important;
-}
-.theme-dark .ax-landing-light input,
-.theme-dark .ax-landing-light select,
-.theme-dark .ax-landing-light textarea {
-  background-color: #FFFFFF !important;
-  color: #111111 !important;
-  border-color: #ECE7EA !important;
-}
-
-/* Theme-aware aixohr logo switching (uses existing .theme-dark class, zero CSS filters or background boxes) */
+/* Theme-aware aixohr logo switching */
 .ax-logo-light {
   display: inline-block;
 }

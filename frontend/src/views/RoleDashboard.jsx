@@ -23,6 +23,63 @@ function statusBadgeTone(state = '') {
   return 'neutral';
 }
 
+function greetingText() {
+  const hr = new Date().getHours();
+  if (hr < 12) return 'Good Morning';
+  if (hr < 17) return 'Good Afternoon';
+  return 'Good Evening';
+}
+
+function WelcomeBanner({ user, subtitle, actionLabel, onAction }) {
+  const todayLabel = new Date().toLocaleDateString(undefined, {
+    weekday: 'long',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+  const firstName = (user?.name || 'there').split(' ')[0];
+  return (
+    <div className="relative overflow-hidden rounded-[12px] bg-[#000000] text-white px-6 py-6 sm:px-8 sm:py-7 flex flex-col sm:flex-row sm:items-center justify-between gap-6 border border-white/10">
+      <img
+        src="/assets/hero/aixohr-hero-bg.jpg"
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 w-full h-full object-cover opacity-22 grayscale pointer-events-none"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-gradient-to-r from-black via-black/85 to-black/60 pointer-events-none"
+      />
+      <div className="relative z-10 space-y-1.5 min-w-0">
+        <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#FFB800]">
+          {todayLabel}
+        </div>
+        <h2 className="text-[24px] sm:text-[28px] font-bold tracking-[-0.025em] leading-tight text-white">
+          {greetingText()},{' '}
+          <span className="text-[#FFB800]">
+            {firstName}
+          </span>
+        </h2>
+        <p className="text-[14px] text-white/70 max-w-xl leading-relaxed">
+          {subtitle}
+        </p>
+      </div>
+
+      <div className="relative z-10 flex items-center gap-3 shrink-0">
+        {actionLabel && onAction && (
+          <button
+            type="button"
+            onClick={onAction}
+            className="inline-flex items-center gap-2 min-h-[42px] px-5 rounded-[8px] text-[13px] font-bold bg-[#FFB800] hover:bg-[#FF9700] text-[#000000] hover:-translate-y-[2px] transition-all cursor-pointer"
+          >
+            {actionLabel} <ArrowRight className="w-4 h-4" strokeWidth={2} />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function RoleDashboard({ user, data, refresh, notify, navigateTo, t }) {
   const roleKey = user?.role_key || user?.dashboard_type || 'hr_admin';
   const [corrForm, setCorrForm] = useState({
@@ -65,6 +122,12 @@ export default function RoleDashboard({ user, data, refresh, notify, navigateTo,
 
     return (
       <div className="space-y-6">
+        <WelcomeBanner
+          user={user}
+          subtitle="Here is your personal workspace overview for today."
+          actionLabel="View Attendance"
+          onAction={() => navigateTo('attendance')}
+        />
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
           <KpiCard
             label="Attendance Status"
@@ -220,6 +283,12 @@ export default function RoleDashboard({ user, data, refresh, notify, navigateTo,
 
     return (
       <div className="space-y-6">
+        <WelcomeBanner
+          user={user}
+          subtitle="Here is your team attendance and approval overview for today."
+          actionLabel="Open Time Off"
+          onAction={() => navigateTo('timeoff')}
+        />
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
           <KpiCard label="Team Members" value={employees.length} sub={`${presentCount} present • ${absentCount} away`} icon={Users} accent="magenta" onClick={() => navigateTo('employees')} />
           <KpiCard label="Pending Leave Approvals" value={pendingLeaves.length} sub="Awaiting manager review" icon={CalendarDays} accent="orange" onClick={() => navigateTo('timeoff')} />
@@ -326,6 +395,12 @@ export default function RoleDashboard({ user, data, refresh, notify, navigateTo,
 
     return (
       <div className="space-y-6">
+        <WelcomeBanner
+          user={user}
+          subtitle="System health, access control, and security audit overview."
+          actionLabel="Open Settings"
+          onAction={() => navigateTo('settings')}
+        />
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
           <KpiCard
             label="Total App Users"
@@ -446,12 +521,18 @@ export default function RoleDashboard({ user, data, refresh, notify, navigateTo,
 
   return (
     <div className="space-y-6">
+      <WelcomeBanner
+        user={user}
+        subtitle="Here is your workforce overview for today."
+        actionLabel="Run Payroll"
+        onAction={() => navigateTo('payroll')}
+      />
       {data?.kpis && (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
-          <KpiCard label={t.totalEmployees} value={data.kpis.total_employees} sub="Active workforce" icon={Users} accent="magenta" onClick={() => navigateTo('employees')} />
-          <KpiCard label={t.presentToday} value={data.kpis.present_today} sub="Checked in now" icon={Clock} accent="orange" onClick={() => navigateTo('attendance')} />
-          <KpiCard label={t.pendingLeaves} value={data.kpis.pending_leaves} sub="Awaiting HR approval" icon={CalendarDays} accent="gold" onClick={() => navigateTo('timeoff')} />
-          <KpiCard label={t.payslipsGenerated} value={data.kpis.total_payslips} sub="4-country payroll" icon={Wallet} accent="magenta" onClick={() => navigateTo('payroll')} />
+          <KpiCard featured label={t.totalEmployees} value={data.kpis.total_employees} sub="Active workforce" icon={Users} onClick={() => navigateTo('employees')} />
+          <KpiCard label={t.presentToday} value={data.kpis.present_today} sub="Checked in now" icon={Clock} onClick={() => navigateTo('attendance')} />
+          <KpiCard label={t.pendingLeaves} value={data.kpis.pending_leaves} sub="Awaiting HR approval" icon={CalendarDays} onClick={() => navigateTo('timeoff')} />
+          <KpiCard label={t.payslipsGenerated} value={data.kpis.total_payslips} sub="4-country payroll" icon={Wallet} onClick={() => navigateTo('payroll')} />
         </div>
       )}
 
@@ -469,10 +550,10 @@ export default function RoleDashboard({ user, data, refresh, notify, navigateTo,
           </div>
           <div className="space-y-4">
             {[
-              { code: 'IN', name: 'India (INR)', count: employees.filter((e) => e.country_code === 'IN').length, color: 'bg-[var(--brand-magenta)]' },
-              { code: 'OM', name: 'Oman (OMR)', count: employees.filter((e) => e.country_code === 'OM').length, color: 'bg-[var(--brand-orange)]' },
-              { code: 'SA', name: 'Saudi Arabia (SAR)', count: employees.filter((e) => e.country_code === 'SA').length, color: 'bg-[var(--brand-gold)]' },
-              { code: 'AE', name: 'United Arab Emirates (AED)', count: employees.filter((e) => e.country_code === 'AE').length, color: 'bg-[var(--ink)]' },
+              { code: 'IN', name: 'India (INR)', count: employees.filter((e) => e.country_code === 'IN').length, color: 'bg-[#FFB800]' },
+              { code: 'OM', name: 'Oman (OMR)', count: employees.filter((e) => e.country_code === 'OM').length, color: 'bg-[#111111]' },
+              { code: 'SA', name: 'Saudi Arabia (SAR)', count: employees.filter((e) => e.country_code === 'SA').length, color: 'bg-[#737373]' },
+              { code: 'AE', name: 'United Arab Emirates (AED)', count: employees.filter((e) => e.country_code === 'AE').length, color: 'bg-[#A3A3A3]' },
             ].map((r) => (
               <div key={r.code} className="space-y-2">
                 <div className="flex justify-between text-[14px]">

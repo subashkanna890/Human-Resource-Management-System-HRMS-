@@ -246,7 +246,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setExpandedGroups((g) => ({ ...g, [sec.id]: !g[sec.id] }))}
-              className="w-full flex items-center justify-between px-3.5 py-2 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[var(--text-muted)] hover:text-[var(--ink)] transition-colors cursor-pointer"
+              className="w-full flex items-center justify-between px-3.5 py-2 text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-white/45 hover:text-white/80 transition-colors cursor-pointer"
             >
               <span>
                 {sec.id === 'core' ? t.workforce : sec.id === 'time' ? t.timeAttendance : sec.id === 'comp' ? t.payrollCompliance : t.administration}
@@ -291,23 +291,23 @@ export default function App() {
   const hasUnread = (data?.kpis?.pending_leaves || 0) > 0;
 
   return (
-    <div className="h-screen overflow-hidden bg-[var(--bg)] text-[var(--ink)] flex">
+    <div className="h-screen overflow-hidden bg-[var(--bg-subtle)] text-[var(--ink)] flex">
       {passwordOpen && <PasswordDialog onClose={() => setPasswordOpen(false)} onDone={notify} />}
 
       {/* Mobile Overlay Drawer (< 1024px) */}
       {mobileNavOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="fixed inset-0 bg-[var(--overlay)]" onClick={() => setMobileNavOpen(false)} />
-          <aside className="relative w-[264px] max-w-[85vw] bg-[var(--bg)] border-r border-[var(--border)] flex flex-col h-full overflow-hidden z-10 shadow-[var(--shadow-overlay)]">
-            <div className="h-[72px] pl-[26px] pr-4 flex items-center justify-between shrink-0">
+        <div className="fixed inset-0 z-50 lg:hidden flex ax-fade-in">
+          <div className="fixed inset-0 bg-[var(--overlay)] backdrop-blur-[4px]" onClick={() => setMobileNavOpen(false)} />
+          <aside className="ax-dark-sidebar relative w-[250px] max-w-[85vw] flex flex-col h-full overflow-hidden z-10 shadow-[var(--shadow-overlay)]">
+            <div className="h-[72px] pl-[22px] pr-4 flex items-center justify-between shrink-0 border-b border-white/[0.08]">
               <button type="button" onClick={() => navigateTo('home')} className="flex items-center shrink-0 cursor-pointer" aria-label="aixohr home">
-                <Logo variant="full" height={36} />
+                <Logo variant="full" height={32} surface="dark" />
               </button>
               <button
                 type="button"
                 onClick={() => setMobileNavOpen(false)}
                 aria-label="Close navigation"
-                className="min-w-[40px] min-h-[40px] rounded-[var(--radius-control)] flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--bg-soft)] hover:text-[var(--ink)] cursor-pointer shrink-0"
+                className="min-w-[36px] min-h-[36px] rounded-full flex items-center justify-center text-white/70 hover:bg-white/10 hover:text-white cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" strokeWidth={1.75} />
               </button>
@@ -317,16 +317,17 @@ export default function App() {
         </div>
       )}
 
-      {/* Desktop Left Navigation Sidebar (>= 1024px) */}
+      {/* Desktop Left Dark Sidebar (>= 1024px, 250px expanded / 76px collapsed) */}
       {sidebarOpen ? (
-        <aside className="w-[264px] bg-[var(--bg)] shrink-0 hidden lg:flex flex-col h-full overflow-hidden">
-          <div className="h-[72px] pl-[26px] pr-4 flex items-center shrink-0">
+        <aside className="ax-dark-sidebar w-[248px] shrink-0 hidden lg:flex flex-col h-full overflow-hidden transition-[width] duration-300">
+          <div className="h-[72px] pl-[22px] pr-4 flex items-center shrink-0 border-b border-white/[0.08]">
             <button type="button" onClick={() => navigateTo('home')} className="flex items-center shrink-0 cursor-pointer" aria-label="aixohr home">
-              <Logo variant="full" height={36} />
+              <Logo variant="full" height={32} surface="dark" />
             </button>
           </div>
           {renderSidebarNav()}
-          <div className="shrink-0 py-1 flex items-center justify-center">
+          <div className="shrink-0 py-3 px-3 border-t border-white/[0.08] flex items-center justify-between">
+            <span className="text-[11px] font-semibold text-white/40 pl-1">IN · OM · SA · AE</span>
             <button
               type="button"
               onClick={() => setSidebarOpen(false)}
@@ -334,21 +335,21 @@ export default function App() {
               title="Collapse sidebar"
               className="ax-sidebar-toggle"
             >
-              <ChevronLeft className="w-5 h-5" strokeWidth={2} />
+              <ChevronLeft className="w-4 h-4" strokeWidth={2} />
             </button>
           </div>
         </aside>
       ) : (
-        <aside className="w-[72px] bg-[var(--bg)] hidden lg:flex flex-col items-center shrink-0 h-full overflow-hidden">
-          <div className="h-[72px] w-full flex items-center justify-center shrink-0">
+        <aside className="ax-dark-sidebar w-[72px] hidden lg:flex flex-col items-center shrink-0 h-full overflow-hidden transition-[width] duration-300">
+          <div className="h-[72px] w-full flex items-center justify-center shrink-0 border-b border-white/[0.08]">
             <button
               type="button"
               onClick={() => navigateTo('home')}
               aria-label="aixohr home"
               title="aixohr"
-              className="w-11 h-11 rounded-[var(--radius-control)] flex items-center justify-center hover:bg-[var(--bg-soft)] transition-colors cursor-pointer"
+              className="w-11 h-11 rounded-[12px] flex items-center justify-center hover:bg-white/10 transition-colors cursor-pointer"
             >
-              <Logo variant="icon" height={36} />
+              <Logo variant="icon" height={32} />
             </button>
           </div>
           <nav className="flex-1 min-h-0 py-4 px-2 space-y-1.5 overflow-y-auto nx-scroll flex flex-col items-center w-full" aria-label="Collapsed navigation">
@@ -381,7 +382,7 @@ export default function App() {
               </button>
             ))}
           </nav>
-          <div className="w-full shrink-0 py-1 flex items-center justify-center">
+          <div className="w-full shrink-0 py-3 border-t border-white/[0.08] flex items-center justify-center">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
@@ -389,7 +390,7 @@ export default function App() {
               title="Expand sidebar"
               className="ax-sidebar-toggle"
             >
-              <ChevronRight className="w-5 h-5" strokeWidth={2} />
+              <ChevronRight className="w-4 h-4" strokeWidth={2} />
             </button>
           </div>
         </aside>
@@ -397,8 +398,8 @@ export default function App() {
 
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
-        {/* Top Header (72px) */}
-        <header className="relative h-[72px] bg-[var(--bg)] px-4 sm:px-6 flex items-center justify-between gap-4 shrink-0 z-30">
+        {/* Sticky Top Header (72px, frosted blur, thin border) */}
+        <header className="relative h-[72px] bg-[var(--bg)]/90 backdrop-blur-md border-b border-[var(--border)] px-4 sm:px-6 flex items-center justify-between gap-4 shrink-0 z-30">
           <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
@@ -580,6 +581,21 @@ export default function App() {
               )}
             </div>
 
+            {/* Quick Light / Dark Mode Toggle */}
+            <button
+              type="button"
+              onClick={() => setThemeMode((m) => (m === 'dark' ? 'light' : 'dark'))}
+              aria-label={themeMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={themeMode === 'dark' ? 'Light mode' : 'Dark mode'}
+              className="min-w-[40px] min-h-[40px] rounded-full hover:bg-[var(--bg-soft)] text-[var(--ink)] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            >
+              {themeMode === 'dark' ? (
+                <Sun className="w-[18px] h-[18px] text-[#FFB800]" strokeWidth={1.85} />
+              ) : (
+                <Moon className="w-[18px] h-[18px]" strokeWidth={1.85} />
+              )}
+            </button>
+
             <AttendanceSystray user={user} data={data} refresh={refresh} notify={notify} />
 
             {/* User Profile Dropdown (First-letter circular avatar button only) */}
@@ -593,7 +609,7 @@ export default function App() {
                 }}
                 aria-label={user.name ? `User menu (${user.name})` : 'User menu'}
                 title={user.name || 'User menu'}
-                className="w-11 h-11 rounded-full bg-[#D4147A] hover:bg-[#B51067] text-white font-extrabold text-[15px] leading-none flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                className="w-10 h-10 rounded-full bg-[#FFB800] hover:bg-[#FF9700] text-[#000000] font-bold text-[14px] leading-none flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
                 {(user.name || 'U')[0].toUpperCase()}
               </button>
@@ -752,7 +768,10 @@ export default function App() {
         )}
 
         {/* Main Workspace */}
-        <main className="flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden bg-[var(--bg-subtle)] lg:rounded-tl-[24px] lg:border-t lg:border-l lg:border-[var(--border)]">
+        <main
+          key={activeApp}
+          className="ax-page-in flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden bg-[var(--bg-subtle)]"
+        >
           {activeApp === 'home' && (
             <div className="flex-1 min-h-0 overflow-y-auto nx-scroll">
               <div className="max-w-[1440px] mx-auto w-full p-4 sm:p-6 lg:p-8">
