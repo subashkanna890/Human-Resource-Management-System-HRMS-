@@ -549,7 +549,7 @@ export default function RoleDashboard({ user, data, refresh, notify, navigateTo,
               { code: 'IN', name: 'India (INR)', count: employees.filter((e) => e.country_code === 'IN').length, color: 'bg-[#D41473]' },
               { code: 'OM', name: 'Oman (OMR)', count: employees.filter((e) => e.country_code === 'OM').length, color: 'bg-[#FF5C16]' },
               { code: 'SA', name: 'Saudi Arabia (SAR)', count: employees.filter((e) => e.country_code === 'SA').length, color: 'bg-[#FFB800]' },
-              { code: 'AE', name: 'United Arab Emirates (AED)', count: employees.filter((e) => e.country_code === 'AE').length, color: 'bg-[#101014]' },
+              { code: 'AE', name: 'United Arab Emirates (AED)', count: employees.filter((e) => e.country_code === 'AE').length, color: 'bg-[#64748B]' },
             ].map((r) => (
               <div key={r.code} className="space-y-2">
                 <div className="flex justify-between text-[14px]">

@@ -142,7 +142,7 @@ export default function HrOperationsModules({ activeApp, data, refresh, notify }
                           <select
                             value={a.stage}
                             onChange={(e) => moveStage(a, e.target.value)}
-                            className="h-7 flex-1 min-w-0 border border-gray-200 rounded px-2 text-xs"
+                            className="h-8 flex-1 min-w-0 border border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] rounded px-2 py-0.5 text-[11px] leading-tight"
                           >
                             {STAGES.map((s) => <option key={s} value={s}>{s}</option>)}
                           </select>
