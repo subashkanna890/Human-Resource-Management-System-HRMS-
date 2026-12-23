@@ -4,7 +4,7 @@ import {
   LayoutGrid, List, Clock, Search, Building2, Network, CalendarDays,
   Wallet, FileText, ChevronLeft, ChevronRight, Printer, Settings,
   Filter, Layers, Star, MessageSquare, Camera, Plus, Trash2, X,
-  ClipboardList, Briefcase, Archive, ArchiveRestore, Download
+  ClipboardList, Briefcase, Archive, ArchiveRestore, Download, User, History
 } from 'lucide-react';
 import { api } from '../api';
 import OdooChatter from '../components/OdooChatter';
@@ -27,7 +27,8 @@ export default function EmployeesModule({
   const [editMode, setEditMode] = useState(false);
   const [editForm, setEditForm] = useState({});
   const [activeTab, setActiveTab] = useState('resume'); // resume | work | private | hr
-  const [relatedPanel, setRelatedPanel] = useState(null); // contracts | timeoff | documents | payslips | timesheets | loans | attendance | expenses | separation
+  const [relatedPanel, setRelatedPanel] = useState(null); // null|'profile' | contracts | timeoff | documents | payslips | timesheets | loans | attendance | expenses | separation | history
+  const bodyScrollRef = useRef(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const [actionOpen, setActionOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -187,10 +188,10 @@ export default function EmployeesModule({
   };
 
   const openRelatedPanel = (panelId) => {
-    setRelatedPanel((prev) => (prev === panelId ? null : panelId));
-    setTimeout(() => {
-      relatedPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }, 60);
+    setRelatedPanel(panelId === 'profile' ? null : panelId);
+    if (bodyScrollRef.current) {
+      bodyScrollRef.current.scrollTop = 0;
+    }
   };
 
   const handleToggleArchive = async (targetActive) => {
@@ -385,7 +386,7 @@ export default function EmployeesModule({
       </div>
 
       {/* Independent Scrollable Body */}
-      <div className="flex-1 min-h-0 overflow-y-auto nx-scroll flex flex-col">
+      <div ref={bodyScrollRef} className="flex-1 min-h-0 overflow-y-auto nx-scroll flex flex-col">
 
       {/* Control Panel (Screenshots 2, 3, 4, 5, 6) */}
       {subMenu === 'employees' && (
@@ -535,10 +536,31 @@ export default function EmployeesModule({
             /* Form View Header (Screenshot 5 & 8) */
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex flex-col gap-2">
-                <div className="flex items-center gap-2 text-base">
-                  <button onClick={() => setViewMode('kanban')} className="text-[var(--brand-magenta)] hover:underline font-normal cursor-pointer">Employees</button>
+                <div className="flex items-center gap-2 text-base flex-wrap">
+                  <button onClick={() => { setRelatedPanel(null); setViewMode('kanban'); }} className="text-[var(--brand-link)] hover:underline font-normal cursor-pointer">Employees</button>
                   <span className="text-slate-400">/</span>
-                  <span className="text-slate-700 font-normal">{selected?.id ? selected.name : 'New'}</span>
+                  {relatedPanel && relatedPanel !== 'profile' ? (
+                    <>
+                      <button onClick={() => openRelatedPanel('profile')} className="text-[var(--brand-link)] hover:underline font-normal cursor-pointer">{selected?.id ? selected.name : 'New'}</button>
+                      <span className="text-slate-400">/</span>
+                      <span className="text-[var(--text-primary)] font-semibold">
+                        {{
+                          contracts: 'Contracts',
+                          timeoff: 'Time Off',
+                          documents: 'Documents',
+                          payslips: 'Payslips',
+                          timesheets: 'Timesheets',
+                          loans: 'Loans',
+                          attendance: 'Attendance Logs',
+                          expenses: 'Expenses',
+                          separation: 'Separation / EOSB',
+                          history: 'Employee History',
+                        }[relatedPanel] || relatedPanel}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="text-[var(--text-primary)] font-normal">{selected?.id ? selected.name : 'New'}</span>
+                  )}
                   {selected?.id && selected.active === false && (
                     <span className="px-2 py-0.5 rounded bg-rose-100 border border-rose-200 text-rose-700 text-[11px] font-bold uppercase tracking-wide">
                       Archived
@@ -777,30 +799,43 @@ export default function EmployeesModule({
                 Archived
               </div>
             )}
-            {/* Smart Buttons Strip (All Related Screens Display Inline Below) */}
-            <div className="border-b border-slate-200 flex flex-wrap items-stretch divide-x divide-slate-200 bg-white relative">
-              <button
-                type="button"
-                onClick={() => openRelatedPanel('attendance')}
-                className={`px-4 py-2.5 flex items-center gap-2 text-xs text-slate-700 hover:bg-slate-50 cursor-pointer transition ${
-                  relatedPanel === 'attendance' ? 'bg-[var(--bg-soft)] text-[var(--brand-magenta)] font-semibold border-b-2 border-b-[var(--brand-magenta)]' : ''
-                }`}
+            {/* Smart Buttons Strip (Single Active Section Replaces Content Below) */}
+            <div className="border-b border-[var(--border-primary)] flex flex-wrap items-stretch divide-x divide-[var(--border-primary)] bg-[var(--bg-card)] relative">
+              {/* Presence Status Indicator (Not a Navigation Tab) */}
+              <div
+                className="px-4 py-2.5 flex items-center gap-2 text-xs text-[var(--text-secondary)] shrink-0"
+                title="Current employee presence status"
               >
-                <span className={`w-3.5 h-3.5 rounded-full ${
+                <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${
                   selected.attendance_state === 'present'
                     ? 'bg-emerald-500'
                     : selected.attendance_state === 'on_break'
                       ? 'bg-amber-500 animate-pulse'
                       : 'bg-rose-400'
                 }`} />
-                <span>
+                <span className="font-medium whitespace-nowrap">
                   {selected.attendance_state === 'present'
                     ? 'Connected'
                     : selected.attendance_state === 'on_break'
                       ? `On ${selected.active_break_name || 'Break'}`
                       : 'Not Connected'}
                 </span>
+              </div>
+
+              {/* Explicit Profile Smart Button */}
+              <button
+                type="button"
+                onClick={() => openRelatedPanel('profile')}
+                className={`px-4 py-2.5 min-h-[52px] flex items-center gap-2 text-left cursor-pointer transition-colors duration-150 ${
+                  !relatedPanel || relatedPanel === 'profile'
+                    ? 'bg-[var(--brand-magenta-soft)] text-[#DB1577] font-semibold border-b-2 border-b-[#DB1577]'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]'
+                }`}
+              >
+                <User className={`w-4 h-4 shrink-0 ${!relatedPanel || relatedPanel === 'profile' ? 'text-[#DB1577]' : 'text-[var(--text-secondary)]'}`} />
+                <div className="text-xs font-semibold">Profile</div>
               </button>
+
               {[
                 { id: 'contracts', icon: ClipboardList, val: selected.contract_end ? '1' : '0', label: 'Contracts' },
                 { id: 'timeoff', icon: CalendarDays, val: `${(data?.leaves || []).filter((l) => l.employee_id === selected.id).length} / 21d`, label: 'Time Off' },
@@ -815,14 +850,14 @@ export default function EmployeesModule({
                     key={sb.id}
                     type="button"
                     onClick={() => openRelatedPanel(sb.id)}
-                    className={`px-4 py-2.5 flex items-center gap-2 hover:bg-slate-50 text-left cursor-pointer transition ${
-                      isActivePanel ? 'bg-[var(--bg-soft)] border-b-2 border-b-[var(--brand-magenta)]' : ''
+                    className={`px-4 py-2.5 min-h-[52px] flex items-center gap-2 hover:bg-[var(--bg-hover)] text-left cursor-pointer transition-colors duration-150 ${
+                      isActivePanel ? 'bg-[var(--brand-magenta-soft)] border-b-2 border-b-[#DB1577]' : ''
                     }`}
                   >
-                    <sb.icon className={`w-4 h-4 shrink-0 ${isActivePanel ? 'text-[var(--brand-magenta)]' : 'text-slate-500'}`} />
+                    <sb.icon className={`w-4 h-4 shrink-0 ${isActivePanel ? 'text-[#DB1577]' : 'text-[var(--text-secondary)]'}`} />
                     <div>
-                      <div className="text-xs font-bold text-[var(--brand-magenta)] leading-none">{sb.val}</div>
-                      <div className={`text-xs ${isActivePanel ? 'text-[var(--brand-magenta)] font-semibold' : 'text-slate-600'}`}>{sb.label}</div>
+                      <div className="text-xs font-bold text-[#DB1577] leading-none">{sb.val}</div>
+                      <div className={`text-xs ${isActivePanel ? 'text-[#DB1577] font-semibold' : 'text-[var(--text-secondary)]'}`}>{sb.label}</div>
                     </div>
                   </button>
                 );
@@ -831,24 +866,31 @@ export default function EmployeesModule({
                 <button
                   type="button"
                   onClick={() => setMoreOpen(!moreOpen)}
-                  className={`px-4 py-2.5 h-full text-xs font-medium hover:bg-slate-50 cursor-pointer ${
-                    ['attendance', 'expenses', 'separation'].includes(relatedPanel)
-                      ? 'bg-[var(--bg-soft)] text-[var(--brand-magenta)] font-semibold border-b-2 border-b-[var(--brand-magenta)]'
-                      : 'text-slate-600'
+                  className={`px-4 py-2.5 min-h-[52px] h-full text-xs font-medium hover:bg-[var(--bg-hover)] cursor-pointer transition-colors duration-150 ${
+                    ['attendance', 'expenses', 'separation', 'history'].includes(relatedPanel)
+                      ? 'bg-[var(--brand-magenta-soft)] text-[#DB1577] font-semibold border-b-2 border-b-[#DB1577]'
+                      : 'text-[var(--text-secondary)]'
                   }`}
                 >
-                  More ▾
+                  {{
+                    attendance: 'More: Attendance ▾',
+                    expenses: 'More: Expenses ▾',
+                    separation: 'More: Separation ▾',
+                    history: 'More: History ▾',
+                  }[relatedPanel] || 'More ▾'}
                 </button>
                 {moreOpen && (
-                  <div className="absolute left-0 top-full mt-0.5 w-48 bg-white border border-slate-200 rounded shadow-lg py-1 z-50 text-xs">
-                    <button type="button" onClick={() => { setMoreOpen(false); openRelatedPanel('attendance'); }} className="w-full text-left px-4 py-2 hover:bg-slate-100 cursor-pointer">Attendance Logs</button>
-                    <button type="button" onClick={() => { setMoreOpen(false); openRelatedPanel('expenses'); }} className="w-full text-left px-4 py-2 hover:bg-slate-100 cursor-pointer">Expenses</button>
-                    <button type="button" onClick={() => { setMoreOpen(false); openRelatedPanel('separation'); }} className="w-full text-left px-4 py-2 hover:bg-slate-100 cursor-pointer">Separation / EOSB</button>
+                  <div className="absolute left-0 top-full mt-0.5 w-48 bg-[var(--bg-modal)] border border-[var(--border-primary)] rounded-lg shadow-[var(--shadow-overlay)] py-1 z-50 text-xs text-[var(--text-primary)]">
+                    <button type="button" onClick={() => { setMoreOpen(false); openRelatedPanel('attendance'); }} className="w-full text-left px-4 py-2 hover:bg-[var(--bg-hover)] cursor-pointer">Attendance Logs</button>
+                    <button type="button" onClick={() => { setMoreOpen(false); openRelatedPanel('expenses'); }} className="w-full text-left px-4 py-2 hover:bg-[var(--bg-hover)] cursor-pointer">Expenses</button>
+                    <button type="button" onClick={() => { setMoreOpen(false); openRelatedPanel('separation'); }} className="w-full text-left px-4 py-2 hover:bg-[var(--bg-hover)] cursor-pointer">Separation / EOSB</button>
+                    <button type="button" onClick={() => { setMoreOpen(false); openRelatedPanel('history'); }} className="w-full text-left px-4 py-2 hover:bg-[var(--bg-hover)] cursor-pointer">Employee History</button>
                   </div>
                 )}
               </div>
             </div>
 
+            {(!relatedPanel || relatedPanel === 'profile') && (
             <div className="p-6 lg:p-8 space-y-6">
               {/* Photo Upload + Employee Name */}
               <div className="flex justify-between items-start gap-6">
@@ -1195,10 +1237,10 @@ export default function EmployeesModule({
                 </div>
               )}
             </div>
-          </div>
+            )}
 
-          {/* INLINE RELATED MODULE PANEL (Displays below without navigating to a separate screen) */}
-          {relatedPanel && selected.id && (() => {
+          {/* SINGLE DYNAMIC SMART BUTTON CONTENT AREA (Replaces Profile Directly Below Smart Buttons) */}
+          {relatedPanel && relatedPanel !== 'profile' && selected.id && (() => {
             const empAtts = (data?.attendances || []).filter((a) => a.employee_id === selected.id);
             const empLeaves = (data?.leaves || []).filter((l) => l.employee_id === selected.id);
             const empAllocs = (data?.leave_allocations || []).filter((a) => a.employee_id === selected.id);
@@ -1219,23 +1261,24 @@ export default function EmployeesModule({
               attendance: { title: 'Attendance Check-In / Break Logs', icon: Clock },
               expenses: { title: 'Expense Claims & Reimbursements', icon: FileText },
               separation: { title: 'Separation & EOSB Summary', icon: Archive },
+              history: { title: 'Employee History & Changes', icon: History },
             }[relatedPanel] || { title: 'Related Records', icon: FileText };
             const PanelIcon = PANEL_META.icon;
 
             return (
-              <div ref={relatedPanelRef} className="bg-white border border-slate-200 rounded-lg shadow-2xs overflow-hidden">
-                <div className="px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                    <PanelIcon className="w-4 h-4 text-[var(--brand-magenta)]" />
+              <div ref={relatedPanelRef} className="overflow-hidden">
+                <div className="px-6 py-4 bg-[var(--bg-secondary)]/60 border-b border-[var(--border-primary)] flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 text-sm font-bold text-[var(--text-primary)]">
+                    <PanelIcon className="w-4 h-4 text-[#DB1577]" />
                     <span>{PANEL_META.title} — {selected.name}</span>
                   </div>
                   <button
                     type="button"
-                    onClick={() => setRelatedPanel(null)}
-                    className="p-1 rounded hover:bg-slate-200 text-slate-500 cursor-pointer"
-                    title="Close panel"
+                    onClick={() => openRelatedPanel('profile')}
+                    className="px-3 py-1 rounded-[8px] border border-[var(--border-primary)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer"
+                    title="Back to Employee Profile"
                   >
-                    <X className="w-4 h-4" />
+                    ← Back to Profile
                   </button>
                 </div>
 
@@ -1567,10 +1610,23 @@ export default function EmployeesModule({
                       </div>
                     )
                   )}
+                  {relatedPanel === 'history' && (
+                    <div className="space-y-2.5 text-xs">
+                      <div className="p-3 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-secondary)]/50 flex justify-between">
+                        <span className="font-semibold text-[var(--text-primary)]">Current Position: {selected.job_title || '—'} ({selected.department_name || '—'})</span>
+                        <span className="font-mono text-[var(--text-secondary)]">Joined {selected.contract_start || '—'}</span>
+                      </div>
+                      <div className="p-3 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-secondary)]/50 flex justify-between">
+                        <span className="font-semibold text-[var(--text-primary)]">Status: {selected.active === false ? 'Archived' : 'Active'}</span>
+                        <span className="font-mono text-[var(--text-secondary)]">Contract Ends {selected.contract_end || '—'}</span>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             );
           })()}
+          </div>
 
           {selected.id && <OdooChatter modelName="hr.employee" resId={selected.id} />}
         </div>
