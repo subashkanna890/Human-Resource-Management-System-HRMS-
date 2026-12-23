@@ -29,6 +29,7 @@ from app.routers.mail_router import router as mail_router
 from app.services.mail import fetch_all
 from app.services import notify
 from app.services.access import enforce_access
+from app.services.accounts import check_leave, ensure_login
 from app.services.statutory import COUNTRY_TEMPLATES, compute_country_payroll, compute_eosb
 from app.services.rbac import (
     ROLE_LABELS,
@@ -447,7 +448,14 @@ def set_password(req: SetPassword, current_user: dict = Depends(get_current_user
         raise HTTPException(403, "Only an administrator can set passwords")
     account = find_account(db, req.email)
     if not account:
+        # An employee who has no login yet gets one now.
+        emp = db.query(HrEmployee).filter(HrEmployee.work_email.ilike(req.email.strip())).first()
+        if emp and ensure_login(db, emp):
+            account = find_account(db, req.email)
+    if not account:
         raise HTTPException(404, "No active account with that login")
+    if db.info.get("company_id") is not None and not db.query(SysUser).filter(SysUser.email.ilike(account["email"])).first():
+        raise HTTPException(403, "That account is not in your company")
     if account["role_key"] == "system_admin" and current_user["role_key"] != "system_admin":
         raise HTTPException(403, "Only a system administrator can set this password")
     _check_length(req.password)
@@ -523,6 +531,10 @@ def bootstrap(country: str = "ALL", current_user: dict = Depends(get_current_use
         if role_key in n.get("target_roles", []) or (n.get("employee_id") and n.get("employee_id") == emp_id)
     ]
     corrections = get_json_setting(db, "attendance_corrections", [])
+    if db.info.get("company_id") is not None:
+        visible = {row[0] for row in db.query(HrEmployee.id).all()}
+        corrections = [c for c in corrections if c.get("employee_id") in visible]
+        scoped_notifs = [n for n in scoped_notifs if not n.get("employee_id") or n["employee_id"] in visible]
     if role_key == "employee":
         corrections = [c for c in corrections if c.get("employee_id") == emp_id]
 
@@ -660,8 +672,9 @@ def activate_company(company_id: int, db: Session = Depends(get_db)):
 
 def _next_employee_code(db: Session, country_code: str):
     """Counting rows repeats a code after a deletion, so skip the codes already taken."""
-    number = db.query(HrEmployee).count() + 1
-    while db.query(HrEmployee).filter(HrEmployee.employee_code == f"{country_code}-{number:03d}").first():
+    everyone = db.query(HrEmployee).execution_options(all_companies=True)
+    number = everyone.count() + 1
+    while everyone.filter(HrEmployee.employee_code == f"{country_code}-{number:03d}").first():
         number += 1
     return number, f"{country_code}-{number:03d}"
 
@@ -673,7 +686,7 @@ def create_employee(req: EmployeeCreate, db: Session = Depends(get_db)):
         raise HTTPException(404, "Company not found")
     count, free_code = _next_employee_code(db, comp.country_code)
     code = (req.employee_code or "").strip() or free_code
-    if db.query(HrEmployee).filter(HrEmployee.employee_code == code).first():
+    if db.query(HrEmployee).execution_options(all_companies=True).filter(HrEmployee.employee_code == code).first():
         raise HTTPException(400, f"Employee code '{code}' already exists")
     emp = HrEmployee(
         employee_code=code,
@@ -697,6 +710,7 @@ def create_employee(req: EmployeeCreate, db: Session = Depends(get_db)):
     db.add(emp)
     db.commit()
     db.refresh(emp)
+    ensure_login(db, emp)
     add_chatter(db, "hr.employee", emp.id, "HR Administrator", f"Onboarded {emp.name} ({emp.employee_code}) in {comp.name}.")
     return to_dict(emp)
 
@@ -1337,6 +1351,8 @@ def create_leave(req: LeaveCreate, current_user: dict = Depends(get_current_user
         number_of_days=0.5 if req.half_day else req.number_of_days, half_day=req.half_day,
         state="confirm", reason=req.reason,
     )
+    with db.no_autoflush:
+        check_leave(db, emp, lv.leave_type_name, lv.date_from, lv.date_to, lv.number_of_days)
     db.add(lv)
     db.commit()
     db.refresh(lv)
@@ -1586,6 +1602,7 @@ def hire_applicant(app_id: int, db: Session = Depends(get_db)):
     db.add(emp)
     db.commit()
     db.refresh(emp)
+    ensure_login(db, emp)
     app_rec.stage = "Contract Signed"
     entry["hired"] = True
     entry["employee_id"] = emp.id
@@ -1711,6 +1728,10 @@ def update_employee(emp_id: int, payload: dict, current_user: dict = Depends(get
     db.refresh(emp)
     new_active = bool(emp.active) if emp.active is not None else True
     if "active" in payload and prev_active != new_active:
+        # Someone who has left must not be able to sign in.
+        login = db.query(SysUser).filter(SysUser.email.ilike(emp.work_email or "-")).first()
+        if login:
+            login.active = new_active
         act_word = "Unarchived" if new_active else "Archived"
         add_chatter(db, "hr.employee", emp.id, current_user.get("name", "HR Administrator"), f"{act_word} employee record.", "notification")
         log_audit(
@@ -1916,7 +1937,7 @@ def _login_fields(db: Session, payload: dict, user: Optional[SysUser]) -> dict:
         fields["name"] = str(payload["name"] or "").strip()
         if not fields["name"]:
             raise HTTPException(400, "Enter a name")
-    others = [u for u in db.query(SysUser).all() if not user or u.id != user.id]
+    others = [u for u in db.query(SysUser).execution_options(all_companies=True).all() if not user or u.id != user.id]
     taken = {v.lower() for u in others for v in (u.email, u.username) if v} | set(PERSONA_DIRECTORY)
     if "email" in payload:
         email = str(payload["email"] or "").strip().lower()
@@ -1944,6 +1965,9 @@ def _login_fields(db: Session, payload: dict, user: Optional[SysUser]) -> dict:
 @app.post("/api/v1/users")
 def create_user(payload: dict, current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
     _may_manage_users(current_user, payload)
+    if db.info.get("company_id") is not None:
+        own = db.query(ResCompany).first()  # a company HR can only add people to their own company
+        payload = {**payload, "company_name": own.name if own else ""}
     fields = _login_fields(db, {"username": "", **payload}, None)
     if "name" not in fields or "email" not in fields:
         raise HTTPException(400, "Name and email are required")
