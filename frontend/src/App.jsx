@@ -221,7 +221,7 @@ export default function App() {
       });
   }, []);
 
-  const themeMountedRef = useRef(false);
+  const themeFrameRef = useRef(0);
   useEffect(() => {
     localStorage.setItem('nexus_theme', themeMode);
     const isDark =
@@ -229,17 +229,17 @@ export default function App() {
       (themeMode === 'system' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
     const theme = isDark ? 'dark' : 'light';
     const root = document.documentElement;
-    if (themeMountedRef.current) {
-      root.classList.add('ax-theme-transitioning');
-    } else {
-      themeMountedRef.current = true;
-    }
-    root.setAttribute('data-theme', theme);
+    cancelAnimationFrame(themeFrameRef.current);
+    root.classList.add('theme-switching');
+    root.dataset.theme = theme;
     root.classList.toggle('theme-dark', isDark);
-    const timer = setTimeout(() => {
-      root.classList.remove('ax-theme-transitioning');
-    }, 380);
-    return () => clearTimeout(timer);
+    root.style.colorScheme = theme;
+    themeFrameRef.current = requestAnimationFrame(() => {
+      themeFrameRef.current = requestAnimationFrame(() => {
+        root.classList.remove('theme-switching');
+      });
+    });
+    return () => cancelAnimationFrame(themeFrameRef.current);
   }, [themeMode]);
 
   useEffect(() => {

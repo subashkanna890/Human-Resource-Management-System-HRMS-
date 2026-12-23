@@ -38,7 +38,6 @@
     line-height: 1.5;
     color: var(--text-primary);
     background-color: var(--bg-primary);
-    transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out);
   }
 
   code, pre, .font-mono {
@@ -667,9 +666,9 @@ select:not(.ax-pill-input) {
 /* Theme-aware AixoHR Sidebar (#FFFFFF in light mode, #11131A in dark mode) */
 .ax-dark-sidebar {
   background-color: var(--sidebar-bg);
-  color: var(--sidebar-text);
+  color: var(--text-secondary);
   border-right: 1px solid var(--sidebar-border);
-  transition: background-color 250ms var(--ease-out), border-color 250ms var(--ease-out), color 250ms var(--ease-out), width 250ms var(--ease-out);
+  transition: width 220ms var(--ease-out);
 }
 
 .ax-dark-sidebar .nx-sidebar-item {
@@ -751,24 +750,12 @@ html[data-theme="dark"] .ax-leaflet-map .leaflet-tile-pane,
   filter: invert(100%) hue-rotate(180deg) brightness(90%) contrast(92%);
 }
 
-/* Smooth full-screen Light <-> Dark theme transition (active only during toggle) */
-html.ax-theme-transitioning,
-html.ax-theme-transitioning *,
-html.ax-theme-transitioning *::before,
-html.ax-theme-transitioning *::after {
-  transition-property: background-color, border-color, color, fill, stroke, box-shadow !important;
-  transition-duration: 320ms !important;
-  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
-  transition-delay: 0ms !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html.ax-theme-transitioning,
-  html.ax-theme-transitioning *,
-  html.ax-theme-transitioning *::before,
-  html.ax-theme-transitioning *::after {
-    transition-duration: 0.01ms !important;
-  }
+/* Atomic instant Light <-> Dark theme switch: suppresses all staggered transitions for 1 frame */
+html.theme-switching,
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
 }
 
 @media print {

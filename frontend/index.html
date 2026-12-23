@@ -15,7 +15,8 @@
           var mode = localStorage.getItem('nexus_theme') || 'light';
           var isDark = mode === 'dark' || (mode === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
           var theme = isDark ? 'dark' : 'light';
-          document.documentElement.setAttribute('data-theme', theme);
+          document.documentElement.dataset.theme = theme;
+          document.documentElement.style.colorScheme = theme;
           document.documentElement.classList.toggle('theme-dark', isDark);
         } catch (e) {}
       })();
