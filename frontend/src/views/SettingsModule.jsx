@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import PasswordDialog from '../components/PasswordDialog';
 import MailServersPanel from './MailServersPanel';
+import LaunchReadinessPanel from './LaunchReadinessPanel';
 import { Settings, Users, Shield, Globe, Check, Building2, Plus, Trash2, GitBranch, Activity } from 'lucide-react';
 import { api } from '../api';
 import CompanyBrandingSettingsPanel from './payroll/CompanyBrandingSettingsPanel';
@@ -94,6 +95,7 @@ export default function SettingsModule({ user, data, refresh, notify }) {
         {[
           { id: 'attendances', label: 'Attendance & General', icon: Settings },
           { id: 'branding', label: 'Company Logo & Signature', icon: Building2 },
+          { id: 'launch', label: 'Launch Readiness', icon: Check },
           { id: 'users', label: 'Users & Companies', icon: Users },
           { id: 'portal', label: 'Portal Access Management', icon: Globe },
           { id: 'access', label: 'Access Rights Matrix', icon: Shield },
@@ -120,6 +122,13 @@ export default function SettingsModule({ user, data, refresh, notify }) {
       {/* Main Content (Independent Scroll) */}
       <div className="flex-1 min-w-0 min-h-0 h-full overflow-y-auto nx-scroll p-6 lg:p-8 space-y-6">
         {section === 'mail' && <MailServersPanel companies={data?.companies || []} notify={notify} />}
+        {section === 'launch' && (
+          <LaunchReadinessPanel
+            data={data}
+            notify={notify}
+            onOpenMail={() => setSection('mail')}
+          />
+        )}
 
         {section === 'attendances' && (
           <div className="space-y-5 max-w-5xl">

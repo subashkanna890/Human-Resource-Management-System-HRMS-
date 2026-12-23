@@ -2431,3 +2431,132 @@ def delete_announcement(item_id: int, current_user: dict = Depends(get_current_u
     items = [it for it in _hr_suite_list(db, "hr_suite_announcements") if int(it.get("id", 0)) != item_id]
     _hr_suite_save(db, "hr_suite_announcements", items)
     return {"ok": True}
+
+
+# ==============================================================================
+# PRODUCTION LAUNCH READINESS: Statutory Sign-Off & Biometric TCP Probe
+# ==============================================================================
+
+STATUTORY_AUTHORITIES = {
+    "IN": {
+        "country_name": "India",
+        "currency": "INR",
+        "summary": "EPF 12%+12% (₹15,000 ceiling) · ESI 0.75%+3.25% (₹21,000 ceiling) · State PT · TDS · Gratuity 15/26",
+        "official_url": "https://www.epfindia.gov.in/",
+    },
+    "OM": {
+        "country_name": "Oman",
+        "currency": "OMR",
+        "summary": "SPF Omani 8%+11.5% · Expat Savings 1% employer · EOSB 15d/30d · WPS",
+        "official_url": "https://www.spf.gov.om/",
+    },
+    "SA": {
+        "country_name": "Saudi Arabia",
+        "currency": "SAR",
+        "summary": "GOSI / SANED statutory cohorts · Occupational Hazard · EOSB · Mudad WPS",
+        "official_url": "https://www.gosi.gov.sa/",
+    },
+    "AE": {
+        "country_name": "United Arab Emirates",
+        "currency": "AED",
+        "summary": "GPSSA / local pension · MOHRE Gratuity / DEWS · WPS SIF",
+        "official_url": "https://www.mohre.gov.ae/",
+    },
+}
+
+
+@app.get("/api/v1/compliance/signoff")
+def get_compliance_signoff(db: Session = Depends(get_db)):
+    saved = get_json_setting(db, "compliance_signoff", {})
+    if not isinstance(saved, dict):
+        saved = {}
+    out = {}
+    for code, meta in STATUTORY_AUTHORITIES.items():
+        cur = saved.get(code) if isinstance(saved.get(code), dict) else {}
+        out[code] = {
+            "country_code": code,
+            **meta,
+            "status": cur.get("status", "Pending Verification"),
+            "reviewer_name": cur.get("reviewer_name", ""),
+            "reviewer_role": cur.get("reviewer_role", ""),
+            "reference_url": cur.get("reference_url", meta["official_url"]),
+            "notes": cur.get("notes", ""),
+            "signed_at": cur.get("signed_at", ""),
+        }
+    return out
+
+
+@app.put("/api/v1/compliance/signoff")
+def update_compliance_signoff(
+    payload: dict,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    role_key = current_user.get("role_key") or "employee"
+    if role_key not in ("system_admin", "hr_admin"):
+        raise HTTPException(403, "Only HR or System Administrators can record statutory sign-off")
+    country = str(payload.get("country_code") or "").upper()
+    if country not in STATUTORY_AUTHORITIES:
+        raise HTTPException(400, f"Unsupported country code: {country}")
+    saved = get_json_setting(db, "compliance_signoff", {})
+    if not isinstance(saved, dict):
+        saved = {}
+    status = "Approved" if payload.get("status") == "Approved" else "Pending Verification"
+    saved[country] = {
+        "status": status,
+        "reviewer_name": str(payload.get("reviewer_name") or "").strip(),
+        "reviewer_role": str(payload.get("reviewer_role") or "").strip(),
+        "reference_url": str(payload.get("reference_url") or STATUTORY_AUTHORITIES[country]["official_url"]).strip(),
+        "notes": str(payload.get("notes") or "").strip(),
+        "signed_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC") if status == "Approved" else "",
+    }
+    set_json_setting(db, "compliance_signoff", saved)
+    return get_compliance_signoff(db)
+
+
+@app.post("/api/v1/devices/{dev_id}/test-connection")
+def test_biometric_device_connection(
+    dev_id: int,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import socket
+    import time
+
+    dev = db.query(BiometricDevice).filter(BiometricDevice.id == dev_id).first()
+    if not dev:
+        raise HTTPException(404, "Biometric device not found")
+
+    raw = str(dev.ip_address or "").strip()
+    if ":" in raw:
+        host, port_str = raw.rsplit(":", 1)
+        try:
+            port = int(port_str)
+        except ValueError:
+            port = 4370
+    else:
+        host, port = raw, 4370
+
+    t0 = time.monotonic()
+    try:
+        with socket.create_connection((host, port), timeout=3.0):
+            latency = round((time.monotonic() - t0) * 1000, 1)
+        dev.status = "online"
+        db.commit()
+        return {
+            "reachable": True,
+            "host": host,
+            "port": port,
+            "latency_ms": latency,
+            "message": f"TCP connection succeeded in {latency} ms",
+        }
+    except Exception as exc:
+        dev.status = "offline"
+        db.commit()
+        return {
+            "reachable": False,
+            "host": host,
+            "port": port,
+            "latency_ms": None,
+            "message": f"Unreachable ({type(exc).__name__}): {exc}",
+        }

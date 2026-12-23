@@ -290,4 +290,9 @@ export const api = {
   listAnnouncements: () => request('/hr-suite/announcements'),
   createAnnouncement: (payload) => request('/hr-suite/announcements', { method: 'POST', body: JSON.stringify(payload) }),
   deleteAnnouncement: (id) => request(`/hr-suite/announcements/${id}`, { method: 'DELETE' }),
+
+  // --- Launch Readiness: Compliance Sign-Off & Biometric TCP Probe ---
+  getComplianceSignoff: () => request('/compliance/signoff'),
+  updateComplianceSignoff: (payload) => request('/compliance/signoff', { method: 'PUT', body: JSON.stringify(payload) }),
+  testDeviceConnection: (id) => request(`/devices/${id}/test-connection`, { method: 'POST' }),
 };
