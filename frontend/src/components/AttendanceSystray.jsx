@@ -150,10 +150,10 @@ export default function AttendanceSystray({ user, data, refresh, notify, navigat
   };
 
   const statusBadge = isOnBreak
-    ? { label: `On ${emp?.active_break_name || 'Break'}`, cls: 'bg-[#FFF7ED] text-[#C2410C] border-[#FED7AA]' }
+    ? { label: `On ${emp?.active_break_name || 'Break'}`, bg: 'var(--warning-soft)', color: 'var(--warning-text)', border: 'var(--warning-border)', dot: 'var(--warning)' }
     : isCheckedIn
-      ? { label: 'Checked in', cls: 'bg-[#ECFDF3] text-[#15803D] border-[#BBF7D0]' }
-      : { label: 'Not checked in', cls: 'bg-[var(--bg-secondary)] text-[var(--text-secondary)] border-[var(--border-primary)]' };
+      ? { label: 'Checked in', bg: 'var(--success-soft)', color: 'var(--success-text)', border: 'var(--success-border)', dot: 'var(--success)' }
+      : { label: 'Not checked in', bg: 'var(--bg-secondary)', color: 'var(--text-secondary)', border: 'var(--border-primary)', dot: 'var(--text-secondary)' };
 
   const nowDate = new Date(tickNow);
 
@@ -184,7 +184,15 @@ export default function AttendanceSystray({ user, data, refresh, notify, navigat
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="font-bold text-[15px] text-[var(--text-primary)] truncate">{emp?.name || user?.name}</div>
-                <span className={`inline-block mt-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${statusBadge.cls}`}>
+                <span
+                  className="inline-flex items-center gap-1.5 mt-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border"
+                  style={{
+                    backgroundColor: statusBadge.bg,
+                    color: statusBadge.color,
+                    borderColor: statusBadge.border,
+                  }}
+                >
+                  <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: statusBadge.dot }} />
                   {statusBadge.label}
                 </span>
               </div>

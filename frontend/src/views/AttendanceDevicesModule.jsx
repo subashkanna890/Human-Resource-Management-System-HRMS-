@@ -271,19 +271,19 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
     .join('');
 
   const statusBadge = isOnBreak
-    ? { label: `On ${me?.active_break_name || 'Break'}`, cls: 'bg-[#FFF7ED] text-[#C2410C] border-[#FED7AA] dark:bg-orange-500/15 dark:text-orange-300 dark:border-orange-500/30' }
+    ? { label: `On ${me?.active_break_name || 'Break'}`, bg: 'var(--warning-soft)', color: 'var(--warning-text)', border: 'var(--warning-border)', dot: 'var(--warning)' }
     : isCheckedIn
-      ? { label: 'Checked in', cls: 'bg-[#ECFDF3] text-[#15803D] border-[#BBF7D0] dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30' }
+      ? { label: 'Checked in', bg: 'var(--success-soft)', color: 'var(--success-text)', border: 'var(--success-border)', dot: 'var(--success)' }
       : isCheckedOutToday
-        ? { label: 'Checked out', cls: 'bg-[var(--bg-secondary)] text-[var(--text-secondary)] border-[var(--border-primary)]' }
-        : { label: 'Not checked in', cls: 'bg-[var(--bg-secondary)] text-[var(--text-secondary)] border-[var(--border-primary)]' };
+        ? { label: 'Checked out', bg: 'var(--bg-secondary)', color: 'var(--text-secondary)', border: 'var(--border-primary)', dot: 'var(--text-secondary)' }
+        : { label: 'Not checked in', bg: 'var(--bg-secondary)', color: 'var(--text-secondary)', border: 'var(--border-primary)', dot: 'var(--text-secondary)' };
 
-  const locationSummaryColor =
+  const locationSummaryStyle =
     geofence.status === 'within_zone'
-      ? 'text-[#16A34A] bg-[#ECFDF3] dark:bg-emerald-500/15 dark:text-emerald-300'
+      ? { backgroundColor: 'var(--success-soft)', color: 'var(--success-text)' }
       : geofence.status === 'outside_zone' || locStatus === 'denied' || locStatus === 'timeout' || locStatus === 'unavailable' || geofence.status === 'low_accuracy'
-        ? 'text-[#EA580C] bg-[#FFF7ED] dark:bg-orange-500/15 dark:text-orange-300'
-        : 'text-[#DB1577] bg-[#FDF0F6] dark:bg-pink-500/15 dark:text-pink-300';
+        ? { backgroundColor: 'var(--warning-soft)', color: 'var(--warning-text)' }
+        : { backgroundColor: 'var(--brand-magenta-soft)', color: 'var(--brand-link)' };
 
   const tabs = [
     { id: 'my', label: 'My attendance' },
@@ -375,7 +375,15 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
                     <h2 className="text-[19px] sm:text-[20px] font-bold text-[var(--text-primary)] truncate">
                       {me?.name || currentUser?.name}
                     </h2>
-                    <span className={`px-2.5 py-0.5 rounded-full text-[12px] font-semibold border whitespace-nowrap ${statusBadge.cls}`}>
+                    <span
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-bold border whitespace-nowrap"
+                      style={{
+                        backgroundColor: statusBadge.bg,
+                        color: statusBadge.color,
+                        borderColor: statusBadge.border,
+                      }}
+                    >
+                      <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: statusBadge.dot }} />
                       {statusBadge.label}
                     </span>
                   </div>
@@ -529,7 +537,7 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
                 {/* Location Summary Row */}
                 <div className="flex items-center justify-between gap-3 pt-1">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className={`w-10 h-10 rounded-[12px] flex items-center justify-center shrink-0 ${locationSummaryColor}`}>
+                    <div className="w-10 h-10 rounded-[12px] flex items-center justify-center shrink-0" style={locationSummaryStyle}>
                       <MapPin className="w-5 h-5" />
                     </div>
                     <div className="min-w-0">
