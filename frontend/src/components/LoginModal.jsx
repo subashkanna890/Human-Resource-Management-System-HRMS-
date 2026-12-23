@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Eye, EyeOff, Loader2, Lock, Mail, X } from 'lucide-react';
 import Logo from './Logo';
+import { AixoBusyLoader } from './AixoMotion';
 import ForgotPassword from './ForgotPassword';
 
 /**
@@ -257,7 +258,7 @@ export default function LoginModal({
               >
                 {loading ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <AixoBusyLoader active={loading} size={20} delayMs={180} />
                     Signing in...
                   </>
                 ) : (

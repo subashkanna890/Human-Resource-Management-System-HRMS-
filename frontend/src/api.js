@@ -20,33 +20,55 @@ function forCompany(path, options) {
   return [`${route}?${params}`, body ? { ...options, body } : options];
 }
 
+// Lightweight global in-flight API counter for the 180ms AixoHR busy indicator
+let _activeRequests = 0;
+const _busyListeners = new Set();
+function _emitBusy() {
+  const busy = _activeRequests > 0;
+  _busyListeners.forEach((fn) => {
+    try { fn(busy, _activeRequests); } catch { /* ignore listener errors */ }
+  });
+}
+export function subscribeApiBusy(listener) {
+  _busyListeners.add(listener);
+  listener(_activeRequests > 0, _activeRequests);
+  return () => { _busyListeners.delete(listener); };
+}
+
 async function request(rawPath, rawOptions = {}) {
   const [path, options] = forCompany(rawPath, rawOptions);
   const token = localStorage.getItem('nx_token');
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(options.headers || {}),
-    },
-    ...options,
-  });
-  if (!res.ok) {
-    if (res.status === 401 && token && path !== '/auth/login') {
-      // The session ended (expired, or the password changed): back to the sign-in page.
-      localStorage.removeItem('nx_token');
-      window.location.reload();
+  _activeRequests += 1;
+  _emitBusy();
+  try {
+    const res = await fetch(`${API_BASE}${path}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(options.headers || {}),
+      },
+      ...options,
+    });
+    if (!res.ok) {
+      if (res.status === 401 && token && path !== '/auth/login') {
+        // The session ended (expired, or the password changed): back to the sign-in page.
+        localStorage.removeItem('nx_token');
+        window.location.reload();
+      }
+      const text = await res.text();
+      let detail = text;
+      try {
+        detail = JSON.parse(text).detail || text;
+      } catch {
+        // not JSON
+      }
+      throw new Error(typeof detail === 'string' && detail ? detail : text || `HTTP ${res.status}`);
     }
-    const text = await res.text();
-    let detail = text;
-    try {
-      detail = JSON.parse(text).detail || text;
-    } catch {
-      // not JSON
-    }
-    throw new Error(typeof detail === 'string' && detail ? detail : text || `HTTP ${res.status}`);
+    return res.json();
+  } finally {
+    _activeRequests = Math.max(0, _activeRequests - 1);
+    _emitBusy();
   }
-  return res.json();
 }
 
 export const api = {

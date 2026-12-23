@@ -1,4 +1,5 @@
 import Logo from './components/Logo';
+import { AixoBrandIntro, AixoBusyLoader, AixoSideLogo } from './components/AixoMotion';
 import PasswordDialog from './components/PasswordDialog';
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { activeCompanyId, saveCompanyId, scopeToCompany } from './utils/companyScope';
@@ -9,7 +10,7 @@ import {
   Search, Bell, LayoutDashboard, Monitor, Sun, Moon,
   KeyRound, Menu,
 } from 'lucide-react';
-import { api } from './api';
+import { api, subscribeApiBusy } from './api';
 import { UI_TRANSLATIONS } from './i18n';
 import OdooWebsitePortal from './components/OdooWebsitePortal';
 import EmployeesModule from './views/EmployeesModule';
@@ -102,6 +103,10 @@ export default function App() {
     setCompany(Number(id) || 0);
   };
   const [toast, setToast] = useState('');
+  const [booting, setBooting] = useState(true);
+  const [apiBusy, setApiBusy] = useState(false);
+
+  useEffect(() => subscribeApiBusy((busy) => setApiBusy(busy)), []);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [companyMenuOpen, setCompanyMenuOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
@@ -176,6 +181,8 @@ export default function App() {
       setData(res);
     } catch (err) {
       console.error(err);
+    } finally {
+      setBooting(false);
     }
   }, [user?.email]);
 
@@ -217,7 +224,12 @@ export default function App() {
   };
 
   if (!user) {
-    return <OdooWebsitePortal jobs={data?.jobs || []} onLoginSuccess={handleLogin} />;
+    return (
+      <>
+        <AixoBrandIntro active={booting} />
+        <OdooWebsitePortal jobs={data?.jobs || []} onLoginSuccess={handleLogin} />
+      </>
+    );
   }
 
   const t = UI_TRANSLATIONS[lang] || UI_TRANSLATIONS.en;
@@ -353,7 +365,15 @@ export default function App() {
 
   return (
     <div className="h-screen overflow-hidden bg-[var(--bg-subtle)] text-[var(--ink)] flex">
+      <AixoBrandIntro active={booting} />
       {passwordOpen && <PasswordDialog onClose={() => setPasswordOpen(false)} onDone={notify} />}
+
+      {/* Subtle global 180ms+ API busy indicator */}
+      {apiBusy && (
+        <div className="fixed bottom-4 right-4 z-[60] pointer-events-none">
+          <AixoBusyLoader active={apiBusy} size={28} delayMs={180} className="w-11 h-11 rounded-full bg-[var(--bg-card)] border border-[var(--border-primary)] shadow-[var(--shadow-overlay)]" />
+        </div>
+      )}
 
       {/* Mobile Overlay Drawer (< 1024px) */}
       {mobileNavOpen && (
@@ -378,41 +398,28 @@ export default function App() {
         </div>
       )}
 
-      {/* Desktop Left Theme-Aware Sidebar (>= 1024px, 248px expanded / 72px collapsed) */}
-      {sidebarOpen ? (
-        <aside className="ax-dark-sidebar w-[248px] shrink-0 hidden lg:flex flex-col h-full overflow-hidden transition-[width] duration-300">
-          <div className="h-[72px] pl-[22px] pr-4 flex items-center shrink-0 border-b border-[var(--border-primary)]">
-            <button type="button" onClick={() => navigateTo('home')} className="flex items-center shrink-0 cursor-pointer" aria-label="aixohr home">
-              <Logo variant="full" height={32} surface="auto" />
-            </button>
-          </div>
-          {renderSidebarNav()}
-          <div className="shrink-0 py-3 px-3 border-t border-[var(--border-primary)] flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-[var(--sidebar-muted)] pl-1">IN · OM · SA · AE</span>
-            <button
-              type="button"
-              onClick={() => setSidebarOpen(false)}
-              aria-label="Collapse sidebar"
-              title="Collapse sidebar"
-              className="ax-sidebar-toggle"
-            >
-              <ChevronLeft className="w-4 h-4" strokeWidth={2} />
-            </button>
-          </div>
-        </aside>
-      ) : (
-        <aside className="ax-dark-sidebar w-[72px] hidden lg:flex flex-col items-center shrink-0 h-full overflow-hidden transition-[width] duration-300">
-          <div className="h-[72px] w-full flex items-center justify-center shrink-0 border-b border-[var(--border-primary)]">
-            <button
-              type="button"
-              onClick={() => navigateTo('home')}
-              aria-label="aixohr home"
-              title="aixohr"
-              className="w-11 h-11 rounded-[12px] flex items-center justify-center hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
-            >
-              <Logo variant="icon" height={32} />
-            </button>
-          </div>
+      {/* Single Persistent Desktop Sidebar (248px expanded / 72px collapsed, 220ms smooth transition) */}
+      <aside
+        className={`ax-dark-sidebar shrink-0 hidden lg:flex flex-col h-full overflow-hidden transition-[width] duration-[220ms] ease-out ${
+          sidebarOpen ? 'w-[248px]' : 'w-[72px]'
+        }`}
+      >
+        {/* Fixed-height left-aligned header: A symbol stays stationary at pl-[20px] */}
+        <div className="h-[72px] pl-[20px] pr-3 flex items-center shrink-0 border-b border-[var(--border-primary)] overflow-hidden">
+          <button
+            type="button"
+            onClick={() => navigateTo('home')}
+            className="flex items-center shrink-0 cursor-pointer text-[var(--text-primary)]"
+            aria-label="AixoHR home"
+            title="AixoHR"
+          >
+            <AixoSideLogo collapsed={!sidebarOpen} width={146} />
+          </button>
+        </div>
+
+        {sidebarOpen ? (
+          renderSidebarNav()
+        ) : (
           <nav className="flex-1 min-h-0 py-4 px-2 space-y-1.5 overflow-y-auto nx-scroll flex flex-col items-center w-full" aria-label="Collapsed navigation">
             <button
               type="button"
@@ -443,19 +450,23 @@ export default function App() {
               </button>
             ))}
           </nav>
-          <div className="w-full shrink-0 py-3 border-t border-[var(--border-primary)] flex items-center justify-center">
-            <button
-              type="button"
-              onClick={() => setSidebarOpen(true)}
-              aria-label="Expand sidebar"
-              title="Expand sidebar"
-              className="ax-sidebar-toggle"
-            >
-              <ChevronRight className="w-4 h-4" strokeWidth={2} />
-            </button>
-          </div>
-        </aside>
-      )}
+        )}
+
+        <div className={`w-full shrink-0 py-3 border-t border-[var(--border-primary)] flex items-center ${sidebarOpen ? 'px-3 justify-between' : 'justify-center'}`}>
+          {sidebarOpen && (
+            <span className="text-[11px] font-semibold text-[var(--sidebar-muted)] pl-1 whitespace-nowrap overflow-hidden">IN · OM · SA · AE</span>
+          )}
+          <button
+            type="button"
+            onClick={() => setSidebarOpen((v) => !v)}
+            aria-label={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+            title={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+            className="ax-sidebar-toggle shrink-0"
+          >
+            {sidebarOpen ? <ChevronLeft className="w-4 h-4" strokeWidth={2} /> : <ChevronRight className="w-4 h-4" strokeWidth={2} />}
+          </button>
+        </div>
+      </aside>
 
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
