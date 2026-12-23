@@ -53,6 +53,9 @@ async function request(rawPath, rawOptions = {}) {
       if (res.status === 401 && token && path !== '/auth/login') {
         // The session ended (expired, or the password changed): back to the sign-in page.
         localStorage.removeItem('nx_token');
+        localStorage.removeItem('nx_user');
+        localStorage.removeItem('nx_active_app');
+        localStorage.removeItem('nx_payroll_section');
         window.location.reload();
       }
       const text = await res.text();
@@ -75,8 +78,10 @@ export const api = {
   login: async (email, password) => {
     const res = await request('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) });
     if (res?.access_token) localStorage.setItem('nx_token', res.access_token);
+    if (res?.user) localStorage.setItem('nx_user', JSON.stringify(res.user));
     return res;
   },
+  me: () => request('/auth/me'),
   forgotPassword: (login) => request('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ login }) }),
   resetPassword: (login, code, new_password) => request('/auth/reset-password', { method: 'POST', body: JSON.stringify({ login, code, new_password }) }),
   listMailServers: () => request('/mail/servers'),

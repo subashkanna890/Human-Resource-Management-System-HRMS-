@@ -88,9 +88,29 @@ const WORLD_LANGUAGES = [
 ];
 
 export default function App() {
-  const [user, setUser] = useState(null);
-  const [activeApp, setActiveApp] = useState('home');
-  const [payrollSection, setPayrollSection] = useState('overview');
+  const [user, setUser] = useState(() => {
+    try {
+      const token = localStorage.getItem('nx_token');
+      const saved = localStorage.getItem('nx_user');
+      return token && saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [activeApp, setActiveApp] = useState(() => {
+    try {
+      return localStorage.getItem('nx_active_app') || 'home';
+    } catch {
+      return 'home';
+    }
+  });
+  const [payrollSection, setPayrollSection] = useState(() => {
+    try {
+      return localStorage.getItem('nx_payroll_section') || 'overview';
+    } catch {
+      return 'overview';
+    }
+  });
   const [payrollMenuOpen, setPayrollMenuOpen] = useState(true);
   const [navHistory, setNavHistory] = useState([]);
   const [company, setCompany] = useState(activeCompanyId);
@@ -148,6 +168,34 @@ export default function App() {
     document.documentElement.dir = 'ltr';
     document.documentElement.lang = lang;
   }, [lang]);
+
+  // Persist current module & payroll sub-section so refresh stays on the exact same screen
+  useEffect(() => {
+    if (user) {
+      localStorage.setItem('nx_active_app', activeApp);
+      localStorage.setItem('nx_payroll_section', payrollSection);
+    }
+  }, [user, activeApp, payrollSection]);
+
+  // Silently re-validate stored token against /auth/me on startup
+  useEffect(() => {
+    const token = localStorage.getItem('nx_token');
+    if (!token) return;
+    api.me()
+      .then((freshUser) => {
+        if (freshUser && freshUser.email) {
+          localStorage.setItem('nx_user', JSON.stringify(freshUser));
+          setUser(freshUser);
+        }
+      })
+      .catch(() => {
+        localStorage.removeItem('nx_token');
+        localStorage.removeItem('nx_user');
+        localStorage.removeItem('nx_active_app');
+        localStorage.removeItem('nx_payroll_section');
+        setUser(null);
+      });
+  }, []);
 
   useEffect(() => {
     localStorage.setItem('nexus_theme', themeMode);
@@ -216,6 +264,10 @@ export default function App() {
   }, []);
 
   const handleLogin = (loggedUser) => {
+    try {
+      localStorage.setItem('nx_user', JSON.stringify(loggedUser));
+      localStorage.setItem('nx_active_app', 'home');
+    } catch { /* ignore storage errors */ }
     setUser(loggedUser);
     setActiveApp('home');
     setNavHistory([]);
@@ -777,6 +829,9 @@ export default function App() {
                       onClick={() => {
                         setUserMenuOpen(false);
                         localStorage.removeItem('nx_token');
+                        localStorage.removeItem('nx_user');
+                        localStorage.removeItem('nx_active_app');
+                        localStorage.removeItem('nx_payroll_section');
                         setUser(null);
                       }}
                     >
