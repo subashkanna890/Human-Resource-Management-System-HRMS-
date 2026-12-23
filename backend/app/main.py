@@ -28,6 +28,7 @@ from app.routers.payroll_router import router as payroll_router
 from app.routers.mail_router import router as mail_router
 from app.services.mail import fetch_all
 from app.services import notify
+from app.services.access import enforce_access
 from app.services.statutory import COUNTRY_TEMPLATES, compute_country_payroll, compute_eosb
 from app.services.rbac import (
     ROLE_LABELS,
@@ -192,6 +193,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
+    dependencies=[Depends(enforce_access)],
     title="Enterprise Multi-Country HRMS API",
     version="1.0.0",
     description="Centralized Multi-Country HRMS REST API for Web Portal & Flutter Mobile App (India, Oman, Saudi Arabia, UAE)",
