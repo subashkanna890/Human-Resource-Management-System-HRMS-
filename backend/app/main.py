@@ -2217,3 +2217,217 @@ def unified_approval_action(module: str, record_id: int, payload: dict, current_
         mapped = "approved" if action == "approve" else "refused"
         return update_expense_state(record_id, mapped, current_user, db)
     raise HTTPException(400, f"Unsupported approval module: {module}")
+
+
+# ==============================================================================
+# ENTERPRISE HR SUITE: Appraisals, Shift Planning, Helpdesk, Assets, Notices
+# ==============================================================================
+
+def _hr_suite_list(db: Session, key: str) -> list:
+    val = get_json_setting(db, key, [])
+    return val if isinstance(val, list) else []
+
+
+def _hr_suite_save(db: Session, key: str, items: list) -> list:
+    set_json_setting(db, key, items)
+    return items
+
+
+# 1. Performance & Appraisals
+@app.get("/api/v1/hr-suite/appraisals")
+def list_appraisals(db: Session = Depends(get_db)):
+    return _hr_suite_list(db, "hr_suite_appraisals")
+
+
+@app.post("/api/v1/hr-suite/appraisals")
+def create_appraisal(payload: dict, current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    items = _hr_suite_list(db, "hr_suite_appraisals")
+    rec = {
+        "id": int(datetime.now(timezone.utc).timestamp() * 1000),
+        "employee_id": int(payload.get("employee_id") or current_user.get("employee_id") or 0),
+        "employee_name": str(payload.get("employee_name") or current_user.get("name") or "Employee"),
+        "cycle": str(payload.get("cycle") or f"{datetime.now().year} Annual Review"),
+        "goal_title": str(payload.get("goal_title") or "Performance Review"),
+        "progress": max(0, min(100, int(payload.get("progress") or 0))),
+        "self_rating": max(0, min(5, int(payload.get("self_rating") or 0))),
+        "manager_rating": max(0, min(5, int(payload.get("manager_rating") or 0))),
+        "self_comment": str(payload.get("self_comment") or ""),
+        "manager_comment": str(payload.get("manager_comment") or ""),
+        "status": str(payload.get("status") or "Draft"),
+        "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"),
+    }
+    items.insert(0, rec)
+    _hr_suite_save(db, "hr_suite_appraisals", items)
+    return rec
+
+
+@app.patch("/api/v1/hr-suite/appraisals/{item_id}")
+def update_appraisal(item_id: int, payload: dict, db: Session = Depends(get_db)):
+    items = _hr_suite_list(db, "hr_suite_appraisals")
+    for it in items:
+        if int(it.get("id", 0)) == item_id:
+            for k in ("goal_title", "cycle", "progress", "self_rating", "manager_rating", "self_comment", "manager_comment", "status"):
+                if k in payload:
+                    it[k] = payload[k]
+            _hr_suite_save(db, "hr_suite_appraisals", items)
+            return it
+    raise HTTPException(404, "Appraisal not found")
+
+
+# 2. Shift Planning
+@app.get("/api/v1/hr-suite/shifts")
+def list_shifts(db: Session = Depends(get_db)):
+    return _hr_suite_list(db, "hr_suite_shifts")
+
+
+@app.post("/api/v1/hr-suite/shifts")
+def create_shift(payload: dict, current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    role_key = current_user.get("role_key") or "employee"
+    if role_key not in ("system_admin", "hr_admin", "manager"):
+        raise HTTPException(403, "Only HR or managers can assign shifts")
+    items = _hr_suite_list(db, "hr_suite_shifts")
+    rec = {
+        "id": int(datetime.now(timezone.utc).timestamp() * 1000),
+        "employee_id": int(payload.get("employee_id") or 0),
+        "employee_name": str(payload.get("employee_name") or "Employee"),
+        "date": str(payload.get("date") or datetime.now().strftime("%Y-%m-%d")),
+        "shift_name": str(payload.get("shift_name") or "General Shift"),
+        "start_time": str(payload.get("start_time") or "09:00"),
+        "end_time": str(payload.get("end_time") or "18:00"),
+        "location": str(payload.get("location") or "Office"),
+        "status": str(payload.get("status") or "Published"),
+    }
+    items.insert(0, rec)
+    _hr_suite_save(db, "hr_suite_shifts", items)
+    return rec
+
+
+@app.delete("/api/v1/hr-suite/shifts/{item_id}")
+def delete_shift(item_id: int, current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    role_key = current_user.get("role_key") or "employee"
+    if role_key not in ("system_admin", "hr_admin", "manager"):
+        raise HTTPException(403, "Only HR or managers can delete shifts")
+    items = [it for it in _hr_suite_list(db, "hr_suite_shifts") if int(it.get("id", 0)) != item_id]
+    _hr_suite_save(db, "hr_suite_shifts", items)
+    return {"ok": True}
+
+
+# 3. HR Helpdesk Tickets
+@app.get("/api/v1/hr-suite/tickets")
+def list_tickets(db: Session = Depends(get_db)):
+    return _hr_suite_list(db, "hr_suite_tickets")
+
+
+@app.post("/api/v1/hr-suite/tickets")
+def create_ticket(payload: dict, current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    items = _hr_suite_list(db, "hr_suite_tickets")
+    rec = {
+        "id": int(datetime.now(timezone.utc).timestamp() * 1000),
+        "ticket_no": f"HR-{len(items) + 101}",
+        "employee_id": int(payload.get("employee_id") or current_user.get("employee_id") or 0),
+        "employee_name": str(payload.get("employee_name") or current_user.get("name") or "Employee"),
+        "category": str(payload.get("category") or "HR Letter"),
+        "priority": str(payload.get("priority") or "Normal"),
+        "subject": str(payload.get("subject") or "").strip() or "Support Request",
+        "description": str(payload.get("description") or ""),
+        "response": "",
+        "status": "Open",
+        "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"),
+    }
+    items.insert(0, rec)
+    _hr_suite_save(db, "hr_suite_tickets", items)
+    return rec
+
+
+@app.patch("/api/v1/hr-suite/tickets/{item_id}")
+def update_ticket(item_id: int, payload: dict, db: Session = Depends(get_db)):
+    items = _hr_suite_list(db, "hr_suite_tickets")
+    for it in items:
+        if int(it.get("id", 0)) == item_id:
+            for k in ("status", "response", "priority", "category"):
+                if k in payload:
+                    it[k] = payload[k]
+            _hr_suite_save(db, "hr_suite_tickets", items)
+            return it
+    raise HTTPException(404, "Ticket not found")
+
+
+# 4. Company Assets & Equipment
+@app.get("/api/v1/hr-suite/assets")
+def list_assets(db: Session = Depends(get_db)):
+    return _hr_suite_list(db, "hr_suite_assets")
+
+
+@app.post("/api/v1/hr-suite/assets")
+def create_asset(payload: dict, current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    role_key = current_user.get("role_key") or "employee"
+    if role_key not in ("system_admin", "hr_admin", "manager"):
+        raise HTTPException(403, "Only HR or managers can register assets")
+    items = _hr_suite_list(db, "hr_suite_assets")
+    rec = {
+        "id": int(datetime.now(timezone.utc).timestamp() * 1000),
+        "asset_tag": str(payload.get("asset_tag") or f"AST-{len(items) + 101}"),
+        "name": str(payload.get("name") or "Laptop"),
+        "category": str(payload.get("category") or "IT Equipment"),
+        "serial_no": str(payload.get("serial_no") or ""),
+        "employee_id": int(payload.get("employee_id") or 0),
+        "employee_name": str(payload.get("employee_name") or "Unassigned"),
+        "condition": str(payload.get("condition") or "Good"),
+        "status": str(payload.get("status") or ("Assigned" if payload.get("employee_id") else "Available")),
+        "assigned_date": datetime.now().strftime("%Y-%m-%d"),
+    }
+    items.insert(0, rec)
+    _hr_suite_save(db, "hr_suite_assets", items)
+    return rec
+
+
+@app.patch("/api/v1/hr-suite/assets/{item_id}")
+def update_asset(item_id: int, payload: dict, current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    role_key = current_user.get("role_key") or "employee"
+    if role_key not in ("system_admin", "hr_admin", "manager"):
+        raise HTTPException(403, "Only HR or managers can update assets")
+    items = _hr_suite_list(db, "hr_suite_assets")
+    for it in items:
+        if int(it.get("id", 0)) == item_id:
+            for k in ("status", "condition", "employee_id", "employee_name"):
+                if k in payload:
+                    it[k] = payload[k]
+            _hr_suite_save(db, "hr_suite_assets", items)
+            return it
+    raise HTTPException(404, "Asset not found")
+
+
+# 5. Company Announcements & Notice Board
+@app.get("/api/v1/hr-suite/announcements")
+def list_announcements(db: Session = Depends(get_db)):
+    return _hr_suite_list(db, "hr_suite_announcements")
+
+
+@app.post("/api/v1/hr-suite/announcements")
+def create_announcement(payload: dict, current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    role_key = current_user.get("role_key") or "employee"
+    if role_key not in ("system_admin", "hr_admin", "manager"):
+        raise HTTPException(403, "Only HR or managers can post announcements")
+    items = _hr_suite_list(db, "hr_suite_announcements")
+    rec = {
+        "id": int(datetime.now(timezone.utc).timestamp() * 1000),
+        "title": str(payload.get("title") or "").strip() or "Company Notice",
+        "message": str(payload.get("message") or "").strip(),
+        "category": str(payload.get("category") or "General"),
+        "pinned": bool(payload.get("pinned", False)),
+        "author": str(current_user.get("name") or "HR Team"),
+        "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"),
+    }
+    items.insert(0, rec)
+    _hr_suite_save(db, "hr_suite_announcements", items)
+    return rec
+
+
+@app.delete("/api/v1/hr-suite/announcements/{item_id}")
+def delete_announcement(item_id: int, current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    role_key = current_user.get("role_key") or "employee"
+    if role_key not in ("system_admin", "hr_admin", "manager"):
+        raise HTTPException(403, "Only HR or managers can delete announcements")
+    items = [it for it in _hr_suite_list(db, "hr_suite_announcements") if int(it.get("id", 0)) != item_id]
+    _hr_suite_save(db, "hr_suite_announcements", items)
+    return {"ok": True}

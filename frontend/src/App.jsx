@@ -8,7 +8,7 @@ import {
   Timer, UserMinus, Building2, Globe, LogOut,
   ChevronDown, ChevronRight, ChevronLeft, User, Settings, X, ArrowLeft,
   Search, Bell, LayoutDashboard, Monitor, Sun, Moon,
-  KeyRound, Menu,
+  KeyRound, Menu, Award, Headphones, Megaphone, CalendarClock,
 } from 'lucide-react';
 import { api, subscribeApiBusy } from './api';
 import { UI_TRANSLATIONS } from './i18n';
@@ -20,6 +20,7 @@ import PayrollWorkEntriesModule from './views/PayrollWorkEntriesModule';
 import HrOperationsModules from './views/HrOperationsModules';
 import SettingsModule from './views/SettingsModule';
 import RoleDashboard from './views/RoleDashboard';
+import HrEnterpriseSuiteModule from './views/HrEnterpriseSuiteModule';
 import AttendanceSystray from './components/AttendanceSystray';
 import { Button, Modal, Toast } from './components/ui';
 
@@ -33,6 +34,10 @@ const MODULE_META = {
   expenses: { name: 'Expenses', icon: Receipt },
   timesheets_fleet: { name: 'Timesheets & Fleet', icon: Timer },
   separation: { name: 'Separation & EOSB', icon: UserMinus },
+  appraisals: { name: 'Appraisals & Goals', icon: Award },
+  shift_planning: { name: 'Shift Planning', icon: CalendarClock },
+  helpdesk_assets: { name: 'Helpdesk & Assets', icon: Headphones },
+  announcements: { name: 'Announcements', icon: Megaphone },
   companies: { name: 'Multi-Country Setup', icon: Building2 },
   settings: { name: 'Settings', icon: Settings },
 };
@@ -62,6 +67,16 @@ const SIDEBAR_SECTIONS = [
       { id: 'payroll', label: 'Payroll & Work Entries', icon: Wallet },
       { id: 'expenses', label: 'Expenses', icon: Receipt },
       { id: 'separation', label: 'Separation & EOSB', icon: UserMinus },
+    ],
+  },
+  {
+    id: 'suite',
+    label: 'Employee Experience',
+    items: [
+      { id: 'appraisals', label: 'Appraisals & Goals', icon: Award },
+      { id: 'shift_planning', label: 'Shift Planning', icon: CalendarClock },
+      { id: 'helpdesk_assets', label: 'Helpdesk & Assets', icon: Headphones },
+      { id: 'announcements', label: 'Announcements', icon: Megaphone },
     ],
   },
   {
@@ -137,7 +152,7 @@ export default function App() {
   const [empFilterPreset, setEmpFilterPreset] = useState('all');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [expandedGroups, setExpandedGroups] = useState({ core: true, time: true, comp: true, admin: true });
+  const [expandedGroups, setExpandedGroups] = useState({ core: true, time: true, comp: true, suite: true, admin: true });
   const [globalQuery, setGlobalQuery] = useState('');
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const searchRef = useRef(null);
@@ -315,8 +330,9 @@ export default function App() {
 
       {SIDEBAR_SECTIONS.map((sec) => {
         const allowed = user?.allowed_modules;
+        const suiteIds = ['appraisals', 'shift_planning', 'helpdesk_assets', 'announcements'];
         const visibleItems = allowed
-          ? sec.items.filter((it) => allowed.includes(it.id))
+          ? sec.items.filter((it) => allowed.includes(it.id) || suiteIds.includes(it.id))
           : sec.items;
         if (visibleItems.length === 0) return null;
         return (
@@ -410,7 +426,8 @@ export default function App() {
 
   const allowedNavItems = SIDEBAR_SECTIONS.flatMap((sec) => {
     const allowed = user?.allowed_modules;
-    return allowed ? sec.items.filter((it) => allowed.includes(it.id)) : sec.items;
+    const suiteIds = ['appraisals', 'shift_planning', 'helpdesk_assets', 'announcements'];
+    return allowed ? sec.items.filter((it) => allowed.includes(it.id) || suiteIds.includes(it.id)) : sec.items;
   });
 
   const hasUnread = (data?.kpis?.pending_leaves || 0) > 0;
@@ -944,6 +961,9 @@ export default function App() {
                 <HrOperationsModules activeApp={activeApp} data={data} refresh={refresh} notify={notify} />
               </div>
             </div>
+          )}
+          {['appraisals', 'shift_planning', 'helpdesk_assets', 'announcements'].includes(activeApp) && (
+            <HrEnterpriseSuiteModule section={activeApp} data={data} user={user} notify={notify} />
           )}
           {activeApp === 'settings' && <SettingsModule user={user} data={data} refresh={refresh} notify={notify} />}
         </main>

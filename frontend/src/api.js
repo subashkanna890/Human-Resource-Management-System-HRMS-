@@ -273,4 +273,21 @@ export const api = {
   // --- Attendance Geofence Settings ---
   getGeofenceSettings: () => request('/attendance/geofence-settings'),
   updateGeofenceSettings: (payload) => request('/attendance/geofence-settings', { method: 'PUT', body: JSON.stringify(payload) }),
+
+  // --- Enterprise HR Suite (Appraisals, Shifts, Helpdesk, Assets, Announcements) ---
+  listAppraisals: () => request('/hr-suite/appraisals'),
+  createAppraisal: (payload) => request('/hr-suite/appraisals', { method: 'POST', body: JSON.stringify(payload) }),
+  updateAppraisal: (id, payload) => request(`/hr-suite/appraisals/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  listShifts: () => request('/hr-suite/shifts'),
+  createShift: (payload) => request('/hr-suite/shifts', { method: 'POST', body: JSON.stringify(payload) }),
+  deleteShift: (id) => request(`/hr-suite/shifts/${id}`, { method: 'DELETE' }),
+  listTickets: () => request('/hr-suite/tickets'),
+  createTicket: (payload) => request('/hr-suite/tickets', { method: 'POST', body: JSON.stringify(payload) }),
+  updateTicket: (id, payload) => request(`/hr-suite/tickets/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  listAssets: () => request('/hr-suite/assets'),
+  createAsset: (payload) => request('/hr-suite/assets', { method: 'POST', body: JSON.stringify(payload) }),
+  updateAsset: (id, payload) => request(`/hr-suite/assets/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  listAnnouncements: () => request('/hr-suite/announcements'),
+  createAnnouncement: (payload) => request('/hr-suite/announcements', { method: 'POST', body: JSON.stringify(payload) }),
+  deleteAnnouncement: (id) => request(`/hr-suite/announcements/${id}`, { method: 'DELETE' }),
 };
