@@ -21,6 +21,7 @@ import HrOperationsModules from './views/HrOperationsModules';
 import SettingsModule from './views/SettingsModule';
 import RoleDashboard from './views/RoleDashboard';
 import HrEnterpriseSuiteModule from './views/HrEnterpriseSuiteModule';
+import HrDesk from './views/HrDesk';
 import AttendanceSystray from './components/AttendanceSystray';
 import { Button, Modal, Toast } from './components/ui';
 
@@ -40,7 +41,22 @@ const MODULE_META = {
   announcements: { name: 'Announcements', icon: Megaphone },
   companies: { name: 'Multi-Country Setup', icon: Building2 },
   settings: { name: 'Settings', icon: Settings },
+  hr_requests: { name: 'Requests & Loans', icon: Wallet },
+  hr_hiring: { name: 'Interviews', icon: CalendarClock },
+  hr_onboarding: { name: 'Onboarding & Documents', icon: Users },
+  hr_training: { name: 'Training', icon: Award },
+  hr_setup: { name: 'Company Set-up', icon: Building2 },
 };
+
+// Open to every role unless it lists the roles that may see it.
+const DESK_ITEMS = [
+  { id: 'hr_requests', label: 'Requests & Loans', icon: Wallet },
+  { id: 'hr_onboarding', label: 'Onboarding & Documents', icon: Users },
+  { id: 'hr_training', label: 'Training', icon: Award },
+  { id: 'hr_hiring', label: 'Interviews', icon: CalendarClock, roles: ['hr_admin', 'system_admin', 'manager'] },
+  { id: 'hr_setup', label: 'Company Set-up', icon: Building2, roles: ['hr_admin', 'system_admin'] },
+];
+const forRole = (items, role) => items.filter((it) => !it.roles || it.roles.includes(role));
 
 const SIDEBAR_SECTIONS = [
   {
@@ -79,6 +95,7 @@ const SIDEBAR_SECTIONS = [
       { id: 'announcements', label: 'Announcements', icon: Megaphone },
     ],
   },
+  { id: 'desk', label: 'HR Desk', items: DESK_ITEMS },
   {
     id: 'admin',
     label: 'Administration',
@@ -160,7 +177,7 @@ export default function App() {
   const [empFilterPreset, setEmpFilterPreset] = useState('all');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [expandedGroups, setExpandedGroups] = useState({ core: true, time: true, comp: true, suite: true, admin: true });
+  const [expandedGroups, setExpandedGroups] = useState({ core: true, time: true, comp: true, suite: true, admin: true, desk: true });
   const [globalQuery, setGlobalQuery] = useState('');
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const searchRef = useRef(null);
@@ -351,9 +368,9 @@ export default function App() {
       {SIDEBAR_SECTIONS.map((sec) => {
         const allowed = user?.allowed_modules;
         const suiteIds = ['appraisals', 'shift_planning', 'helpdesk_assets', 'announcements'];
-        const visibleItems = allowed
-          ? sec.items.filter((it) => allowed.includes(it.id) || suiteIds.includes(it.id))
-          : sec.items;
+        const visibleItems = sec.id === 'desk'
+          ? forRole(sec.items, user?.role_key)
+          : allowed ? sec.items.filter((it) => allowed.includes(it.id) || suiteIds.includes(it.id)) : sec.items;
         if (visibleItems.length === 0) return null;
         return (
           <div key={sec.id} className="pt-4">
@@ -371,7 +388,7 @@ export default function App() {
                       ? t.payrollCompliance
                       : sec.id === 'suite'
                         ? t.employeeExperience
-                        : t.administration}
+                        : sec.id === 'desk' ? sec.label : t.administration}
               </span>
               {expandedGroups[sec.id] ? (
                 <ChevronDown className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
@@ -455,6 +472,7 @@ export default function App() {
   const allowedNavItems = SIDEBAR_SECTIONS.flatMap((sec) => {
     const allowed = user?.allowed_modules;
     const suiteIds = ['appraisals', 'shift_planning', 'helpdesk_assets', 'announcements'];
+    if (sec.id === 'desk') return forRole(sec.items, user?.role_key);
     return allowed ? sec.items.filter((it) => allowed.includes(it.id) || suiteIds.includes(it.id)) : sec.items;
   });
 
@@ -569,7 +587,7 @@ export default function App() {
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         {/* Sticky Top Header (72px, crisp semantic --bg-header surface) */}
         <header className="relative h-[72px] bg-[var(--bg-header)] border-b border-[var(--border)] px-4 sm:px-6 flex items-center justify-between gap-4 shrink-0 z-30">
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
@@ -590,12 +608,12 @@ export default function App() {
               </button>
             )}
 
-            <h1 className="text-[16px] font-extrabold text-[var(--ink)] whitespace-nowrap leading-none shrink-0">
+            <h1 className="text-[16px] font-extrabold text-[var(--ink)] truncate leading-tight min-w-0">
               {currentTitle}
             </h1>
           </div>
 
-          <div className="flex-1 min-w-0 ml-auto flex items-center justify-end gap-2.5 sm:gap-3">
+          <div className="shrink-0 sm:shrink sm:flex-1 sm:min-w-0 ml-auto flex items-center justify-end gap-1 sm:gap-3">
             {/* Pill Search (>= 640px: grows left toward page title, capped at 520px so long titles never clip) */}
             <div className="relative hidden sm:block flex-1 min-w-[180px] max-w-[520px]">
               <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} />
@@ -993,6 +1011,7 @@ export default function App() {
           {['appraisals', 'shift_planning', 'helpdesk_assets', 'announcements'].includes(activeApp) && (
             <HrEnterpriseSuiteModule section={activeApp} data={data} user={user} notify={notify} />
           )}
+          {activeApp.startsWith('hr_') && <HrDesk section={activeApp} data={data} user={user} notify={notify} />}
           {activeApp === 'settings' && <SettingsModule user={user} data={data} refresh={refresh} notify={notify} />}
         </main>
       </div>

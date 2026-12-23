@@ -75,6 +75,7 @@ async function request(rawPath, rawOptions = {}) {
 }
 
 export const api = {
+  desk: (method, path, body) => request(path, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }),
   login: async (email, password) => {
     const res = await request('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) });
     if (res?.access_token) localStorage.setItem('nx_token', res.access_token);
