@@ -221,14 +221,25 @@ export default function App() {
       });
   }, []);
 
+  const themeMountedRef = useRef(false);
   useEffect(() => {
     localStorage.setItem('nexus_theme', themeMode);
     const isDark =
       themeMode === 'dark' ||
       (themeMode === 'system' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
     const theme = isDark ? 'dark' : 'light';
-    document.documentElement.setAttribute('data-theme', theme);
-    document.documentElement.classList.toggle('theme-dark', isDark);
+    const root = document.documentElement;
+    if (themeMountedRef.current) {
+      root.classList.add('ax-theme-transitioning');
+    } else {
+      themeMountedRef.current = true;
+    }
+    root.setAttribute('data-theme', theme);
+    root.classList.toggle('theme-dark', isDark);
+    const timer = setTimeout(() => {
+      root.classList.remove('ax-theme-transitioning');
+    }, 380);
+    return () => clearTimeout(timer);
   }, [themeMode]);
 
   useEffect(() => {

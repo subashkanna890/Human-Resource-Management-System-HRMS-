@@ -751,6 +751,26 @@ html[data-theme="dark"] .ax-leaflet-map .leaflet-tile-pane,
   filter: invert(100%) hue-rotate(180deg) brightness(90%) contrast(92%);
 }
 
+/* Smooth full-screen Light <-> Dark theme transition (active only during toggle) */
+html.ax-theme-transitioning,
+html.ax-theme-transitioning *,
+html.ax-theme-transitioning *::before,
+html.ax-theme-transitioning *::after {
+  transition-property: background-color, border-color, color, fill, stroke, box-shadow !important;
+  transition-duration: 320ms !important;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+  transition-delay: 0ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.ax-theme-transitioning,
+  html.ax-theme-transitioning *,
+  html.ax-theme-transitioning *::before,
+  html.ax-theme-transitioning *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
+
 @media print {
   aside,
   header,
