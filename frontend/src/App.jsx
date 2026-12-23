@@ -89,6 +89,8 @@ const WORLD_LANGUAGES = [
 export default function App() {
   const [user, setUser] = useState(null);
   const [activeApp, setActiveApp] = useState('home');
+  const [payrollSection, setPayrollSection] = useState('overview');
+  const [payrollMenuOpen, setPayrollMenuOpen] = useState(true);
   const [navHistory, setNavHistory] = useState([]);
   const [company, setCompany] = useState(activeCompanyId);
   const [lang, setLang] = useState('en');
@@ -271,22 +273,69 @@ export default function App() {
             </button>
             {expandedGroups[sec.id] && (
               <div className="mt-1 space-y-0.5">
-                {visibleItems.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      setTargetEmpId(null);
-                      navigateTo(item.id);
-                    }}
-                    className={`nx-sidebar-item w-full text-left px-3.5 flex items-center gap-3 cursor-pointer ${
-                      activeApp === item.id ? 'active' : ''
-                    }`}
-                  >
-                    <item.icon className="w-5 h-5 shrink-0" strokeWidth={1.75} />
-                    <span className="truncate">{t[item.id] || item.label}</span>
-                  </button>
-                ))}
+                {visibleItems.map((item) => {
+                  const isPayroll = item.id === 'payroll';
+                  return (
+                    <div key={item.id}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTargetEmpId(null);
+                          if (isPayroll && activeApp === 'payroll') {
+                            setPayrollMenuOpen((v) => !v);
+                          } else {
+                            if (isPayroll) setPayrollMenuOpen(true);
+                            navigateTo(item.id);
+                          }
+                        }}
+                        className={`nx-sidebar-item w-full text-left px-3.5 flex items-center justify-between gap-2 cursor-pointer ${
+                          activeApp === item.id ? 'active' : ''
+                        }`}
+                      >
+                        <span className="flex items-center gap-3 min-w-0">
+                          <item.icon className="w-5 h-5 shrink-0" strokeWidth={1.75} />
+                          <span className="truncate">{t[item.id] || item.label}</span>
+                        </span>
+                        {isPayroll && (
+                          payrollMenuOpen
+                            ? <ChevronDown className="w-3.5 h-3.5 shrink-0 opacity-80" />
+                            : <ChevronRight className="w-3.5 h-3.5 shrink-0 opacity-80" />
+                        )}
+                      </button>
+                      {isPayroll && payrollMenuOpen && (
+                        <div className="mt-1 ml-5 pl-3 border-l border-[var(--sidebar-border)] space-y-0.5">
+                          {[
+                            { id: 'overview', label: 'Overview' },
+                            { id: 'work_entries', label: 'Work Entries' },
+                            { id: 'pay_runs', label: 'Pay Runs' },
+                            { id: 'payslips', label: 'Payslips' },
+                            { id: 'reports', label: 'Reports' },
+                            { id: 'settings', label: 'Settings' },
+                          ].map((sub) => {
+                            const subActive = activeApp === 'payroll' && payrollSection === sub.id;
+                            return (
+                              <button
+                                key={sub.id}
+                                type="button"
+                                onClick={() => {
+                                  setPayrollSection(sub.id);
+                                  navigateTo('payroll');
+                                }}
+                                className={`w-full text-left px-3 py-1.5 rounded-[8px] text-[13px] transition-colors cursor-pointer ${
+                                  subActive
+                                    ? 'font-bold bg-[var(--bg-selected)] text-[var(--text-link)]'
+                                    : 'font-medium text-[var(--sidebar-muted)] hover:bg-[var(--sidebar-hover)] hover:text-[var(--sidebar-text)]'
+                                }`}
+                              >
+                                {sub.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -812,7 +861,17 @@ export default function App() {
           )}
           {activeApp === 'attendance' && <AttendanceDevicesModule data={data} refresh={refresh} notify={notify} currentUser={user} />}
           {activeApp === 'timeoff' && <TimeOffModule data={data} refresh={refresh} notify={notify} currentUser={user} />}
-          {activeApp === 'payroll' && <PayrollWorkEntriesModule key={company} data={data} refresh={refresh} notify={notify} currentUser={user} />}
+          {activeApp === 'payroll' && (
+            <PayrollWorkEntriesModule
+              key={company}
+              data={data}
+              refresh={refresh}
+              notify={notify}
+              currentUser={user}
+              activeSection={payrollSection}
+              onSectionChange={setPayrollSection}
+            />
+          )}
           {['recruitment', 'expenses', 'timesheets_fleet', 'separation', 'companies'].includes(activeApp) && (
             <div className="flex-1 min-h-0 overflow-y-auto nx-scroll">
               <div className="max-w-[1440px] mx-auto w-full p-4 sm:p-6 lg:p-8">

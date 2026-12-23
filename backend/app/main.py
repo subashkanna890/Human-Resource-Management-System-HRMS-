@@ -1423,14 +1423,197 @@ def create_applicant(req: ApplicantCreate, db: Session = Depends(get_db)):
     return to_dict(app_rec)
 
 
+DEFAULT_RECRUITMENT_STAGES = [
+    {"id": "new", "name": "New", "sequence": 1, "color": "#DB1577", "description": "New applications awaiting screening", "folded": False, "is_hired_stage": False},
+    {"id": "initial_qualification", "name": "Initial Qualification", "sequence": 2, "color": "#F59E0B", "description": "Candidates to qualify", "folded": False, "is_hired_stage": False},
+    {"id": "first_interview", "name": "First Interview", "sequence": 3, "color": "#A855F7", "description": "Scheduled for first interview", "folded": False, "is_hired_stage": False},
+    {"id": "second_interview", "name": "Second Interview", "sequence": 4, "color": "#3B82F6", "description": "In second interview", "folded": False, "is_hired_stage": False},
+    {"id": "contract_proposal", "name": "Contract Proposal", "sequence": 5, "color": "#10B981", "description": "Contract proposal to send", "folded": False, "is_hired_stage": False},
+    {"id": "contract_signed", "name": "Contract Signed", "sequence": 6, "color": "#16A34A", "description": "Hired candidates", "folded": False, "is_hired_stage": True},
+]
+
+
+def _get_recruitment_stages(db: Session) -> list:
+    saved = get_json_setting(db, "recruitment_stages", [])
+    if isinstance(saved, list) and len(saved) > 0:
+        return sorted(saved, key=lambda s: int(s.get("sequence", 99)))
+    return [dict(s) for s in DEFAULT_RECRUITMENT_STAGES]
+
+
+def _get_recruitment_meta(db: Session) -> dict:
+    saved = get_json_setting(db, "recruitment_meta", {})
+    return saved if isinstance(saved, dict) else {}
+
+
+@app.get("/api/v1/recruitment/stages")
+def list_recruitment_stages(db: Session = Depends(get_db)):
+    return _get_recruitment_stages(db)
+
+
+@app.put("/api/v1/recruitment/stages")
+def save_recruitment_stages(
+    payload: list,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    role_key = current_user.get("role_key") or "employee"
+    if role_key not in ("system_admin", "hr_admin", "manager"):
+        raise HTTPException(403, "Only HR or managers can edit recruitment stages")
+    cleaned = []
+    for idx, s in enumerate(payload or []):
+        name = str(s.get("name") or "").strip()
+        if not name:
+            continue
+        cleaned.append({
+            "id": str(s.get("id") or f"stage_{idx + 1}"),
+            "name": name,
+            "sequence": int(s.get("sequence", idx + 1)),
+            "color": str(s.get("color") or "#DB1577"),
+            "description": str(s.get("description") or ""),
+            "folded": bool(s.get("folded", False)),
+            "is_hired_stage": bool(s.get("is_hired_stage", False)),
+            "requirements": str(s.get("requirements") or ""),
+            "email_template": str(s.get("email_template") or ""),
+        })
+    if not cleaned:
+        raise HTTPException(400, "At least one stage is required")
+    set_json_setting(db, "recruitment_stages", cleaned)
+    return cleaned
+
+
+@app.get("/api/v1/recruitment/meta")
+def get_recruitment_meta(db: Session = Depends(get_db)):
+    return _get_recruitment_meta(db)
+
+
+@app.patch("/api/v1/recruitment/applicants/{app_id}/meta")
+def update_applicant_meta(app_id: int, payload: dict, db: Session = Depends(get_db)):
+    app_rec = db.query(HrApplicant).filter(HrApplicant.id == app_id).first()
+    if not app_rec:
+        raise HTTPException(404, "Applicant not found")
+    # Update core fields if supplied
+    for fld in ("partner_name", "email_from", "phone", "job_name", "source", "kanban_state"):
+        if fld in payload and payload[fld] is not None:
+            setattr(app_rec, fld, payload[fld])
+    if "salary_expected" in payload and payload["salary_expected"] is not None:
+        try:
+            app_rec.salary_expected = float(payload["salary_expected"])
+        except Exception:
+            pass
+    meta = _get_recruitment_meta(db)
+    key = str(app_id)
+    entry = dict(meta.get(key) or {})
+    for mk in ("rating", "tags", "notes", "proposed_salary", "interview_date", "interviewer", "refused", "refusal_reason", "refusal_notes", "hired", "hired_date", "employee_id", "archived"):
+        if mk in payload:
+            entry[mk] = payload[mk]
+    meta[key] = entry
+    set_json_setting(db, "recruitment_meta", meta)
+    db.commit()
+    return {"applicant": to_dict(app_rec), "meta": entry}
+
+
+@app.post("/api/v1/recruitment/applicants/{app_id}/refuse")
+def refuse_applicant(app_id: int, payload: dict, db: Session = Depends(get_db)):
+    app_rec = db.query(HrApplicant).filter(HrApplicant.id == app_id).first()
+    if not app_rec:
+        raise HTTPException(404, "Applicant not found")
+    meta = _get_recruitment_meta(db)
+    key = str(app_id)
+    entry = dict(meta.get(key) or {})
+    entry["refused"] = True
+    entry["refusal_reason"] = str(payload.get("reason") or "Other")
+    entry["refusal_notes"] = str(payload.get("notes") or "")
+    entry["refused_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    hist = list(entry.get("history") or [])
+    hist.insert(0, {
+        "from_stage": app_rec.stage,
+        "to_stage": "Refused",
+        "reason": entry["refusal_reason"],
+        "at": entry["refused_at"],
+    })
+    entry["history"] = hist[:30]
+    meta[key] = entry
+    set_json_setting(db, "recruitment_meta", meta)
+    return {"id": app_id, "meta": entry}
+
+
+@app.post("/api/v1/recruitment/applicants/{app_id}/restore")
+def restore_applicant(app_id: int, db: Session = Depends(get_db)):
+    meta = _get_recruitment_meta(db)
+    key = str(app_id)
+    entry = dict(meta.get(key) or {})
+    entry["refused"] = False
+    entry["archived"] = False
+    meta[key] = entry
+    set_json_setting(db, "recruitment_meta", meta)
+    return {"id": app_id, "meta": entry}
+
+
+@app.post("/api/v1/recruitment/applicants/{app_id}/hire")
+def hire_applicant(app_id: int, db: Session = Depends(get_db)):
+    app_rec = db.query(HrApplicant).filter(HrApplicant.id == app_id).first()
+    if not app_rec:
+        raise HTTPException(404, "Applicant not found")
+    meta = _get_recruitment_meta(db)
+    key = str(app_id)
+    entry = dict(meta.get(key) or {})
+    if entry.get("employee_id"):
+        return {"already_hired": True, "employee_id": entry["employee_id"], "meta": entry}
+    existing = None
+    if app_rec.email_from:
+        existing = db.query(HrEmployee).filter(HrEmployee.work_email == app_rec.email_from).first()
+    if existing:
+        entry["hired"] = True
+        entry["employee_id"] = existing.id
+        entry["hired_date"] = datetime.now().strftime("%Y-%m-%d")
+        meta[key] = entry
+        set_json_setting(db, "recruitment_meta", meta)
+        return {"already_hired": True, "employee_id": existing.id, "meta": entry}
+    code = f"{app_rec.country_code}-{str(int(datetime.now().timestamp()))[-5:]}"
+    emp = HrEmployee(
+        employee_code=code,
+        name=app_rec.partner_name,
+        job_title=app_rec.job_name,
+        work_email=app_rec.email_from or "",
+        work_phone=app_rec.phone or "",
+        company_id=app_rec.company_id,
+        country_code=app_rec.country_code,
+        wage=float(entry.get("proposed_salary") or app_rec.salary_expected or 0.0),
+        contract_start=datetime.now().strftime("%Y-%m-%d"),
+    )
+    db.add(emp)
+    db.commit()
+    db.refresh(emp)
+    app_rec.stage = "Contract Signed"
+    entry["hired"] = True
+    entry["employee_id"] = emp.id
+    entry["hired_date"] = datetime.now().strftime("%Y-%m-%d")
+    meta[key] = entry
+    set_json_setting(db, "recruitment_meta", meta)
+    db.commit()
+    return {"created": True, "employee_id": emp.id, "employee": to_dict(emp), "meta": entry}
+
+
 @app.patch("/api/v1/recruitment/applicants/{app_id}/stage")
 def move_applicant_stage(app_id: int, stage: str, db: Session = Depends(get_db)):
     app_rec = db.query(HrApplicant).filter(HrApplicant.id == app_id).first()
     if not app_rec:
         raise HTTPException(404, "Applicant not found")
+    prev_stage = app_rec.stage
+    if prev_stage == stage:
+        return {"id": app_rec.id, "stage": stage, "prev_stage": prev_stage}
     app_rec.stage = stage
+    changed_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    meta = _get_recruitment_meta(db)
+    key = str(app_id)
+    entry = dict(meta.get(key) or {})
+    hist = list(entry.get("history") or [])
+    hist.insert(0, {"from_stage": prev_stage, "to_stage": stage, "at": changed_at})
+    entry["history"] = hist[:30]
+    meta[key] = entry
+    set_json_setting(db, "recruitment_meta", meta)
     db.commit()
-    return to_dict(app_rec)
+    return {"id": app_rec.id, "stage": stage, "prev_stage": prev_stage, "changed_at": changed_at}
 
 
 @app.post("/api/v1/expenses")

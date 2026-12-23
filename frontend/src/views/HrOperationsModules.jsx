@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Briefcase, Receipt, Timer, Car, UserMinus, Building2, Plus, CheckCircle2, GripVertical, ChevronLeft, ChevronRight, Upload, RotateCcw } from 'lucide-react';
 import { api } from '../api';
 import { normalizeBrandingImageFile } from '../utils/imageNormalize';
+import RecruitmentModule from './RecruitmentModule';
 
 const STAGES = ['New', 'Initial Qualification', 'First Interview', 'Contract Proposal', 'Contract Signed'];
 const COUNTRY_DEFAULTS = {
@@ -61,111 +62,7 @@ export default function HrOperationsModules({ activeApp, data, refresh, notify }
   };
 
   if (activeApp === 'recruitment') {
-    return (
-      <div className="w-full px-4 sm:px-6 py-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-bold text-gray-800 flex items-center gap-2">
-            <Briefcase className="w-5 h-5 text-[var(--brand-magenta)]" /> Recruitment Pipeline
-          </h2>
-          <span className="text-xs text-slate-500">Drag cards between stages or use quick move controls</span>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 items-start">
-          {STAGES.map((stage) => {
-            const stageApplicants = (data?.applicants || []).filter((a) => a.stage === stage);
-            const isOver = dragOverStage === stage;
-            return (
-              <div
-                key={stage}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  if (dragOverStage !== stage) setDragOverStage(stage);
-                }}
-                onDragLeave={(e) => {
-                  if (!e.currentTarget.contains(e.relatedTarget)) {
-                    setDragOverStage((prev) => (prev === stage ? null : prev));
-                  }
-                }}
-                onDrop={async (e) => {
-                  e.preventDefault();
-                  const droppedId = Number(e.dataTransfer.getData('text/plain') || draggingId);
-                  setDragOverStage(null);
-                  setDraggingId(null);
-                  const applicant = (data?.applicants || []).find((a) => a.id === droppedId);
-                  await moveStage(applicant, stage);
-                }}
-                className={`bg-slate-100 border rounded-xl p-3 min-h-[360px] transition ${
-                  isOver ? 'border-[var(--brand-magenta)] ring-2 ring-[#D4147A]/25 bg-[var(--bg-soft)]' : 'border-slate-200'
-                }`}
-              >
-                <div className="font-bold text-sm text-gray-700 mb-3 flex items-center justify-between gap-2">
-                  <span className="truncate">{stage}</span>
-                  <span className="bg-white px-2 py-0.5 rounded text-xs shrink-0">
-                    {stageApplicants.length}
-                  </span>
-                </div>
-                <div className="space-y-2.5">
-                  {stageApplicants.map((a) => {
-                    const idx = STAGES.indexOf(a.stage);
-                    return (
-                      <div
-                        key={a.id}
-                        draggable
-                        onDragStart={(e) => {
-                          setDraggingId(a.id);
-                          e.dataTransfer.setData('text/plain', String(a.id));
-                          e.dataTransfer.effectAllowed = 'move';
-                        }}
-                        onDragEnd={() => {
-                          setDraggingId(null);
-                          setDragOverStage(null);
-                        }}
-                        className={`bg-white border border-[var(--border)] rounded-lg p-3 text-sm shadow-xs cursor-grab active:cursor-grabbing transition ${
-                          draggingId === a.id ? 'opacity-50 ring-2 ring-[#D4147A]' : 'hover:border-[var(--brand-magenta)]'
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="font-bold text-gray-900 leading-snug">{a.partner_name}</div>
-                          <GripVertical className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
-                        </div>
-                        <div className="text-gray-600 text-xs mt-0.5">{a.job_name}</div>
-                        <div className="text-xs text-[var(--brand-magenta)] mt-1 font-medium">{a.country_code} • {a.source}</div>
-                        <div className="mt-2.5 flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            disabled={idx <= 0}
-                            onClick={() => moveStage(a, STAGES[idx - 1])}
-                            title="Move to previous stage"
-                            className="h-7 w-7 shrink-0 inline-flex items-center justify-center rounded border border-gray-200 text-gray-600 hover:bg-gray-100 disabled:opacity-35 disabled:pointer-events-none"
-                          >
-                            <ChevronLeft className="w-3.5 h-3.5" />
-                          </button>
-                          <select
-                            value={a.stage}
-                            onChange={(e) => moveStage(a, e.target.value)}
-                            className="h-8 flex-1 min-w-0 border border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] rounded px-2 py-0.5 text-[11px] leading-tight"
-                          >
-                            {STAGES.map((s) => <option key={s} value={s}>{s}</option>)}
-                          </select>
-                          <button
-                            type="button"
-                            disabled={idx >= STAGES.length - 1}
-                            onClick={() => moveStage(a, STAGES[idx + 1])}
-                            title="Move to next stage"
-                            className="h-7 w-7 shrink-0 inline-flex items-center justify-center rounded border border-gray-200 text-gray-600 hover:bg-gray-100 disabled:opacity-35 disabled:pointer-events-none"
-                          >
-                            <ChevronRight className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    );
+    return <RecruitmentModule data={data} refresh={refresh} notify={notify} />;
   }
 
   if (activeApp === 'expenses') {

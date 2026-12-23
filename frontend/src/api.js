@@ -115,6 +115,13 @@ export const api = {
     request('/recruitment/applicants', { method: 'POST', body: JSON.stringify(payload) }),
   moveApplicantStage: (id, stage) =>
     request(`/recruitment/applicants/${id}/stage?stage=${encodeURIComponent(stage)}`, { method: 'PATCH' }),
+  listRecruitmentStages: () => request('/recruitment/stages'),
+  saveRecruitmentStages: (stages) => request('/recruitment/stages', { method: 'PUT', body: JSON.stringify(stages) }),
+  getRecruitmentMeta: () => request('/recruitment/meta'),
+  updateApplicantMeta: (id, payload) => request(`/recruitment/applicants/${id}/meta`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  refuseApplicant: (id, payload) => request(`/recruitment/applicants/${id}/refuse`, { method: 'POST', body: JSON.stringify(payload) }),
+  restoreApplicant: (id) => request(`/recruitment/applicants/${id}/restore`, { method: 'POST' }),
+  hireApplicant: (id) => request(`/recruitment/applicants/${id}/hire`, { method: 'POST' }),
   createExpense: (payload) => request('/expenses', { method: 'POST', body: JSON.stringify(payload) }),
   updateExpenseState: (id, state) =>
     request(`/expenses/${id}/state?state=${encodeURIComponent(state)}`, { method: 'PATCH' }),
