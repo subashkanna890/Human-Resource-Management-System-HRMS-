@@ -458,7 +458,12 @@ def _evaluate_statutory_config(
             upper = min(taxable, mx) if mx is not None else taxable
             band = max(Decimal("0"), upper - mn)
             annual_tax += (band * to_dec(sb.rate_pct)) / Decimal("100")
-        monthly_tds = annual_tax / Decimal("12")
+        if getattr(contract, "tax_regime", "new_regime") == "new_regime":
+            # Marginal relief: just over the rebate limit, tax cannot exceed the excess.
+            annual_tax = min(annual_tax, taxable - Decimal("1200000"))
+        elif taxable <= Decimal("500000"):
+            annual_tax = Decimal("0")
+        monthly_tds = annual_tax * Decimal("1.04") / Decimal("12")  # 4% health and education cess
         return apply_rounding(monthly_tds, "nearest_rupee")
 
     if st_type == "GRATUITY":
@@ -470,6 +475,8 @@ def _evaluate_statutory_config(
             return Decimal("0")
         return apply_rounding(to_dec(st_cfg.min_amount or st_cfg.percentage), "nearest_rupee")
 
+    if st_cfg.enforce_ceiling and ceiling > 0:
+        base_wage = min(base_wage, ceiling)
     pct_val = to_dec(st_cfg.percentage)
     return apply_rounding((base_wage * pct_val) / Decimal("100"), "nearest_rupee")
 

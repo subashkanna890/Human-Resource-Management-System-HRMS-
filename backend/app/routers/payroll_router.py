@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.services import people
 from app.models.models import (
     HrAttendance, HrDepartment, HrEmployee, HrLeave, HrLeaveType,
     HrPayslip, HrWorkEntry, PublicHoliday, ResCompany, SystemSetting,
@@ -1671,6 +1672,10 @@ def create_run(req: RunCreateIn, current_user: dict = Depends(get_current_user),
     if not per:
         raise HTTPException(404, "Payroll period not found")
     count = db.query(PayrollRun).filter(PayrollRun.company_id == req.company_id).count() + 1
+    # Run numbers are unique across companies, so step past any another company has used.
+    taken = db.query(PayrollRun.run_number).execution_options(all_companies=True)
+    while taken.filter(PayrollRun.run_number == f"PAY/{per.period_code}/{count:03d}").first():
+        count += 1
     run = PayrollRun(
         company_id=req.company_id, period_id=req.period_id,
         run_number=f"PAY/{per.period_code}/{count:03d}", status="draft",
@@ -1711,6 +1716,7 @@ def calculate_run(run_id: int, current_user: dict = Depends(get_current_user), d
         db.delete(os)
     db.flush()
 
+    people.schedule_loan_recovery(db, run.company_id, period)
     contracts = db.query(EmployeeSalaryContract).filter(
         EmployeeSalaryContract.company_id == run.company_id, EmployeeSalaryContract.status == "active"
     ).all()

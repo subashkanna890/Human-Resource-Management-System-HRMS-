@@ -17,6 +17,7 @@ from app.models.models import (
     HrTimesheet, PublicHoliday, ResCompany, SysUser, UserCredential,
 )
 from app.models.payroll_models import EmployeeSalaryRevision, PayrollPayslip, PayrollPeriod, PayrollRun
+from app.models.people_models import EmployeeRequest, Enrolment
 from app.services import mail
 
 log = logging.getLogger("hrms.notify")
@@ -37,6 +38,8 @@ EVENTS = {
     "holiday": "Holiday added to the calendar",
     "recruitment": "Job application received or moved",
     "separation": "Resignation / separation",
+    "request": "General, advance, loan and comp-off requests",
+    "training": "Training assigned",
 }
 # The sample accounts that ship with the app are not real mailboxes.
 DEMO_DOMAINS = ("nexushrms.com", "nexushrms.in")
@@ -247,8 +250,23 @@ def correction(db: Session, record: dict, is_new: bool) -> None:
               f"Your correction for {record['date']} is now: {state}.")
 
 
+def _request(db, row, is_new):
+    emp = db.get(HrEmployee, row.employee_id)
+    if is_new:
+        queue(db, "request", row.company_id, _manager(db, emp) + _admins(db, row.company_id), f"{row.subject} from {row.employee_name}",
+              f"{row.employee_name} sent a request: {row.subject}. Open Requests to decide.")
+    elif row.state != "pending":
+        queue(db, "request", row.company_id, [_address(emp)], f"Your request is {row.state}", f"Hello {row.employee_name},\n\nYour request \"{row.subject}\" is {row.state}.")
+
+
+def _enrolment(db, row, is_new):
+    emp = db.get(HrEmployee, row.employee_id)
+    queue(db, "training", row.company_id, [_address(emp)], "Training assigned to you", f"Hello {emp.name},\n\nA training course was assigned to you. Sign in to see it.")
+
+
 # model -> (handler, attribute whose change matters; None means only new records count)
 WATCHED = {
+    EmployeeRequest: (_request, "state"), Enrolment: (_enrolment, None),
     HrEmployee: (_employee, None), HrLeave: (_leave, "state"), HrLeaveAllocation: (_allocation, None),
     PublicHoliday: (_holiday, None), HrTimesheet: (_timesheet, None), HrExpense: (_expense, "state"),
     HrApplicant: (_applicant, "stage"), HrSeparation: (_separation, "state"), PayrollRun: (_run, "status"),

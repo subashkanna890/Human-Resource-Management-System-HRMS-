@@ -367,6 +367,8 @@ def build_evaluation_context(
         "country": getattr(emp, "country_code", "IN"),
         "country_code": getattr(emp, "country_code", "IN"),
         "state": getattr(contract, "state_name", "Karnataka"),
+        "is_national": bool(getattr(emp, "is_national", True)),
+        "new_scheme": str(getattr(emp, "contract_start", "") or "") >= {"SA": "2024-07-03", "AE": "2023-10-31"}.get(getattr(emp, "country_code", ""), "9999"),
         "pf_applicable": bool(getattr(contract, "pf_applicable", True)),
         "is_pf_applicable": bool(getattr(contract, "pf_applicable", True)),
         "esi_applicable": bool(getattr(contract, "esi_applicable", True)),

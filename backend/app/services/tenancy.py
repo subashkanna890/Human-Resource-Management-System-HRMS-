@@ -8,11 +8,11 @@ from fastapi import HTTPException
 from sqlalchemy import event, func, or_, select
 from sqlalchemy.orm import Session, with_loader_criteria
 
-from app.models import models, payroll_models
+from app.models import models, payroll_models, people_models
 from app.models.models import HrEmployee, ResCompany, SysUser
 
 _MODELS = [
-    m for module in (models, payroll_models) for m in vars(module).values()
+    m for module in (models, payroll_models, people_models) for m in vars(module).values()
     if isinstance(m, type) and hasattr(m, "__table__")
 ]
 # Mail records use an empty company for "shared by everyone" and are admin-only.

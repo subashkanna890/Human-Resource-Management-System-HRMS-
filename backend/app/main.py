@@ -30,6 +30,9 @@ from app.services.mail import fetch_all
 from app.services import notify
 from app.services.access import enforce_access
 from app.services.accounts import check_leave, ensure_login
+from app.services import people
+from app.services.country_defaults import apply_company_defaults, set_up_employee
+from app.routers.people_router import router as people_router
 from app.services.statutory import COUNTRY_TEMPLATES, compute_country_payroll, compute_eosb
 from app.services.rbac import (
     ROLE_LABELS,
@@ -182,6 +185,8 @@ async def lifespan(app: FastAPI):
             ])
         db.commit()
         seed_payroll_engine(db)
+        for company in db.query(ResCompany).all():
+            apply_company_defaults(db, company)
         seed_odoo_payroll_metadata(db)
         upgrade_rbac_for_payroll(db)
         _get_break_settings(db)
@@ -233,6 +238,7 @@ app.add_middleware(
 )
 
 app.include_router(mail_router, prefix="/api/v1")
+app.include_router(people_router)
 app.include_router(payroll_router, prefix="/api/v1/payroll")
 app.include_router(payroll_router, prefix="/api/payroll")
 
@@ -274,8 +280,8 @@ class EmployeeCreate(BaseModel):
     nationality: str = ""
     is_national: bool = True
     identification_id: str = ""
-    wage: float = 50000.0
-    allowances: float = 15000.0
+    wage: float = 0.0
+    allowances: float = 0.0
     bank_iban: str = ""
 
 
@@ -619,6 +625,7 @@ def create_company(req: CompanyCreate, db: Session = Depends(get_db)):
     db.add(comp)
     db.commit()
     db.refresh(comp)
+    apply_company_defaults(db, comp)
     add_chatter(db, "res.company", comp.id, "Auto-Country Engine", f"Draft configuration generated for {tpl['country_name']} ({comp.currency}, {comp.timezone}). Awaiting admin activation.")
     return to_dict(comp)
 
@@ -711,6 +718,7 @@ def create_employee(req: EmployeeCreate, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(emp)
     ensure_login(db, emp)
+    set_up_employee(db, emp)
     add_chatter(db, "hr.employee", emp.id, "HR Administrator", f"Onboarded {emp.name} ({emp.employee_code}) in {comp.name}.")
     return to_dict(emp)
 
@@ -1377,10 +1385,24 @@ def action_leave(leave_id: int, req: LeaveAction, current_user: dict = Depends(g
         if lv.employee_id == current_user.get("employee_id") and current_user.get("role_key") in ("employee", "manager"):
             raise HTTPException(403, "You cannot approve or reject your own leave request")
     prev_state = lv.state
-    lv.state = req.action
+    state = req.action
+    if req.action in ("validate1", "validate"):
+        if prev_state not in ("confirm", "validate1"):
+            raise HTTPException(400, "This leave has already been decided")
+        applicant = db.get(HrEmployee, lv.employee_id)
+        steps = people.flow(db, applicant.company_id, "leave")
+        if current_user.get("role_key") == "manager":
+            if "manager" not in steps or prev_state == "validate1":
+                raise HTTPException(403, "This leave is waiting for HR")
+            if not people.is_manager_of(current_user, applicant):
+                raise HTTPException(403, "You can only approve your own team's leave")
+            state = "validate1" if "hr" in steps else "validate"
+    elif prev_state in ("refuse", "cancel"):
+        raise HTTPException(400, "This leave has already been closed")
+    lv.state = state
     if req.remark:
         lv.manager_remark = req.remark
-    if req.action == "validate":
+    if state == "validate":
         db.add(HrWorkEntry(employee_id=lv.employee_id, employee_name=lv.employee_name, name=lv.leave_type_name, work_entry_type="LEAVE100", date_start=lv.date_from, date_stop=lv.date_to, duration_hours=lv.number_of_days * 8, state="validated"))
     db.commit()
     add_chatter(db, "hr.leave", lv.id, current_user.get("name", "Approver"), f"Leave state changed to {lv.state}. {req.remark}")
@@ -1603,6 +1625,7 @@ def hire_applicant(app_id: int, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(emp)
     ensure_login(db, emp)
+    set_up_employee(db, emp)
     app_rec.stage = "Contract Signed"
     entry["hired"] = True
     entry["employee_id"] = emp.id

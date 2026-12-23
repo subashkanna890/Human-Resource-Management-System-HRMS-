@@ -67,6 +67,9 @@ def find_account(db: Session, email: str) -> Optional[dict]:
     role = (sys_u.role or "").lower()
     key = "system_admin" if "sys" in role else "hr_admin" if "admin" in role else "manager" if "manager" in role else "employee"
     emp = db.query(HrEmployee).filter(HrEmployee.work_email.ilike(email)).first()
+    # Anyone with people reporting to them approves their requests.
+    if key == "employee" and emp and db.query(HrEmployee.id).filter(HrEmployee.manager_id == emp.id).first():
+        key = "manager"
     return {"name": sys_u.name, "role": ROLE_LABELS[key], "role_key": key, "country_scope": "ALL", "employee_id": emp.id if emp else 0, "email": email}
 
 
