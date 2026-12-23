@@ -91,15 +91,17 @@ const SIDEBAR_SECTIONS = [
 
 const WORLD_LANGUAGES = [
   { code: 'en', label: 'English' },
-  { code: 'ar', label: 'Arabic (العربية)' },
-  { code: 'es', label: 'Spanish (Español)' },
-  { code: 'fr', label: 'French (Français)' },
-  { code: 'de', label: 'German (Deutsch)' },
-  { code: 'hi', label: 'Hindi (हिन्दी)' },
-  { code: 'zh', label: 'Chinese (中文)' },
-  { code: 'ja', label: 'Japanese (日本語)' },
-  { code: 'pt', label: 'Portuguese (Português)' },
-  { code: 'ru', label: 'Russian (Русский)' },
+  { code: 'ta', label: 'தமிழ் (Tamil)' },
+  { code: 'ml', label: 'മലയാളം (Malayalam)' },
+  { code: 'hi', label: 'हिन्दी (Hindi)' },
+  { code: 'ar', label: 'العربية (Arabic)' },
+  { code: 'es', label: 'Español (Spanish)' },
+  { code: 'fr', label: 'Français (French)' },
+  { code: 'de', label: 'Deutsch (German)' },
+  { code: 'zh', label: '中文 (Chinese)' },
+  { code: 'ja', label: '日本語 (Japanese)' },
+  { code: 'pt', label: 'Português (Portuguese)' },
+  { code: 'ru', label: 'Русский (Russian)' },
 ];
 
 export default function App() {
@@ -129,7 +131,13 @@ export default function App() {
   const [payrollMenuOpen, setPayrollMenuOpen] = useState(true);
   const [navHistory, setNavHistory] = useState([]);
   const [company, setCompany] = useState(activeCompanyId);
-  const [lang, setLang] = useState('en');
+  const [lang, setLang] = useState(() => {
+    try {
+      return localStorage.getItem('nx_lang') || 'en';
+    } catch {
+      return 'en';
+    }
+  });
   const [themeMode, setThemeMode] = useState(() => localStorage.getItem('nexus_theme') || 'light'); // system | light | dark
   const [allData, setData] = useState(null);
   const data = useMemo(() => scopeToCompany(allData, company), [allData, company]);
@@ -180,7 +188,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    document.documentElement.dir = 'ltr';
+    try { localStorage.setItem('nx_lang', lang); } catch { /* ignore */ }
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
     document.documentElement.lang = lang;
   }, [lang]);
 
@@ -343,7 +352,15 @@ export default function App() {
               className="w-full flex items-center justify-between px-3.5 py-2 text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-[var(--sidebar-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
             >
               <span>
-                {sec.id === 'core' ? t.workforce : sec.id === 'time' ? t.timeAttendance : sec.id === 'comp' ? t.payrollCompliance : t.administration}
+                {sec.id === 'core'
+                  ? t.workforce
+                  : sec.id === 'time'
+                    ? t.timeAttendance
+                    : sec.id === 'comp'
+                      ? t.payrollCompliance
+                      : sec.id === 'suite'
+                        ? t.employeeExperience
+                        : t.administration}
               </span>
               {expandedGroups[sec.id] ? (
                 <ChevronDown className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
@@ -385,12 +402,12 @@ export default function App() {
                       {isPayroll && payrollMenuOpen && (
                         <div className="mt-1 ml-5 pl-3 border-l border-[var(--sidebar-border)] space-y-0.5">
                           {[
-                            { id: 'overview', label: 'Overview' },
-                            { id: 'work_entries', label: 'Work Entries' },
-                            { id: 'pay_runs', label: 'Pay Runs' },
-                            { id: 'payslips', label: 'Payslips' },
-                            { id: 'reports', label: 'Reports' },
-                            { id: 'settings', label: 'Settings' },
+                            { id: 'overview', label: t.overview || 'Overview' },
+                            { id: 'work_entries', label: t.workEntries || 'Work Entries' },
+                            { id: 'pay_runs', label: t.payRuns || 'Pay Runs' },
+                            { id: 'payslips', label: t.payslips || 'Payslips' },
+                            { id: 'reports', label: t.reports || 'Reports' },
+                            { id: 'settings', label: t.settings || 'Settings' },
                           ].map((sub) => {
                             const subActive = activeApp === 'payroll' && payrollSection === sub.id;
                             return (
@@ -575,8 +592,8 @@ export default function App() {
                 ref={searchRef}
                 value={globalQuery}
                 onChange={(e) => setGlobalQuery(e.target.value)}
-                placeholder="Search employees or modules..."
-                aria-label="Search employees or modules"
+                placeholder={t.searchPlaceholder || 'Search employees or modules...'}
+                aria-label={t.searchPlaceholder || 'Search employees or modules'}
                 className="ax-pill-input w-full pl-10 pr-4 text-[13px] font-semibold placeholder:text-[var(--text-muted)]"
               />
               {searchMatches.length > 0 && (
@@ -625,8 +642,8 @@ export default function App() {
               >
                 <span className="truncate">
                   {company
-                    ? ((allData?.companies || []).find((c) => Number(c.id) === Number(company))?.name || 'All Companies')
-                    : 'All Companies'}
+                    ? ((allData?.companies || []).find((c) => Number(c.id) === Number(company))?.name || t.allCompanies || 'All Companies')
+                    : (t.allCompanies || 'All Companies')}
                 </span>
                 <ChevronDown className="w-4 h-4 text-[var(--text-muted)] shrink-0" strokeWidth={2} />
               </button>

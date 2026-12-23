@@ -23,14 +23,14 @@ function statusBadgeTone(state = '') {
   return 'neutral';
 }
 
-function greetingText() {
+function greetingText(t) {
   const hr = new Date().getHours();
-  if (hr < 12) return 'Good Morning';
-  if (hr < 17) return 'Good Afternoon';
-  return 'Good Evening';
+  if (hr < 12) return t?.goodMorning || 'Good Morning';
+  if (hr < 17) return t?.goodAfternoon || 'Good Afternoon';
+  return t?.goodEvening || 'Good Evening';
 }
 
-function WelcomeBanner({ user, subtitle, actionLabel, onAction }) {
+function WelcomeBanner({ user, subtitle, actionLabel, onAction, t }) {
   const todayLabel = new Date().toLocaleDateString(undefined, {
     weekday: 'long',
     month: 'short',
@@ -58,7 +58,7 @@ function WelcomeBanner({ user, subtitle, actionLabel, onAction }) {
           className="text-[24px] sm:text-[28px] font-extrabold tracking-[-0.03em] leading-tight"
           style={{ color: 'var(--banner-heading)' }}
         >
-          {greetingText()},{' '}
+          {greetingText(t)},{' '}
           <span className="bg-gradient-to-r from-[#D41473] via-[#FF5C16] to-[#FFB800] bg-clip-text text-transparent">
             {firstName}
           </span>
@@ -542,16 +542,17 @@ export default function RoleDashboard({ user, data, refresh, notify, navigateTo,
     <div className="space-y-6">
       <WelcomeBanner
         user={user}
-        subtitle="Here is your workforce overview for today."
-        actionLabel="Run Payroll"
+        t={t}
+        subtitle={t.hrSubtitle || 'Here is your workforce overview for today.'}
+        actionLabel={t.runPayroll || 'Run Payroll'}
         onAction={() => navigateTo('payroll')}
       />
       {data?.kpis && (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
-          <KpiCard featured label={t.totalEmployees} value={data.kpis.total_employees} sub="Active workforce" icon={Users} accent="magenta" onClick={() => navigateTo('employees')} />
-          <KpiCard label={t.presentToday} value={data.kpis.present_today} sub="Checked in now" icon={Clock} accent="orange" onClick={() => navigateTo('attendance')} />
-          <KpiCard label={t.pendingLeaves} value={data.kpis.pending_leaves} sub="Awaiting HR approval" icon={CalendarDays} accent="gold" onClick={() => navigateTo('timeoff')} />
-          <KpiCard label={t.payslipsGenerated} value={data.kpis.total_payslips} sub="4-country payroll" icon={Wallet} accent="magenta" onClick={() => navigateTo('payroll')} />
+          <KpiCard featured label={t.totalEmployees} value={data.kpis.total_employees} sub={t.activeWorkforce || 'Active workforce'} icon={Users} accent="magenta" onClick={() => navigateTo('employees')} />
+          <KpiCard label={t.presentToday} value={data.kpis.present_today} sub={t.checkedInNow || 'Checked in now'} icon={Clock} accent="orange" onClick={() => navigateTo('attendance')} />
+          <KpiCard label={t.pendingLeaves} value={data.kpis.pending_leaves} sub={t.awaitingApproval || 'Awaiting HR approval'} icon={CalendarDays} accent="gold" onClick={() => navigateTo('timeoff')} />
+          <KpiCard label={t.payslipsGenerated} value={data.kpis.total_payslips} sub={t.fourCountryPayroll || '4-country payroll'} icon={Wallet} accent="magenta" onClick={() => navigateTo('payroll')} />
         </div>
       )}
 
@@ -564,7 +565,7 @@ export default function RoleDashboard({ user, data, refresh, notify, navigateTo,
               onClick={() => navigateTo('companies')}
               className="inline-flex items-center gap-1.5 text-[13px] font-extrabold text-[var(--brand-magenta)] hover:underline cursor-pointer"
             >
-              Company Setup <ArrowRight className="w-4 h-4" strokeWidth={2} />
+              {t.companySetup || 'Company Setup'} <ArrowRight className="w-4 h-4" strokeWidth={2} />
             </button>
           </div>
           <div className="space-y-4">
@@ -604,11 +605,11 @@ export default function RoleDashboard({ user, data, refresh, notify, navigateTo,
           <h2 className="text-[20px] font-extrabold text-[var(--ink)] border-b border-[var(--border)] pb-4">{t.quickActions}</h2>
           <div className="space-y-2.5">
             {[
-              { label: 'Review Leave Approvals', sub: `${data?.kpis?.pending_leaves || 0} pending`, go: 'timeoff' },
-              { label: 'Sync Biometric Terminals', sub: `${data?.devices?.length || 0} devices`, go: 'attendance' },
-              { label: 'Run Monthly Payroll', sub: 'EPF, SPF, GOSI, GPSSA', go: 'payroll' },
-              { label: 'Recruitment Pipeline', sub: `${data?.kpis?.open_applicants || 0} applicants`, go: 'recruitment' },
-              { label: 'Company & Branch Setup', sub: `${(data?.companies || []).length} companies`, go: 'companies' },
+              { label: t.reviewLeaves || 'Review Leave Approvals', sub: `${data?.kpis?.pending_leaves || 0} pending`, go: 'timeoff' },
+              { label: t.syncBiometrics || 'Sync Biometric Terminals', sub: `${data?.devices?.length || 0} devices`, go: 'attendance' },
+              { label: t.runMonthlyPayroll || 'Run Monthly Payroll', sub: 'EPF, SPF, GOSI, GPSSA', go: 'payroll' },
+              { label: t.recruitmentPipeline || 'Recruitment Pipeline', sub: `${data?.kpis?.open_applicants || 0} applicants`, go: 'recruitment' },
+              { label: t.companyBranchSetup || 'Company & Branch Setup', sub: `${(data?.companies || []).length} companies`, go: 'companies' },
             ].map((qa) => (
               <button
                 key={qa.label}

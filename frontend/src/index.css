@@ -657,7 +657,7 @@ select:not(.ax-pill-input) {
 }
 
 .ax-page-in {
-  animation: ax-page-in 300ms var(--ease-out) both;
+  animation: ax-page-in 200ms var(--ease-out) both;
 }
 
 .ax-login-float {
