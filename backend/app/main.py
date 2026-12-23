@@ -283,6 +283,9 @@ class PunchRequest(BaseModel):
     mode: str = "systray"  # mobile_app, biometric, web_kiosk, systray
     location_name: str = "Main Office"
     gps_coords: str = ""
+    gps_accuracy: float = 0.0
+    location_address: str = ""
+    exception_reason: str = ""
     browser_info: str = ""
     break_minutes: int = 0
     punch_type: str = "shift"  # shift | break
@@ -564,6 +567,7 @@ def bootstrap(country: str = "ALL", current_user: dict = Depends(get_current_use
         "users": [to_dict(u) for u in db.query(SysUser).all()],
         "settings": att_settings,
         "break_settings": _get_break_settings(db),
+        "geofence_settings": _get_geofence_settings(db),
         "server_now_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "rbac_config": get_rbac_config(db),
         "approval_workflows": get_approval_workflows(db),
@@ -844,13 +848,139 @@ def _punch_virtual_user(db: Session, req: PunchRequest, break_cfg: dict, now_str
     return {"action": "check_in", "employee": st["name"], "time": now_str, "server_now_utc": now_utc_str}
 
 
+def _get_geofence_settings(db: Session) -> dict:
+    default_cfg = {
+        "enable_location_attendance": True,
+        "require_gps": False,
+        "enable_geofencing": False,
+        "max_accuracy_meters": 150,
+        "allow_remote": True,
+        "allow_field": True,
+        "allow_outside_exception": True,
+        "allow_multiple_sessions": True,
+        "offices": [],
+    }
+    saved = get_json_setting(db, "attendance_geofence_settings", {})
+    if isinstance(saved, dict):
+        return {**default_cfg, **saved}
+    return default_cfg
+
+
+def _haversine_meters(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    import math
+    r = 6371000.0
+    p1 = math.radians(lat1)
+    p2 = math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return r * 2 * math.atan2(math.sqrt(a), math.sqrt(max(0.0, 1.0 - a)))
+
+
+def _parse_coords(gps_coords: str):
+    if not gps_coords:
+        return None
+    try:
+        parts = [p.strip() for p in str(gps_coords).split(",")]
+        if len(parts) != 2:
+            return None
+        lat, lon = float(parts[0]), float(parts[1])
+        if -90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0:
+            return lat, lon
+    except Exception:
+        return None
+    return None
+
+
+def _evaluate_geofence(db: Session, gps_coords: str, gps_accuracy: float = 0.0) -> dict:
+    cfg = _get_geofence_settings(db)
+    parsed = _parse_coords(gps_coords)
+    if not cfg.get("enable_location_attendance", True):
+        return {"status": "disabled", "matched_office": "", "distance_meters": None, "allowed_radius_meters": None}
+    if not parsed:
+        return {"status": "no_gps", "matched_office": "", "distance_meters": None, "allowed_radius_meters": None}
+    max_acc = float(cfg.get("max_accuracy_meters") or 150)
+    if gps_accuracy and gps_accuracy > max_acc:
+        return {"status": "low_accuracy", "matched_office": "", "distance_meters": None, "allowed_radius_meters": None}
+    offices = [o for o in (cfg.get("offices") or []) if o.get("lat") is not None and o.get("lon") is not None]
+    if not cfg.get("enable_geofencing") or not offices:
+        return {"status": "location_detected", "matched_office": "", "distance_meters": None, "allowed_radius_meters": None}
+    lat, lon = parsed
+    best = None
+    for off in offices:
+        try:
+            olat, olon = float(off["lat"]), float(off["lon"])
+            radius = float(off.get("radius_meters") or 200)
+            dist = _haversine_meters(lat, lon, olat, olon)
+            if best is None or dist < best["distance_meters"]:
+                best = {
+                    "matched_office": str(off.get("name") or "Office"),
+                    "distance_meters": round(dist, 1),
+                    "allowed_radius_meters": radius,
+                    "status": "within_zone" if dist <= radius else "outside_zone",
+                }
+        except Exception:
+            continue
+    return best or {"status": "location_detected", "matched_office": "", "distance_meters": None, "allowed_radius_meters": None}
+
+
+@app.get("/api/v1/attendance/geofence-settings")
+def get_geofence_settings(db: Session = Depends(get_db)):
+    return _get_geofence_settings(db)
+
+
+@app.put("/api/v1/attendance/geofence-settings")
+def update_geofence_settings(
+    payload: dict,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    role_key = current_user.get("role_key") or "employee"
+    if role_key not in ("system_admin", "hr_admin", "manager"):
+        raise HTTPException(403, "Only HR or managers can update geofence settings")
+    current = _get_geofence_settings(db)
+    allowed_keys = {
+        "enable_location_attendance", "require_gps", "enable_geofencing",
+        "max_accuracy_meters", "allow_remote", "allow_field",
+        "allow_outside_exception", "allow_multiple_sessions", "offices",
+    }
+    for k in allowed_keys:
+        if k in payload:
+            current[k] = payload[k]
+    set_json_setting(db, "attendance_geofence_settings", current)
+    return current
+
+
 @app.post("/api/v1/attendance/punch")
 def punch_attendance(req: PunchRequest, db: Session = Depends(get_db)):
     break_cfg = _get_break_settings(db)
+    geo_info = _evaluate_geofence(db, req.gps_coords, req.gps_accuracy)
+    geo_cfg = _get_geofence_settings(db)
     now_local = datetime.now()
     now_str = now_local.strftime("%Y-%m-%d %H:%M:%S")
     now_utc = datetime.now(timezone.utc)
     now_utc_str = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    # Resolve location label from matched office or provided address/coords
+    resolved_location = (
+        geo_info.get("matched_office")
+        or (req.location_address or "").strip()[:100]
+        or (req.location_name or "").strip()[:100]
+        or ("GPS Location" if req.gps_coords else "Web Attendance")
+    )
+    if req.exception_reason:
+        resolved_location = f"{resolved_location} (Exception)"[:100]
+
+    # Enforce GPS requirement on check-in only (never silently block checkout!)
+    is_checking_in_check = False
+    if req.employee_id and req.employee_id > 0:
+        _emp_peek = db.query(HrEmployee).filter(HrEmployee.id == req.employee_id).first()
+        if _emp_peek and _emp_peek.attendance_state not in ("present", "on_break"):
+            is_checking_in_check = True
+    if is_checking_in_check and geo_cfg.get("require_gps") and geo_info["status"] == "no_gps" and not req.exception_reason:
+        raise HTTPException(400, "GPS location is required for check-in. Enable location services or submit an exception reason.")
+    if is_checking_in_check and geo_cfg.get("enable_geofencing") and geo_info["status"] == "outside_zone" and not geo_cfg.get("allow_remote") and not req.exception_reason:
+        raise HTTPException(400, f"Outside approved work zone ({geo_info['distance_meters']}m from {geo_info['matched_office']}). Submit an exception reason to continue.")
 
     if not req.employee_id or req.employee_id <= 0:
         return _punch_virtual_user(db, req, break_cfg, now_str, now_utc, now_utc_str)
@@ -987,18 +1117,23 @@ def punch_attendance(req: PunchRequest, db: Session = Depends(get_db)):
         if open_att:
             open_att.check_out = now_str
             open_att.check_out_type = "shift"
-            open_att.break_minutes = req.break_minutes
+            open_att.break_minutes = max(int(open_att.break_minutes or 0), int(req.break_minutes or 0))
+            needs_review = False
             try:
                 dt_in = datetime.strptime(open_att.check_in, "%Y-%m-%d %H:%M:%S")
                 dt_out = datetime.strptime(now_str, "%Y-%m-%d %H:%M:%S")
-                hrs = max(0.05, round((dt_out - dt_in).total_seconds() / 3600.0 - (req.break_minutes / 60.0), 2))
+                raw_hrs = (dt_out - dt_in).total_seconds() / 3600.0 - (open_att.break_minutes / 60.0)
+                if raw_hrs > 16.0:
+                    needs_review = True
+                hrs = max(0.01, round(raw_hrs, 2))
             except Exception:
                 hrs = 8.0
             open_att.worked_hours = hrs
-            open_att.overtime_hours = max(0.0, round(hrs - 8.0, 2))
-            db.add(HrWorkEntry(employee_id=emp.id, employee_name=emp.name, name="Attendance Work Entry", work_entry_type="WORK100", date_start=open_att.check_in, date_stop=now_str, duration_hours=hrs, state="draft"))
+            open_att.overtime_hours = max(0.0, round(min(hrs, 16.0) - 8.0, 2))
+            db.add(HrWorkEntry(employee_id=emp.id, employee_name=emp.name, name="Attendance Work Entry (Review)" if needs_review else "Attendance Work Entry", work_entry_type="WORK100", date_start=open_att.check_in, date_stop=now_str, duration_hours=hrs, state="conflict" if needs_review else "draft"))
         else:
             hrs = 0.0
+            needs_review = False
         emp.attendance_state = "out_of_working_hour"
         emp.active_break_code = ""
         emp.active_break_name = ""
@@ -1008,11 +1143,11 @@ def punch_attendance(req: PunchRequest, db: Session = Depends(get_db)):
         emp.active_break_att_id = 0
         emp.break_reason = ""
         db.commit()
-        return {"action": "check_out", "employee": emp.name, "time": now_str, "worked_hours": hrs, "server_now_utc": now_utc_str}
+        return {"action": "check_out", "employee": emp.name, "time": now_str, "worked_hours": hrs, "needs_review": needs_review, "location": geo_info, "server_now_utc": now_utc_str}
     else:
         att = HrAttendance(
             employee_id=emp.id, employee_name=emp.name, country_code=emp.country_code,
-            check_in=now_str, in_mode=req.mode, location_name=req.location_name,
+            check_in=now_str, in_mode=req.mode, location_name=resolved_location,
             gps_coords=req.gps_coords, browser_info=req.browser_info,
         )
         emp.attendance_state = "present"
@@ -1025,7 +1160,7 @@ def punch_attendance(req: PunchRequest, db: Session = Depends(get_db)):
         emp.break_reason = ""
         db.add(att)
         db.commit()
-        return {"action": "check_in", "employee": emp.name, "time": now_str, "server_now_utc": now_utc_str}
+        return {"action": "check_in", "employee": emp.name, "time": now_str, "location": geo_info, "location_name": resolved_location, "server_now_utc": now_utc_str}
 
 
 @app.get("/api/v1/employee-break-settings")

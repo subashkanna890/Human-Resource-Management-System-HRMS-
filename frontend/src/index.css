@@ -27,8 +27,8 @@
 
   html {
     font-family: var(--font-sans);
-    background-color: var(--bg-subtle);
-    color: var(--ink);
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
   }
 
   body {
@@ -36,8 +36,9 @@
     font-size: var(--text-body);
     font-weight: 600;
     line-height: 1.5;
-    color: var(--ink);
-    background-color: var(--bg-subtle);
+    color: var(--text-primary);
+    background-color: var(--bg-primary);
+    transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out);
   }
 
   code, pre, .font-mono {
@@ -104,30 +105,28 @@ textarea:focus {
   cursor: not-allowed;
 }
 .ax-btn-primary {
-  background: var(--brand-gradient-btn);
-  border: 1px solid transparent;
+  background-color: var(--brand-btn);
+  border: 1px solid var(--brand-btn);
   color: #FFFFFF;
   border-radius: 10px;
-  box-shadow: 0 8px 20px -8px rgba(212, 20, 115, 0.45);
-  transition: transform 180ms var(--ease-out), box-shadow 180ms var(--ease-out), filter 180ms var(--ease-out);
+  box-shadow: none;
+  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out);
 }
 .ax-btn-primary:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 24px -8px rgba(212, 20, 115, 0.55);
-  filter: brightness(1.04);
+  background-color: var(--brand-btn-hover);
+  border-color: var(--brand-btn-hover);
 }
 .ax-btn-secondary {
   background-color: var(--bg);
   border: 1px solid var(--border-strong);
   color: var(--ink);
   border-radius: 10px;
-  transition: transform 180ms var(--ease-out), border-color 180ms var(--ease-out), background-color 180ms var(--ease-out);
+  transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out), color 150ms var(--ease-out);
 }
 .ax-btn-secondary:hover:not(:disabled) {
   background-color: var(--bg-soft);
-  border-color: #D41473;
-  color: #D41473;
-  transform: translateY(-1px);
+  border-color: var(--brand-btn);
+  color: var(--brand-link);
 }
 .ax-btn-ghost {
   background-color: transparent;
@@ -167,13 +166,13 @@ select:not(.ax-pill-input) {
 }
 
 .ax-table-wrap {
-  background-color: var(--bg);
-  border: 1px solid var(--border);
+  background-color: var(--bg-table);
+  border: 1px solid var(--border-primary);
   border-radius: var(--radius-card);
   overflow-x: auto;
 }
 .ax-table-wrap table thead {
-  background-color: var(--bg-soft);
+  background-color: var(--bg-table-header);
   position: sticky;
   top: 0;
   z-index: 1;
@@ -205,9 +204,9 @@ select:not(.ax-pill-input) {
 }
 
 .o_btn_primary {
-  background: var(--brand-gradient-btn);
+  background-color: var(--brand-btn);
   color: #FFFFFF;
-  border: 1px solid transparent;
+  border: 1px solid var(--brand-btn);
   border-radius: 10px;
   font-family: var(--font-sans);
   font-size: 13px;
@@ -218,12 +217,12 @@ select:not(.ax-pill-input) {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  transition: transform 180ms var(--ease-out), filter 180ms var(--ease-out);
+  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out);
   cursor: pointer;
 }
 .o_btn_primary:hover:not(:disabled) {
-  transform: translateY(-1px);
-  filter: brightness(1.05);
+  background-color: var(--brand-btn-hover);
+  border-color: var(--brand-btn-hover);
 }
 .o_btn_primary:disabled {
   opacity: 0.5;
@@ -442,7 +441,7 @@ select:not(.ax-pill-input) {
 }
 .theme-dark aside:not(.ax-dark-sidebar),
 .theme-dark header:not(.ax-header) {
-  background-color: var(--bg) !important;
+  background-color: var(--bg-header) !important;
   border-color: var(--border) !important;
 }
 .theme-dark .bg-white,
@@ -516,13 +515,20 @@ select:not(.ax-pill-input) {
 .theme-dark input,
 .theme-dark select,
 .theme-dark textarea {
-  background-color: var(--bg-subtle) !important;
+  background-color: var(--bg-input) !important;
   color: var(--ink) !important;
   border-color: var(--border-strong) !important;
 }
+.theme-dark input:disabled,
+.theme-dark select:disabled,
+.theme-dark textarea:disabled {
+  background-color: #181B23 !important;
+  color: var(--text-muted) !important;
+  opacity: 0.72;
+}
 .theme-dark input::placeholder,
 .theme-dark textarea::placeholder {
-  color: var(--text-muted) !important;
+  color: #8E97AB !important;
 }
 .theme-dark .hover\:bg-slate-100:hover,
 .theme-dark .hover\:bg-slate-50:hover,
@@ -584,21 +590,21 @@ select:not(.ax-pill-input) {
 
 .nx-scroll {
   scrollbar-width: thin;
-  scrollbar-color: rgba(212, 20, 122, 0.35) transparent;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 .nx-scroll::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 .nx-scroll::-webkit-scrollbar-track {
   background: transparent;
 }
 .nx-scroll::-webkit-scrollbar-thumb {
-  background-color: rgba(212, 20, 122, 0.35);
+  background-color: var(--scrollbar-thumb);
   border-radius: 9999px;
 }
 .nx-scroll::-webkit-scrollbar-thumb:hover {
-  background-color: var(--brand-magenta);
+  background-color: var(--text-secondary);
 }
 
 /* Subtle dot pattern utility kept lightweight for portal sections */
@@ -658,43 +664,57 @@ select:not(.ax-pill-input) {
   animation: ax-login-float 5.5s ease-in-out infinite;
 }
 
-/* Original AixoHR #101014 enterprise sidebar */
+/* Theme-aware AixoHR Sidebar (#FFFFFF in light mode, #11131A in dark mode) */
 .ax-dark-sidebar {
-  background-color: #101014;
-  color: rgba(255, 255, 255, 0.72);
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  background-color: var(--sidebar-bg);
+  color: var(--sidebar-text);
+  border-right: 1px solid var(--sidebar-border);
+  transition: background-color 250ms var(--ease-out), border-color 250ms var(--ease-out), color 250ms var(--ease-out), width 250ms var(--ease-out);
 }
 
 .ax-dark-sidebar .nx-sidebar-item {
   position: relative;
   min-height: 42px;
   border-radius: 10px;
-  color: rgba(255, 255, 255, 0.72) !important;
+  color: var(--sidebar-text);
   background: transparent;
-  font-weight: 500;
-  transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out);
+  font-weight: 600;
+  transition: background-color 250ms var(--ease-out), color 250ms var(--ease-out);
+}
+
+.ax-dark-sidebar .nx-sidebar-item svg {
+  color: var(--sidebar-icon);
+  transition: color 250ms var(--ease-out);
 }
 
 .ax-dark-sidebar .nx-sidebar-item:hover {
-  background: rgba(255, 255, 255, 0.07) !important;
-  color: #FFFFFF !important;
+  background-color: var(--sidebar-hover);
+  color: var(--sidebar-text);
+}
+
+.ax-dark-sidebar .nx-sidebar-item:hover svg {
+  color: var(--sidebar-text);
 }
 
 .ax-dark-sidebar .nx-sidebar-item.active {
-  background: linear-gradient(115deg, #D41473 0%, #FF5C16 100%) !important;
-  color: #FFFFFF !important;
+  background: linear-gradient(115deg, #D41473 0%, #FF5C16 100%);
+  color: #FFFFFF;
   font-weight: 700;
-  box-shadow: 0 8px 20px -10px rgba(212, 20, 115, 0.65);
+  box-shadow: 0 6px 16px -8px rgba(212, 20, 115, 0.55);
+}
+
+.ax-dark-sidebar .nx-sidebar-item.active svg {
+  color: #FFFFFF;
 }
 
 .ax-dark-sidebar .nx-sidebar-item.active::before {
-  display: none !important;
+  display: none;
 }
 
 .ax-dark-sidebar .ax-sidebar-toggle {
-  color: rgba(255, 255, 255, 0.7);
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--sidebar-icon);
+  background-color: var(--sidebar-hover);
+  border: 1px solid var(--sidebar-border);
   border-radius: 10px;
   width: 34px;
   height: 34px;
@@ -702,13 +722,13 @@ select:not(.ax-pill-input) {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out);
+  transition: background-color 250ms var(--ease-out), color 250ms var(--ease-out), border-color 250ms var(--ease-out);
 }
 
 .ax-dark-sidebar .ax-sidebar-toggle:hover {
-  background: #D41473;
+  background-color: var(--brand-btn);
   color: #FFFFFF;
-  border-color: #D41473;
+  border-color: var(--brand-btn);
 }
 
 /* White input lock inside LoginModal right panel even if dark mode is active */
@@ -723,6 +743,12 @@ select:not(.ax-pill-input) {
 }
 .ax-login-white-panel input::placeholder {
   color: #7D8291 !important;
+}
+
+/* Subtle Dark Mode styling for Leaflet OSM map tiles */
+html[data-theme="dark"] .ax-leaflet-map .leaflet-tile-pane,
+.theme-dark .ax-leaflet-map .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(90%) contrast(92%);
 }
 
 @media print {

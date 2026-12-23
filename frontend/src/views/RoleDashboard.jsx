@@ -39,23 +39,34 @@ function WelcomeBanner({ user, subtitle, actionLabel, onAction }) {
   });
   const firstName = (user?.name || 'there').split(' ')[0];
   return (
-    <div className="relative overflow-hidden rounded-[18px] bg-[#101014] text-white px-6 py-6 sm:px-8 sm:py-7 flex flex-col sm:flex-row sm:items-center justify-between gap-6 border border-white/10 shadow-[0_18px_40px_-20px_rgba(16,16,20,0.45)]">
-      <div
-        aria-hidden="true"
-        className="absolute -top-20 -right-12 w-64 h-64 rounded-full blur-3xl opacity-30 pointer-events-none"
-        style={{ background: 'radial-gradient(circle, #D41473 0%, #FF5C16 55%, transparent 72%)' }}
-      />
+    <div
+      className="relative overflow-hidden rounded-[18px] px-6 py-6 sm:px-8 sm:py-7 flex flex-col sm:flex-row sm:items-center justify-between gap-6 border transition-all duration-250"
+      style={{
+        background: 'var(--banner-bg)',
+        borderColor: 'var(--banner-border)',
+        boxShadow: 'var(--banner-shadow)',
+      }}
+    >
       <div className="relative z-10 space-y-1.5 min-w-0">
-        <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#FFB800]">
+        <div
+          className="text-[11px] font-bold uppercase tracking-[0.14em]"
+          style={{ color: 'var(--banner-date)' }}
+        >
           {todayLabel}
         </div>
-        <h2 className="text-[24px] sm:text-[28px] font-extrabold tracking-[-0.03em] leading-tight text-white">
+        <h2
+          className="text-[24px] sm:text-[28px] font-extrabold tracking-[-0.03em] leading-tight"
+          style={{ color: 'var(--banner-heading)' }}
+        >
           {greetingText()},{' '}
           <span className="bg-gradient-to-r from-[#D41473] via-[#FF5C16] to-[#FFB800] bg-clip-text text-transparent">
             {firstName}
           </span>
         </h2>
-        <p className="text-[14px] text-white/70 max-w-xl leading-relaxed">
+        <p
+          className="text-[14px] max-w-xl leading-relaxed"
+          style={{ color: 'var(--banner-desc)' }}
+        >
           {subtitle}
         </p>
       </div>
@@ -65,8 +76,11 @@ function WelcomeBanner({ user, subtitle, actionLabel, onAction }) {
           <button
             type="button"
             onClick={onAction}
-            className="inline-flex items-center gap-2 min-h-[42px] px-5 rounded-[10px] text-[13px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(212,20,115,0.65)] hover:-translate-y-[2px] hover:brightness-105 transition-all cursor-pointer"
-            style={{ background: 'linear-gradient(115deg, #D41473, #FF5C16)' }}
+            className="inline-flex items-center gap-2 min-h-[42px] px-5 rounded-[10px] text-[13px] font-bold text-white hover:-translate-y-[1px] hover:brightness-105 transition-all cursor-pointer"
+            style={{
+              background: 'linear-gradient(115deg, #D41473, #FF5C16)',
+              boxShadow: 'var(--banner-btn-shadow)',
+            }}
           >
             {actionLabel} <ArrowRight className="w-4 h-4" strokeWidth={2} />
           </button>
@@ -116,6 +130,15 @@ export default function RoleDashboard({ user, data, refresh, notify, navigateTo,
     const latestAtt = attendances[0];
     const latestSlip = payslips[0];
 
+    const myAllocs = (data?.leave_allocations || []).filter(
+      (a) => a.employee_id === (user.employee_id || me.id) && a.state === 'validate'
+    );
+    const totalAllocated = myAllocs.reduce((sum, a) => sum + Number(a.number_of_days || 0), 0);
+    const totalTaken = myLeaves
+      .filter((l) => l.state === 'validate')
+      .reduce((sum, l) => sum + Number(l.number_of_days || 0), 0);
+    const remainingLeave = myAllocs.length > 0 ? Math.max(0, totalAllocated - totalTaken) : null;
+
     return (
       <div className="space-y-6">
         <WelcomeBanner
@@ -135,7 +158,7 @@ export default function RoleDashboard({ user, data, refresh, notify, navigateTo,
           />
           <KpiCard
             label="Leave Balance"
-            value="21d"
+            value={remainingLeave !== null ? `${remainingLeave}d` : '—'}
             sub={`${myPending.length} pending request(s)`}
             icon={CalendarDays}
             accent="orange"
@@ -304,7 +327,7 @@ export default function RoleDashboard({ user, data, refresh, notify, navigateTo,
                     onClick={() => setInboxTab(tb)}
                     className={`px-3 py-1.5 text-[11px] font-extrabold uppercase rounded-[var(--radius-pill)] border transition-colors cursor-pointer ${
                       inboxTab === tb
-                        ? 'bg-[#D4147A] border-[#D4147A] text-white'
+                        ? 'bg-[var(--brand-btn)] border-[var(--brand-btn)] text-white'
                         : 'bg-[var(--bg-soft)] border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--ink)]'
                     }`}
                   >

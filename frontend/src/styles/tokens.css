@@ -1,21 +1,25 @@
-/* aixohr Original Design Tokens
- * Balanced enterprise HR SaaS identity: Pink #D41473, Orange #FF5C16, Gold #FFB800
- * paired with calm #F7F8FA light canvas, #FFFFFF surfaces, and #101014 dark surfaces.
+/* AixoHR Centralized Semantic Design Tokens
+ * Single source of truth for Light & Dark themes.
+ * Controlled via html[data-theme="light"] / html[data-theme="dark"] (plus .theme-dark alias).
  */
 
-:root {
-  /* Core AixoHR Brand Palette */
+:root,
+html[data-theme="light"] {
+  /* Brand & Action Accents */
   --ax-pink: #D41473;
   --ax-orange: #FF5C16;
   --ax-gold: #FFB800;
-  --ax-dark: #101014;
-  --ax-light: #F7F8FA;
+  --ax-dark: #101218;
+  --ax-light: #F5F6FA;
   --ax-white: #FFFFFF;
 
-  /* Mapped Brand Tokens */
-  --brand-magenta: #D41473;
-  --brand-magenta-hover: #B81063;
-  --brand-magenta-soft: #FDF0F6;
+  --brand-btn: #C21868;
+  --brand-btn-hover: #A91458;
+  --brand-btn-text: #FFFFFF;
+  --brand-link: #B31560;
+  --brand-magenta: #C21868;
+  --brand-magenta-hover: #A91458;
+  --brand-magenta-soft: #FCE7F3;
   --brand-orange: #FF5C16;
   --brand-orange-soft: #FFF3EC;
   --brand-gold: #FFB800;
@@ -23,46 +27,88 @@
   --brand-gradient: linear-gradient(120deg, #D41473 0%, #FF5C16 70%, #FFB800 100%);
   --brand-gradient-btn: linear-gradient(115deg, #D41473 0%, #FF5C16 100%);
 
-  /* Neutrals (Light Workspace) */
-  --ink: #101014;
-  --ink-soft: #27272E;
-  --text-muted: #5F626E;
-  --bg: #FFFFFF;
-  --bg-soft: #F2F4F7;
-  --bg-subtle: #F7F8FA;
-  --border: #E5E7EB;
-  --border-strong: #CFD4DC;
+  /* Required Light Mode Semantic Variables */
+  --bg-primary: #F5F6FA;
+  --bg-secondary: #F1F3F7;
+  --bg-sidebar: #FFFFFF;
+  --bg-header: #FFFFFF;
+  --bg-card: #FFFFFF;
+  --bg-banner: #FFF3F7;
+  --bg-input: #FFFFFF;
+  --bg-dropdown: #FFFFFF;
+  --bg-modal: #FFFFFF;
+  --bg-table: #FFFFFF;
+  --bg-table-header: #F1F3F7;
+  --bg-hover: #F3F4F6;
+  --bg-selected: #FCE7F3;
 
-  /* Sidebar (#101014) */
-  --sidebar-bg: #101014;
-  --sidebar-surface: #18181F;
-  --sidebar-border: rgba(255, 255, 255, 0.08);
-  --sidebar-text: rgba(255, 255, 255, 0.72);
+  --text-primary: #171923;
+  --text-secondary: #596174;
+  --text-muted: #596174;
+  --text-link: #B31560;
+
+  --border-primary: #E2E5EC;
+  --border-secondary: #CBD1DD;
+  --icon-primary: #171923;
+  --icon-secondary: #596174;
+  --scrollbar-thumb: #C5CAD3;
+
+  /* Compatibility Aliases used across existing modules */
+  --ink: var(--text-primary);
+  --ink-soft: #2B3040;
+  --bg: var(--bg-card);
+  --bg-soft: var(--bg-secondary);
+  --bg-subtle: var(--bg-primary);
+  --border: var(--border-primary);
+  --border-strong: var(--border-secondary);
+
+  --sidebar-bg: #FFFFFF;
+  --sidebar-surface: #F1F5F9;
+  --sidebar-border: #E5E7EB;
+  --sidebar-text: #111827;
   --sidebar-text-active: #FFFFFF;
-  --sidebar-muted: rgba(255, 255, 255, 0.45);
+  --sidebar-muted: #64748B;
+  --sidebar-icon: #475569;
+  --sidebar-hover: #F1F5F9;
+
+  /* Welcome Banner & Featured KPI Card (Light Mode) */
+  --banner-bg: linear-gradient(120deg, #FFFFFF 0%, #FFF5F8 55%, #FFF0E8 100%);
+  --banner-border: #F1E5E8;
+  --banner-shadow: 0 2px 10px rgba(17, 24, 39, 0.04);
+  --banner-heading: #111827;
+  --banner-desc: #64748B;
+  --banner-date: #B45309;
+  --banner-btn-shadow: 0 4px 12px rgba(212, 20, 115, 0.22);
+
+  --kpi-featured-bg: #FFFFFF;
+  --kpi-featured-border: #E5E7EB;
+  --kpi-featured-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  --kpi-featured-title: #64748B;
+  --kpi-featured-value: #111827;
+  --kpi-featured-sub: #475569;
 
   /* Accessible Status Colors */
-  --success: #16A34A;
-  --success-text: #166534;
-  --success-soft: #F0FDF4;
+  --success: #15803D;
+  --success-text: #15803D;
+  --success-soft: #ECFDF3;
   --success-border: #BBF7D0;
 
-  --warning: #EA580C;
-  --warning-text: #9A3412;
-  --warning-soft: #FFF7ED;
-  --warning-border: #FED7AA;
+  --warning: #A16207;
+  --warning-text: #A16207;
+  --warning-soft: #FEFCE8;
+  --warning-border: #FDE047;
 
   --danger: #DC2626;
-  --danger-text: #991B1B;
+  --danger-text: #DC2626;
   --danger-soft: #FEF2F2;
   --danger-border: #FECACA;
 
-  --info: #2563EB;
-  --info-text: #1E40AF;
+  --info: #1D4ED8;
+  --info-text: #1D4ED8;
   --info-soft: #EFF6FF;
   --info-border: #BFDBFE;
 
-  --overlay: rgba(16, 16, 20, 0.62);
+  --overlay: rgba(16, 18, 24, 0.52);
 
   /* Typography */
   --font-sans: 'Plus Jakarta Sans', 'Noto Sans Arabic', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -71,7 +117,7 @@
   --text-page-title: 1.75rem;
   --text-section-title: 1.25rem;
   --text-card-label: 0.75rem;
-  --text-kpi: 2.25rem;
+  --text-kpi: 2rem;
   --text-body: 0.875rem;
   --text-caption: 0.75rem;
 
@@ -80,8 +126,10 @@
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
+  --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
+  --space-10: 40px;
   --space-12: 48px;
   --space-16: 64px;
   --sidebar-width: 248px;
@@ -90,109 +138,184 @@
   --content-max-width: 1440px;
   --touch-target: 44px;
 
-  /* Original balanced geometric radii */
-  --radius-card: 16px;
-  --radius-modal: 22px;
+  /* Radii & Subtle Shadows */
+  --radius-card: 14px;
+  --radius-modal: 18px;
   --radius-control: 10px;
   --radius-pill: 999px;
 
   --shadow-none: none;
-  --shadow-card: 0 2px 12px -4px rgba(16, 16, 20, 0.06), 0 1px 2px rgba(16, 16, 20, 0.03);
-  --shadow-hover: 0 14px 32px -12px rgba(16, 16, 20, 0.14);
-  --shadow-overlay: 0 28px 68px -18px rgba(16, 16, 20, 0.36);
+  --shadow-card: 0 1px 3px rgba(16, 18, 24, 0.05), 0 1px 2px rgba(16, 18, 24, 0.03);
+  --shadow-hover: 0 6px 18px -6px rgba(16, 18, 24, 0.1);
+  --shadow-overlay: 0 20px 48px -16px rgba(16, 18, 24, 0.22);
 
-  --focus-ring: 0 0 0 2px #D41473;
-  --focus-ring-soft: 0 0 0 4px rgba(212, 20, 115, 0.15);
+  --focus-ring: 0 0 0 2px var(--brand-btn);
+  --focus-ring-soft: 0 0 0 4px rgba(194, 24, 104, 0.16);
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --transition-fast: 180ms cubic-bezier(0.22, 1, 0.36, 1);
-  --transition-base: 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-base: 200ms cubic-bezier(0.22, 1, 0.36, 1);
 
-  --nx-primary: #D41473;
-  --nx-primary-hover: #B81063;
-  --nx-primary-soft: #FDF0F6;
-  --nx-bg: var(--bg-subtle);
-  --nx-surface: var(--bg);
-  --nx-border: var(--border);
-  --nx-text: var(--ink);
-  --nx-muted: var(--text-muted);
+  --nx-primary: var(--brand-btn);
+  --nx-primary-hover: var(--brand-btn-hover);
+  --nx-primary-soft: var(--bg-selected);
+  --nx-bg: var(--bg-primary);
+  --nx-surface: var(--bg-card);
+  --nx-border: var(--border-primary);
+  --nx-text: var(--text-primary);
+  --nx-muted: var(--text-secondary);
 
-  --chart-1: #D41473;
+  --chart-1: #C21868;
   --chart-2: #FF5C16;
   --chart-3: #FFB800;
-  --chart-4: #101014;
-  --chart-5: #8E92A0;
+  --chart-4: #475569;
+  --chart-5: #94A3B8;
 
   color-scheme: light;
 }
 
+html[data-theme="dark"],
 .theme-dark {
-  --ink: #FFFFFF;
-  --ink-soft: #E8E9EF;
-  --text-muted: #A6A9B5;
-  --bg: #18181F;
-  --bg-soft: #22222B;
-  --bg-subtle: #101014;
-  --border: #2D2D38;
-  --border-strong: #40404F;
+  /* Required Dark Mode Semantic Variables */
+  --bg-primary: #101218;
+  --bg-secondary: #252934;
+  --bg-sidebar: #11131A;
+  --bg-header: #191C24;
+  --bg-card: #1D2029;
+  --bg-banner: #1D2029;
+  --bg-input: #252934;
+  --bg-dropdown: #252934;
+  --bg-modal: #1D2029;
+  --bg-table: #1D2029;
+  --bg-table-header: #252934;
+  --bg-hover: #2A2E39;
+  --bg-selected: #431C32;
 
-  --brand-magenta: #E62984;
-  --brand-magenta-hover: #F5469B;
-  --brand-magenta-soft: rgba(212, 20, 115, 0.2);
+  --text-primary: #F5F6FA;
+  --text-secondary: #B5BCCB;
+  --text-muted: #B5BCCB;
+  --text-link: #FF91C4;
+
+  --border-primary: #353A47;
+  --border-secondary: #464D5E;
+  --icon-primary: #F5F6FA;
+  --icon-secondary: #B5BCCB;
+  --scrollbar-thumb: #484D5B;
+
+  /* Compatibility Aliases */
+  --ink: var(--text-primary);
+  --ink-soft: #E1E5EF;
+  --bg: var(--bg-card);
+  --bg-soft: var(--bg-secondary);
+  --bg-subtle: var(--bg-primary);
+  --border: var(--border-primary);
+  --border-strong: var(--border-secondary);
+
+  --sidebar-bg: #11131A;
+  --sidebar-surface: #2A2E39;
+  --sidebar-border: #353A47;
+  --sidebar-text: #C8CEDB;
+  --sidebar-text-active: #FFFFFF;
+  --sidebar-muted: #8E97AB;
+  --sidebar-icon: #B5BCCB;
+  --sidebar-hover: rgba(255, 255, 255, 0.07);
+
+  /* Welcome Banner & Featured KPI Card (Dark Mode) */
+  --banner-bg: #1D2029;
+  --banner-border: #353A47;
+  --banner-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.55);
+  --banner-heading: #F5F6FA;
+  --banner-desc: #B5BCCB;
+  --banner-date: #FBBF24;
+  --banner-btn-shadow: 0 10px 24px -8px rgba(212, 20, 115, 0.55);
+
+  --kpi-featured-bg: #1D2029;
+  --kpi-featured-border: #353A47;
+  --kpi-featured-shadow: 0 4px 18px -6px rgba(0, 0, 0, 0.45);
+  --kpi-featured-title: #B5BCCB;
+  --kpi-featured-value: #F5F6FA;
+  --kpi-featured-sub: #B5BCCB;
+
+  /* Brand & Action Tokens */
+  --brand-btn: #C21868;
+  --brand-btn-hover: #A91458;
+  --brand-btn-text: #FFFFFF;
+  --brand-link: #FF91C4;
+  --brand-magenta: #FF91C4;
+  --brand-magenta-hover: #FFB0D4;
+  --brand-magenta-soft: #431C32;
   --brand-orange-soft: rgba(255, 92, 22, 0.18);
   --brand-gold-soft: rgba(255, 184, 0, 0.16);
 
+  /* Accessible Status Colors */
+  --success: #4ADE80;
   --success-text: #4ADE80;
-  --success-soft: rgba(22, 163, 74, 0.18);
-  --success-border: rgba(74, 222, 128, 0.3);
+  --success-soft: rgba(21, 128, 61, 0.22);
+  --success-border: rgba(74, 222, 128, 0.35);
 
-  --warning-text: #FDBA74;
-  --warning-soft: rgba(234, 88, 12, 0.2);
-  --warning-border: rgba(253, 186, 116, 0.3);
+  --warning: #FBBF24;
+  --warning-text: #FBBF24;
+  --warning-soft: rgba(161, 98, 7, 0.24);
+  --warning-border: rgba(251, 191, 36, 0.35);
 
-  --danger-text: #FCA5A5;
-  --danger-soft: rgba(220, 38, 38, 0.2);
-  --danger-border: rgba(252, 165, 165, 0.3);
+  --danger: #F87171;
+  --danger-text: #F87171;
+  --danger-soft: rgba(220, 38, 38, 0.22);
+  --danger-border: rgba(248, 113, 113, 0.35);
 
+  --info: #60A5FA;
   --info-text: #93C5FD;
-  --info-soft: rgba(37, 99, 235, 0.2);
-  --info-border: rgba(147, 197, 253, 0.3);
+  --info-soft: rgba(29, 78, 216, 0.22);
+  --info-border: rgba(147, 197, 253, 0.35);
 
   --overlay: rgba(0, 0, 0, 0.72);
-  --shadow-card: 0 4px 18px -6px rgba(0, 0, 0, 0.5);
-  --shadow-hover: 0 14px 32px -12px rgba(0, 0, 0, 0.72);
+  --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.35);
+  --shadow-hover: 0 10px 24px -8px rgba(0, 0, 0, 0.6);
 
-  --nx-primary: #D41473;
-  --nx-primary-hover: #B81063;
-  --nx-primary-soft: rgba(212, 20, 115, 0.2);
-  --nx-bg: #101014;
-  --nx-surface: #18181F;
-  --nx-border: #2D2D38;
-  --nx-text: #FFFFFF;
-  --nx-muted: #A6A9B5;
+  --nx-primary: var(--brand-btn);
+  --nx-primary-hover: var(--brand-btn-hover);
+  --nx-primary-soft: var(--bg-selected);
+  --nx-bg: var(--bg-primary);
+  --nx-surface: var(--bg-card);
+  --nx-border: var(--border-primary);
+  --nx-text: var(--text-primary);
+  --nx-muted: var(--text-secondary);
 
   color-scheme: dark;
 }
 
 .ax-landing-light {
-  --ink: #101014;
-  --ink-soft: #27272E;
-  --text-muted: #5F626E;
+  --bg-primary: #F5F6FA;
+  --bg-secondary: #F1F3F7;
+  --bg-card: #FFFFFF;
+  --ink: #171923;
+  --ink-soft: #2B3040;
+  --text-primary: #171923;
+  --text-secondary: #596174;
+  --text-muted: #596174;
   --bg: #FFFFFF;
-  --bg-soft: #F2F4F7;
-  --bg-subtle: #F7F8FA;
-  --border: #E5E7EB;
-  --border-strong: #CFD4DC;
-  --brand-magenta: #D41473;
-  --brand-magenta-hover: #B81063;
-  --brand-magenta-soft: #FDF0F6;
-  --overlay: rgba(16, 16, 20, 0.62);
+  --bg-header: #FFFFFF;
+  --bg-input: #FFFFFF;
+  --bg-soft: #F1F3F7;
+  --bg-subtle: #F5F6FA;
+  --border: #E2E5EC;
+  --border-primary: #E2E5EC;
+  --border-strong: #CBD1DD;
+  --brand-btn: #C21868;
+  --brand-btn-hover: #A91458;
+  --brand-link: #B31560;
+  --brand-magenta: #C21868;
+  --brand-magenta-hover: #A91458;
+  --brand-magenta-soft: #FCE7F3;
+  --overlay: rgba(16, 18, 24, 0.52);
   color-scheme: light;
 }
 
 .ax-logo-light { display: inline-block; }
 .ax-logo-dark { display: none; }
+html[data-theme="dark"] .ax-logo-light,
 .theme-dark .ax-logo-light { display: none; }
+html[data-theme="dark"] .ax-logo-dark,
 .theme-dark .ax-logo-dark { display: inline-block; }
 .ax-landing-light .ax-logo-light { display: inline-block; }
 .ax-landing-light .ax-logo-dark { display: none; }

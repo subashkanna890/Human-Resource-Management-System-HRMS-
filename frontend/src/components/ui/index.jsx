@@ -9,13 +9,13 @@ import { X } from 'lucide-react';
 
 const BUTTON_VARIANTS = {
   primary:
-    'text-white border border-transparent [background:var(--brand-gradient-btn)] shadow-[0_8px_20px_-8px_rgba(212,20,115,0.45)] hover:-translate-y-[2px] hover:shadow-[0_12px_26px_-8px_rgba(212,20,115,0.55)] hover:brightness-105',
+    'bg-[var(--brand-btn)] text-white border border-[var(--brand-btn)] hover:bg-[var(--brand-btn-hover)] hover:border-[var(--brand-btn-hover)]',
   secondary:
-    'bg-[var(--bg)] border border-[var(--border-strong)] text-[var(--ink)] hover:border-[#D41473] hover:text-[#D41473] hover:bg-[var(--bg-soft)] hover:-translate-y-[1px]',
+    'bg-[var(--bg)] border border-[var(--border-strong)] text-[var(--ink)] hover:border-[var(--brand-btn)] hover:text-[var(--brand-link)] hover:bg-[var(--bg-soft)]',
   ghost:
     'bg-transparent border border-transparent text-[var(--text-muted)] hover:bg-[var(--bg-soft)] hover:text-[var(--ink)]',
   destructive:
-    'bg-[#DC2626] border border-[#DC2626] text-white hover:bg-[#B91C1C] hover:border-[#B91C1C] hover:-translate-y-[1px]',
+    'bg-[#DC2626] border border-[#DC2626] text-white hover:bg-[#B91C1C] hover:border-[#B91C1C]',
 };
 
 export function Button({
@@ -110,15 +110,16 @@ export function KpiCard({
     <Comp
       type={onClick ? 'button' : undefined}
       onClick={onClick}
-      className={`group relative overflow-hidden border rounded-[16px] p-5 sm:p-6 text-left flex items-start justify-between gap-4 transition-all duration-200 ${
-        featured
-          ? 'bg-[#101014] border-[#101014] text-white shadow-[0_14px_30px_-14px_rgba(16,16,20,0.45)]'
-          : 'bg-[var(--bg)] border-[var(--border)] text-[var(--ink)] shadow-[var(--shadow-card)]'
-      } ${
+      className={`group relative overflow-hidden border rounded-[14px] p-5 sm:p-6 text-left flex items-start justify-between gap-4 transition-colors duration-250 ${
         onClick
-          ? 'hover:border-[#D41473] hover:shadow-[var(--shadow-hover)] hover:-translate-y-[2px] cursor-pointer'
+          ? 'hover:border-[var(--brand-btn)] cursor-pointer'
           : ''
       } ${className}`}
+      style={{
+        backgroundColor: featured ? 'var(--kpi-featured-bg)' : 'var(--bg-card)',
+        borderColor: featured ? 'var(--kpi-featured-border)' : 'var(--border-primary)',
+        boxShadow: featured ? 'var(--kpi-featured-shadow)' : 'var(--shadow-card)',
+      }}
     >
       {featured && (
         <span
@@ -129,24 +130,21 @@ export function KpiCard({
       )}
       <div className="min-w-0">
         <div
-          className={`text-[11px] font-bold uppercase tracking-[0.1em] leading-tight ${
-            featured ? 'text-white/60' : 'text-[var(--text-muted)]'
-          }`}
+          className="text-[11px] font-bold uppercase tracking-[0.1em] leading-tight"
+          style={{ color: featured ? 'var(--kpi-featured-title)' : 'var(--text-secondary)' }}
         >
           {label}
         </div>
         <div
-          className={`text-[32px] sm:text-[36px] font-extrabold mt-2.5 tabular-nums leading-none tracking-[-0.03em] ${
-            featured ? 'text-white' : 'text-[var(--ink)]'
-          }`}
+          className="text-[32px] sm:text-[36px] font-extrabold mt-2.5 tabular-nums leading-none tracking-[-0.03em]"
+          style={{ color: featured ? 'var(--kpi-featured-value)' : 'var(--text-primary)' }}
         >
           {shownValue}
         </div>
         {sub && (
           <div
-            className={`text-[12px] font-medium mt-2.5 leading-snug ${
-              featured ? 'text-white/65' : 'text-[var(--text-muted)]'
-            }`}
+            className="text-[12px] font-medium mt-2.5 leading-snug"
+            style={{ color: featured ? 'var(--kpi-featured-sub)' : 'var(--text-secondary)' }}
           >
             {sub}
           </div>

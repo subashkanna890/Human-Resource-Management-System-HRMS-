@@ -235,4 +235,8 @@ export const api = {
   updateBreakOption: (id, payload) => request(`/employee-break-settings/breaks/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
   deleteBreakOption: (id) => request(`/employee-break-settings/breaks/${id}`, { method: 'DELETE' }),
   updateEmployeeBreakOverrides: (empId, overrides) => request(`/employee-break-settings/employee-overrides/${empId}`, { method: 'PUT', body: JSON.stringify({ overrides }) }),
+
+  // --- Attendance Geofence Settings ---
+  getGeofenceSettings: () => request('/attendance/geofence-settings'),
+  updateGeofenceSettings: (payload) => request('/attendance/geofence-settings', { method: 'PUT', body: JSON.stringify(payload) }),
 };

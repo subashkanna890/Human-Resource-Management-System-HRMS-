@@ -147,8 +147,20 @@ export default function App() {
     const isDark =
       themeMode === 'dark' ||
       (themeMode === 'system' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+    const theme = isDark ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', theme);
     document.documentElement.classList.toggle('theme-dark', isDark);
   }, [themeMode]);
+
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key === 'nexus_theme' && e.newValue) {
+        setThemeMode(e.newValue);
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
   const notify = useCallback((msg) => {
     setToast(msg);
@@ -246,7 +258,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setExpandedGroups((g) => ({ ...g, [sec.id]: !g[sec.id] }))}
-              className="w-full flex items-center justify-between px-3.5 py-2 text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-white/45 hover:text-white/80 transition-colors cursor-pointer"
+              className="w-full flex items-center justify-between px-3.5 py-2 text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-[var(--sidebar-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
             >
               <span>
                 {sec.id === 'core' ? t.workforce : sec.id === 'time' ? t.timeAttendance : sec.id === 'comp' ? t.payrollCompliance : t.administration}
@@ -299,15 +311,15 @@ export default function App() {
         <div className="fixed inset-0 z-50 lg:hidden flex ax-fade-in">
           <div className="fixed inset-0 bg-[var(--overlay)] backdrop-blur-[4px]" onClick={() => setMobileNavOpen(false)} />
           <aside className="ax-dark-sidebar relative w-[250px] max-w-[85vw] flex flex-col h-full overflow-hidden z-10 shadow-[var(--shadow-overlay)]">
-            <div className="h-[72px] pl-[22px] pr-4 flex items-center justify-between shrink-0 border-b border-white/[0.08]">
+            <div className="h-[72px] pl-[22px] pr-4 flex items-center justify-between shrink-0 border-b border-[var(--border-primary)]">
               <button type="button" onClick={() => navigateTo('home')} className="flex items-center shrink-0 cursor-pointer" aria-label="aixohr home">
-                <Logo variant="full" height={32} surface="dark" />
+                <Logo variant="full" height={32} surface="auto" />
               </button>
               <button
                 type="button"
                 onClick={() => setMobileNavOpen(false)}
                 aria-label="Close navigation"
-                className="min-w-[36px] min-h-[36px] rounded-full flex items-center justify-center text-white/70 hover:bg-white/10 hover:text-white cursor-pointer shrink-0"
+                className="min-w-[36px] min-h-[36px] rounded-full flex items-center justify-center text-[var(--icon-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--icon-primary)] cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" strokeWidth={1.75} />
               </button>
@@ -317,17 +329,17 @@ export default function App() {
         </div>
       )}
 
-      {/* Desktop Left Dark Sidebar (>= 1024px, 250px expanded / 76px collapsed) */}
+      {/* Desktop Left Theme-Aware Sidebar (>= 1024px, 248px expanded / 72px collapsed) */}
       {sidebarOpen ? (
         <aside className="ax-dark-sidebar w-[248px] shrink-0 hidden lg:flex flex-col h-full overflow-hidden transition-[width] duration-300">
-          <div className="h-[72px] pl-[22px] pr-4 flex items-center shrink-0 border-b border-white/[0.08]">
+          <div className="h-[72px] pl-[22px] pr-4 flex items-center shrink-0 border-b border-[var(--border-primary)]">
             <button type="button" onClick={() => navigateTo('home')} className="flex items-center shrink-0 cursor-pointer" aria-label="aixohr home">
-              <Logo variant="full" height={32} surface="dark" />
+              <Logo variant="full" height={32} surface="auto" />
             </button>
           </div>
           {renderSidebarNav()}
-          <div className="shrink-0 py-3 px-3 border-t border-white/[0.08] flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-white/40 pl-1">IN · OM · SA · AE</span>
+          <div className="shrink-0 py-3 px-3 border-t border-[var(--border-primary)] flex items-center justify-between">
+            <span className="text-[11px] font-semibold text-[var(--sidebar-muted)] pl-1">IN · OM · SA · AE</span>
             <button
               type="button"
               onClick={() => setSidebarOpen(false)}
@@ -341,13 +353,13 @@ export default function App() {
         </aside>
       ) : (
         <aside className="ax-dark-sidebar w-[72px] hidden lg:flex flex-col items-center shrink-0 h-full overflow-hidden transition-[width] duration-300">
-          <div className="h-[72px] w-full flex items-center justify-center shrink-0 border-b border-white/[0.08]">
+          <div className="h-[72px] w-full flex items-center justify-center shrink-0 border-b border-[var(--border-primary)]">
             <button
               type="button"
               onClick={() => navigateTo('home')}
               aria-label="aixohr home"
               title="aixohr"
-              className="w-11 h-11 rounded-[12px] flex items-center justify-center hover:bg-white/10 transition-colors cursor-pointer"
+              className="w-11 h-11 rounded-[12px] flex items-center justify-center hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
             >
               <Logo variant="icon" height={32} />
             </button>
@@ -382,7 +394,7 @@ export default function App() {
               </button>
             ))}
           </nav>
-          <div className="w-full shrink-0 py-3 border-t border-white/[0.08] flex items-center justify-center">
+          <div className="w-full shrink-0 py-3 border-t border-[var(--border-primary)] flex items-center justify-center">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
@@ -398,8 +410,8 @@ export default function App() {
 
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
-        {/* Sticky Top Header (72px, frosted blur, thin border) */}
-        <header className="relative h-[72px] bg-[var(--bg)]/90 backdrop-blur-md border-b border-[var(--border)] px-4 sm:px-6 flex items-center justify-between gap-4 shrink-0 z-30">
+        {/* Sticky Top Header (72px, crisp semantic --bg-header surface) */}
+        <header className="relative h-[72px] bg-[var(--bg-header)] border-b border-[var(--border)] px-4 sm:px-6 flex items-center justify-between gap-4 shrink-0 z-30">
           <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
@@ -427,8 +439,8 @@ export default function App() {
           </div>
 
           <div className="flex-1 min-w-0 ml-auto flex items-center justify-end gap-2.5 sm:gap-3">
-            {/* Pill Search (>= 640px: grows left toward page title, capped at 640px) */}
-            <div className="relative hidden sm:block flex-1 min-w-0 xl:min-w-[360px] max-w-[640px]">
+            {/* Pill Search (>= 640px: grows left toward page title, capped at 520px so long titles never clip) */}
+            <div className="relative hidden sm:block flex-1 min-w-[180px] max-w-[520px]">
               <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} />
               <input
                 ref={searchRef}
@@ -596,7 +608,7 @@ export default function App() {
               )}
             </button>
 
-            <AttendanceSystray user={user} data={data} refresh={refresh} notify={notify} />
+            <AttendanceSystray user={user} data={data} refresh={refresh} notify={notify} navigateTo={navigateTo} />
 
             {/* User Profile Dropdown (First-letter circular avatar button only) */}
             <div className="relative shrink-0" ref={userMenuRef}>
