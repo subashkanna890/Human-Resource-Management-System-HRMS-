@@ -189,7 +189,7 @@ export default function App() {
 
   useEffect(() => {
     try { localStorage.setItem('nx_lang', lang); } catch { /* ignore */ }
-    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    document.documentElement.dir = 'ltr';
     document.documentElement.lang = lang;
   }, [lang]);
 
