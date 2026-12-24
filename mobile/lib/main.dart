@@ -6,6 +6,7 @@ import 'screens/approvals.dart';
 import 'screens/attendance.dart';
 import 'screens/dashboard.dart';
 import 'screens/employees.dart';
+import 'screens/hrdesk.dart';
 import 'screens/operations.dart';
 import 'screens/payroll.dart';
 import 'screens/reports.dart';
@@ -397,6 +398,7 @@ const _moduleOrder = [
   'expenses',
   'timesheets_fleet',
   'separation',
+  ...['hr_requests', 'hr_onboarding', 'hr_training', 'hr_hiring', 'hr_setup'],
   'reports',
   'companies',
   'settings',
@@ -416,6 +418,7 @@ const _icons = {
   'reports': Icons.bar_chart,
   'companies': Icons.apartment,
   'settings': Icons.settings_outlined,
+  ...hrDeskIcons,
 };
 
 /// Approvals and Reports are app pages added to the modules the server allows.
@@ -423,9 +426,11 @@ List<String> appModules() => [
   ...session.modules.where((m) => m != 'employees' || session.role != 'employee'),
   'reports',
   if (session.role != 'system_admin') 'approvals',
+  ...hrDeskModules(),
 ];
 
 String moduleTitle(String id) {
+  if (hrDeskTitles.containsKey(id)) return hrDeskTitles[id]!;
   if (id == 'approvals') return session.lang == 'ar' ? 'الموافقات' : 'Approvals';
   if (id == 'reports') return session.lang == 'ar' ? 'التقارير' : 'Reports';
   return (_translations[session.lang] ?? _translations['en']!)[_serverModules.indexOf(id)];
@@ -481,7 +486,7 @@ class _ShellState extends State<Shell> {
     'settings' => SettingsScreen(),
     'approvals' => ApprovalsScreen(),
     'reports' => ReportsScreen(),
-    _ => DashboardScreen(go: go),
+    _ => hrDeskTitles.containsKey(active) ? hrDeskScreen(active) : DashboardScreen(go: go),
   };
 
   /// Navy side menu; the current page is marked in gold and entries slide in.
