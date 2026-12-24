@@ -19,6 +19,7 @@ from app.models.models import (
     HrPayslip, HrApplicant, HrExpense, HrTimesheet, HrFleetVehicle,
     HrSeparation, ChatterMessage, SystemSetting, SysUser, UserCredential,
 )
+from app.services import visibility
 from app.services.auth import MIN_LENGTH, find_account, make_token, save_password, user_from_header, verify_password
 from app.services.pdf_export import generate_employee_resume_pdf
 from app.services.seed import seed_database
@@ -592,7 +593,7 @@ def bootstrap(country: str = "ALL", current_user: dict = Depends(get_current_use
         "rbac_config": get_rbac_config(db),
         "approval_workflows": get_approval_workflows(db),
         "notifications": scoped_notifs[:25],
-        "audit_logs": get_json_setting(db, "audit_logs", [])[:50] if role_key in ("system_admin", "hr_admin") else [],
+        "audit_logs": visibility.company_log(db, get_json_setting(db, "audit_logs", []))[:50] if role_key in ("system_admin", "hr_admin") else [],
         "country_templates": COUNTRY_TEMPLATES,
         "kpis": {
             "total_employees": sum(1 for e in employees if e.get("active", True) is not False),
@@ -2157,7 +2158,7 @@ def action_attendance_correction(corr_id: int, payload: dict, current_user: dict
 def get_audit_logs(current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
     if current_user.get("role_key") not in ("system_admin", "hr_admin"):
         raise HTTPException(403, "Audit logs are restricted to Administrators")
-    return get_json_setting(db, "audit_logs", [])
+    return visibility.company_log(db, get_json_setting(db, "audit_logs", []))
 
 
 @app.post("/api/v1/notifications/read-all")
@@ -2284,8 +2285,8 @@ def _hr_suite_save(db: Session, key: str, items: list) -> list:
 
 # 1. Performance & Appraisals
 @app.get("/api/v1/hr-suite/appraisals")
-def list_appraisals(db: Session = Depends(get_db)):
-    return _hr_suite_list(db, "hr_suite_appraisals")
+def list_appraisals(current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    return visibility.visible(db, current_user, _hr_suite_list(db, "hr_suite_appraisals"), personal=True)
 
 
 @app.post("/api/v1/hr-suite/appraisals")
@@ -2305,17 +2306,22 @@ def create_appraisal(payload: dict, current_user: dict = Depends(get_current_use
         "status": str(payload.get("status") or "Draft"),
         "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"),
     }
+    if rec["employee_id"] and not visibility.can_see(db, current_user, rec, personal=current_user.get("role_key") == "employee"):
+        raise HTTPException(403, "You cannot add this for that employee")
     items.insert(0, rec)
     _hr_suite_save(db, "hr_suite_appraisals", items)
     return rec
 
 
 @app.patch("/api/v1/hr-suite/appraisals/{item_id}")
-def update_appraisal(item_id: int, payload: dict, db: Session = Depends(get_db)):
+def update_appraisal(item_id: int, payload: dict, current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
     items = _hr_suite_list(db, "hr_suite_appraisals")
     for it in items:
-        if int(it.get("id", 0)) == item_id:
+        if int(it.get("id", 0)) == item_id and visibility.can_see(db, current_user, it):
             for k in ("goal_title", "cycle", "progress", "self_rating", "manager_rating", "self_comment", "manager_comment", "status"):
+                # Nobody gives the manager's rating of their own work.
+                if k.startswith("manager_") and it.get("employee_id") == current_user.get("employee_id"):
+                    continue
                 if k in payload:
                     it[k] = payload[k]
             _hr_suite_save(db, "hr_suite_appraisals", items)
@@ -2325,8 +2331,8 @@ def update_appraisal(item_id: int, payload: dict, db: Session = Depends(get_db))
 
 # 2. Shift Planning
 @app.get("/api/v1/hr-suite/shifts")
-def list_shifts(db: Session = Depends(get_db)):
-    return _hr_suite_list(db, "hr_suite_shifts")
+def list_shifts(current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    return visibility.visible(db, current_user, _hr_suite_list(db, "hr_suite_shifts"), personal=True)
 
 
 @app.post("/api/v1/hr-suite/shifts")
@@ -2346,6 +2352,8 @@ def create_shift(payload: dict, current_user: dict = Depends(get_current_user), 
         "location": str(payload.get("location") or "Office"),
         "status": str(payload.get("status") or "Published"),
     }
+    if rec["employee_id"] and not visibility.can_see(db, current_user, rec, personal=current_user.get("role_key") == "employee"):
+        raise HTTPException(403, "You cannot add this for that employee")
     items.insert(0, rec)
     _hr_suite_save(db, "hr_suite_shifts", items)
     return rec
@@ -2356,15 +2364,16 @@ def delete_shift(item_id: int, current_user: dict = Depends(get_current_user), d
     role_key = current_user.get("role_key") or "employee"
     if role_key not in ("system_admin", "hr_admin", "manager"):
         raise HTTPException(403, "Only HR or managers can delete shifts")
-    items = [it for it in _hr_suite_list(db, "hr_suite_shifts") if int(it.get("id", 0)) != item_id]
+    items = [it for it in _hr_suite_list(db, "hr_suite_shifts")
+             if int(it.get("id", 0)) != item_id or not visibility.can_see(db, current_user, it, personal=True)]
     _hr_suite_save(db, "hr_suite_shifts", items)
     return {"ok": True}
 
 
 # 3. HR Helpdesk Tickets
 @app.get("/api/v1/hr-suite/tickets")
-def list_tickets(db: Session = Depends(get_db)):
-    return _hr_suite_list(db, "hr_suite_tickets")
+def list_tickets(current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    return visibility.visible(db, current_user, _hr_suite_list(db, "hr_suite_tickets"), personal=True)
 
 
 @app.post("/api/v1/hr-suite/tickets")
@@ -2383,16 +2392,18 @@ def create_ticket(payload: dict, current_user: dict = Depends(get_current_user),
         "status": "Open",
         "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"),
     }
+    if rec["employee_id"] and not visibility.can_see(db, current_user, rec, personal=current_user.get("role_key") == "employee"):
+        raise HTTPException(403, "You cannot add this for that employee")
     items.insert(0, rec)
     _hr_suite_save(db, "hr_suite_tickets", items)
     return rec
 
 
 @app.patch("/api/v1/hr-suite/tickets/{item_id}")
-def update_ticket(item_id: int, payload: dict, db: Session = Depends(get_db)):
+def update_ticket(item_id: int, payload: dict, current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
     items = _hr_suite_list(db, "hr_suite_tickets")
     for it in items:
-        if int(it.get("id", 0)) == item_id:
+        if int(it.get("id", 0)) == item_id and visibility.can_see(db, current_user, it):
             for k in ("status", "response", "priority", "category"):
                 if k in payload:
                     it[k] = payload[k]
@@ -2403,8 +2414,8 @@ def update_ticket(item_id: int, payload: dict, db: Session = Depends(get_db)):
 
 # 4. Company Assets & Equipment
 @app.get("/api/v1/hr-suite/assets")
-def list_assets(db: Session = Depends(get_db)):
-    return _hr_suite_list(db, "hr_suite_assets")
+def list_assets(current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    return visibility.visible(db, current_user, _hr_suite_list(db, "hr_suite_assets"), personal=True)
 
 
 @app.post("/api/v1/hr-suite/assets")
@@ -2415,6 +2426,7 @@ def create_asset(payload: dict, current_user: dict = Depends(get_current_user), 
     items = _hr_suite_list(db, "hr_suite_assets")
     rec = {
         "id": int(datetime.now(timezone.utc).timestamp() * 1000),
+        "company_id": db.info.get("company_id"),
         "asset_tag": str(payload.get("asset_tag") or f"AST-{len(items) + 101}"),
         "name": str(payload.get("name") or "Laptop"),
         "category": str(payload.get("category") or "IT Equipment"),
@@ -2425,6 +2437,8 @@ def create_asset(payload: dict, current_user: dict = Depends(get_current_user), 
         "status": str(payload.get("status") or ("Assigned" if payload.get("employee_id") else "Available")),
         "assigned_date": datetime.now().strftime("%Y-%m-%d"),
     }
+    if rec["employee_id"] and not visibility.can_see(db, current_user, rec, personal=current_user.get("role_key") == "employee"):
+        raise HTTPException(403, "You cannot add this for that employee")
     items.insert(0, rec)
     _hr_suite_save(db, "hr_suite_assets", items)
     return rec
@@ -2437,7 +2451,7 @@ def update_asset(item_id: int, payload: dict, current_user: dict = Depends(get_c
         raise HTTPException(403, "Only HR or managers can update assets")
     items = _hr_suite_list(db, "hr_suite_assets")
     for it in items:
-        if int(it.get("id", 0)) == item_id:
+        if int(it.get("id", 0)) == item_id and visibility.can_see(db, current_user, it, personal=False):
             for k in ("status", "condition", "employee_id", "employee_name"):
                 if k in payload:
                     it[k] = payload[k]
@@ -2448,8 +2462,8 @@ def update_asset(item_id: int, payload: dict, current_user: dict = Depends(get_c
 
 # 5. Company Announcements & Notice Board
 @app.get("/api/v1/hr-suite/announcements")
-def list_announcements(db: Session = Depends(get_db)):
-    return _hr_suite_list(db, "hr_suite_announcements")
+def list_announcements(current_user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    return visibility.visible(db, current_user, _hr_suite_list(db, "hr_suite_announcements"), personal=False)
 
 
 @app.post("/api/v1/hr-suite/announcements")
@@ -2460,6 +2474,7 @@ def create_announcement(payload: dict, current_user: dict = Depends(get_current_
     items = _hr_suite_list(db, "hr_suite_announcements")
     rec = {
         "id": int(datetime.now(timezone.utc).timestamp() * 1000),
+        "company_id": db.info.get("company_id"),
         "title": str(payload.get("title") or "").strip() or "Company Notice",
         "message": str(payload.get("message") or "").strip(),
         "category": str(payload.get("category") or "General"),
@@ -2477,7 +2492,8 @@ def delete_announcement(item_id: int, current_user: dict = Depends(get_current_u
     role_key = current_user.get("role_key") or "employee"
     if role_key not in ("system_admin", "hr_admin", "manager"):
         raise HTTPException(403, "Only HR or managers can delete announcements")
-    items = [it for it in _hr_suite_list(db, "hr_suite_announcements") if int(it.get("id", 0)) != item_id]
+    items = [it for it in _hr_suite_list(db, "hr_suite_announcements")
+             if int(it.get("id", 0)) != item_id or not visibility.can_see(db, current_user, it, personal=False)]
     _hr_suite_save(db, "hr_suite_announcements", items)
     return {"ok": True}
 

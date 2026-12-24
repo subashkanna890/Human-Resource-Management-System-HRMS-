@@ -269,3 +269,26 @@ def test_left_employee_cannot_sign_in(gulf, client):
 def test_nothing_is_open_without_signing_in(client):
     for url in ("/branches", "/requests", "/loans", "/documents", "/courses", "/interviews", "/onboarding", "/bootstrap"):
         assert client.get("/api/v1" + url).status_code == 401, url
+
+
+# ---- lists kept outside the database tables ----
+def test_suite_records_stay_in_their_company(gulf, india):
+    ticket = gulf.as_worker("POST", "/hr-suite/tickets", {"subject": "Gulf private ticket"})
+    review = gulf.hr("POST", "/hr-suite/appraisals", {"employee_id": gulf.worker["id"], "goal_title": "Gulf goal"})
+    note = gulf.hr("POST", "/hr-suite/announcements", {"title": "Gulf only notice"})
+
+    def ids(who, kind):
+        return {x["id"] for x in who("GET", f"/hr-suite/{kind}")}
+
+    assert ticket["id"] in ids(gulf.hr, "tickets") and ticket["id"] in ids(gulf.as_boss, "tickets")
+    assert ticket["id"] not in ids(gulf.as_peer, "tickets")
+    assert ticket["id"] not in ids(india.hr, "tickets") and review["id"] not in ids(india.hr, "appraisals")
+    assert note["id"] in ids(gulf.as_peer, "announcements") and note["id"] not in ids(india.hr, "announcements")
+    india.hr("PATCH", f"/hr-suite/tickets/{ticket['id']}", {"status": "Closed"}, expect=404)
+    gulf.as_peer("PATCH", f"/hr-suite/appraisals/{review['id']}", {"progress": 100}, expect=403)
+    gulf.as_worker("PATCH", f"/hr-suite/appraisals/{review['id']}", {"manager_rating": 5}, expect=403)
+    india.hr("DELETE", f"/hr-suite/announcements/{note['id']}")
+    assert note["id"] in ids(gulf.hr, "announcements")
+    india.hr("POST", "/hr-suite/appraisals", {"employee_id": gulf.worker["id"]}, expect=403)
+    assert not any(n.get("employee_id") == gulf.worker["id"] for n in india.hr("GET", "/bootstrap")["notifications"])
+    assert not any(str(x.get("user_email", "")).endswith("@gulf.test") for x in india.hr("GET", "/audit-logs"))
