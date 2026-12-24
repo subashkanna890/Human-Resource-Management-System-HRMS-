@@ -1,36 +1,41 @@
 # Aixobee HRMS: நிலை (2026-12-24)
 
-Code: `subash-kan-works` branch. Live server-இல் backend + website deploy செய்யப்பட்டது. App: `Aixobee.apk` (phone-இல் இன்னும் install செய்யவில்லை).
+Code: `subash-kan-works` branch. Live server-இல் backend + website deploy செய்யப்பட்டது. App: `Aixobee.apk`.
 
 ## 1. முடிந்தவை
 
-- Employee login உருவாக்கம்; company வாரியாக தரவுப் பிரிப்பு (helpdesk, appraisal, shift, asset, announcement, audit log உட்பட)
-- புதிய company-க்கு: Head Office branch, work week, leave policy, salary structure, payroll period
-- Leave policy: company / department / employee; approval chain (Manager → HR) மாற்றலாம்
-- General request, salary advance, loan (EMI payroll-இல் பிடித்தம்), comp-off
+- Employee login; company வாரியாக தரவுப் பிரிப்பு (helpdesk, appraisal, shift, asset, announcement, audit log உட்பட)
+- புதிய company-க்கு: branch, work week, leave policy, salary structure, payroll period
+- Leave policy (company / department / employee); approval chain (Manager → HR)
+- General request, salary advance, loan (EMI payroll-இல்), comp-off
 - Interview schedule, onboarding checklist, documents, training + test
-- Website "HR Desk" screens; app-இலும் அதே screens
+- Careers page-இல் resume upload
+- Document expiry பட்டியல்; 30 நாள் முன் email (outgoing mail server இருந்தால்)
+- Final settlement கணக்கு; salary bank file (CSV)
+- Mail server password encryption
+- Demo logins-ஐ off செய்யும் switch (Company Set-up, System Administrator மட்டும்)
+- Server reboot ஆனால் backend தானாக start ஆகும் (`/home/ubuntu/nexus-hrms-start.sh`, crontab `@reboot`)
 
 ## 2. சோதனை
 
-- Scenario tests 19/19 pass (`backend/tests_scenarios`), பழைய tests 18 pass, 1 பழைய error (`test_single_rule_preview`)
-- App: எல்லா screens-உம் 4 roles-க்கும் திறக்கின்றன; HR desk tabs + ஒரு request அனுப்பும் சோதனை pass
-- Website: local demo copy-இல் loan approve, test எழுதுதல், document upload click செய்து பார்க்கப்பட்டது. மற்ற forms API சோதனையில் மட்டும்
-- Live: health, website 200; login இல்லாமல் 401. Live account-களில் login செய்து சோதிக்கவில்லை
+- Scenario tests 25/25 pass (`backend/tests_scenarios`); permission checks 32/32; பழைய tests 18 pass, 1 முன்பே இருந்த error (`test_single_rule_preview`)
+- App: screens 4 roles-க்கும் திறக்கின்றன. Website: local demo copy-இல் முக்கிய screens பார்க்கப்பட்டன
+- App-இல் file தேர்வு (document / resume) உண்மையான phone-இல் சோதிக்கவில்லை
+- Server reboot செய்து பார்க்கவில்லை (அதே server-இல் பிற sites ஓடுகின்றன)
+- Live account-களில் login செய்து சோதிக்கவில்லை
 
-## 3. இன்னும் செய்ய வேண்டியவை
+## 3. நீங்கள் செய்ய வேண்டியவை (launch-க்கு முன்)
 
-- Careers page-இல் resume upload
-- Final settlement, bank/WPS file
-- Passport/visa/Iqama expiry நினைவூட்டல்
-- Server reboot ஆனால் தானாக start ஆகாது
-- Mail password encryption இல்லை
-- Built-in demo logins (admin01, hradmin01 ...) launch-க்கு முன் நீக்க / கட்டுப்படுத்த வேண்டும்
-- App-இல் course உருவாக்க முடியாது (website-இல் மட்டும்); app-இல் document = photo மட்டும்
+1. உங்கள் சொந்த System Administrator user உருவாக்கி, அதில் login செய்து, demo logins-ஐ off செய்யவும்
+2. Test email அனுப்பி வருகிறதா பார்க்கவும்
+3. Gulf company-களின் அடுத்த payroll தொகைகளைச் சரிபார்க்கவும் (contracts அந்தந்த நாட்டு structure-க்கு மாறின)
+4. சட்ட விகிதங்களை auditor/CA மூலம் உறுதி செய்யவும்
+5. Chat-இல் paste செய்த SSH key-ஐ மாற்றவும்
 
-## 4. சட்ட விகிதங்கள் (auditor/CA உறுதி செய்ய வேண்டும்)
+## 4. வரம்புகள்
 
-- India TDS, PT, LWF, gratuity விதிகள்
-- Saudi GOSI, UAE GPSSA புதிய விகிதங்கள்: secondary sources அடிப்படையில்
-- Oman SPF 8% / 11.5%, ceiling 3000: உறுதி செய்யப்படவில்லை
+- Bank file பொதுவான CSV; வங்கி கேட்கும் WPS SIF / Mudad format அல்ல
+- Final settlement-இல் கடைசி மாத சம்பளம் சேராது (payroll மூலம்)
+- India TDS, PT, LWF; Saudi GOSI, UAE GPSSA (secondary sources); Oman SPF 8% / 11.5% ceiling 3000 (உறுதி செய்யப்படவில்லை)
 - https://www.pwc.com/m1/en/tax/documents/2026/gcc-social-security-employment-updates.pdf
+- Per-user billing / subscription (₹50/100/150 plans) இன்னும் கட்டப்படவில்லை
