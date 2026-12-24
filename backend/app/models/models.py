@@ -1,6 +1,7 @@
 from datetime import datetime
 from sqlalchemy import Column, Integer, String, Float, Boolean, DateTime, Text, ForeignKey
 from app.database import Base
+from app.services.secretbox import EncryptedString
 
 
 class ResCompany(Base):
@@ -316,7 +317,7 @@ class MailServer(Base):
     port = Column(Integer, nullable=False)
     encryption = Column(String(10), default="starttls")
     username = Column(String(200), default="")
-    password = Column(String(200), default="")  # needed in clear to log in; never returned by the API
+    password = Column(EncryptedString(600), default="")  # read back to log in; never returned by the API
     from_email = Column(String(200), default="")
     company_id = Column(Integer, nullable=True)  # empty: all companies
     priority = Column(Integer, default=10)

@@ -292,3 +292,81 @@ def test_suite_records_stay_in_their_company(gulf, india):
     india.hr("POST", "/hr-suite/appraisals", {"employee_id": gulf.worker["id"]}, expect=403)
     assert not any(n.get("employee_id") == gulf.worker["id"] for n in india.hr("GET", "/bootstrap")["notifications"])
     assert not any(str(x.get("user_email", "")).endswith("@gulf.test") for x in india.hr("GET", "/audit-logs"))
+
+
+# ---- resume, reminders, settlement, bank file, secrets ----
+def test_resume_is_stored_for_the_right_company(gulf, india, client):
+    body = {"partner_name": "Resume Person", "email_from": "r@x.test", "job_name": "Sales", "company_id": gulf.id,
+            "resume_name": "cv.pdf", "resume": base64.b64encode(b"%PDF-1 cv").decode()}
+    applicant = client.post("/api/v1/recruitment/applicants", json=body)
+    assert applicant.status_code == 200, applicant.text
+    mine = [d for d in gulf.hr("GET", "/documents") if d["applicant_id"] == applicant.json()["id"]]
+    assert len(mine) == 1 and gulf.hr("GET", f"/documents/{mine[0]['id']}")["content"] == body["resume"]
+    assert not any(d["id"] == mine[0]["id"] for d in india.hr("GET", "/documents"))
+    gulf.as_worker("GET", f"/documents/{mine[0]['id']}", expect=403)
+    for bad in ({"resume_name": "x.exe"}, {"resume": "%%%"}, {"resume": base64.b64encode(b"x" * (5 * 1024 * 1024 + 1)).decode()}):
+        assert client.post("/api/v1/recruitment/applicants", json={**body, **bad}).status_code == 400
+
+
+def test_expiring_documents(gulf, india):
+    content = base64.b64encode(b"visa").decode()
+    for title, when in (("Visa", day(10)), ("Old permit", day(-3)), ("Passport", day(400))):
+        gulf.hr("POST", "/documents", {"employee_id": gulf.worker["id"], "title": title, "filename": "a.pdf", "content": content, "expiry": when})
+    titles = [d["title"] for d in gulf.hr("GET", "/expiring")]
+    assert "Visa" in titles and "Old permit" in titles and "Passport" not in titles
+    assert india.hr("GET", "/expiring") == [] and gulf.as_peer("GET", "/expiring") == []
+
+
+def test_final_settlement_figures(gulf):
+    gulf.hr("PATCH", f"/employees/{gulf.peer['id']}", {"contract_start": day(-1100), "wage": 9000})
+    url = f"/separations/preview?employee_id={gulf.peer['id']}&last_working_day="
+    p = gulf.hr("GET", url + day(0))
+    assert 2.9 < p["years_of_service"] < 3.1 and p["gratuity"] > 0
+    assert abs(p["final_settlement"] - (p["gratuity"] + p["leave_encashment"] - p["loan_deduction"])) < 0.02
+    gulf.hr("GET", url + day(-2000), expect=400)
+    gulf.as_worker("GET", url + day(0), expect=403)
+
+
+def test_bank_file_needs_an_approved_run(gulf, india):
+    run = gulf.hr("GET", f"/payroll/runs?company_id={gulf.id}")[0]
+    gulf.hr("PATCH", f"/employees/{gulf.worker['id']}", {"bank_iban": "=AE070331234567890123456"})
+    file = gulf.hr("GET", f"/payroll/runs/{run['id']}/bank-file")
+    assert "'=AE07" in file["content"] and "Peer" in file["missing"] and file["total"] > 0
+    gulf.as_worker("GET", f"/payroll/runs/{run['id']}/bank-file", expect=403)
+    india.hr("GET", f"/payroll/runs/{run['id']}/bank-file", expect=404)
+    other = india.hr("GET", f"/payroll/runs?company_id={india.id}")[0]
+    india.hr("GET", f"/payroll/runs/{other['id']}/bank-file", expect=400)
+
+
+def test_mail_password_is_not_stored_in_clear(admin):
+    from sqlalchemy import text
+
+    from app.database import SessionLocal
+    from app.main import encrypt_old_mail_passwords
+    from app.models.models import MailServer
+
+    saved = admin("POST", "/mail/servers", {"name": "s", "direction": "outgoing", "protocol": "smtp", "host": "smtp.x.test",
+                                            "port": 587, "username": "u", "password": "top-secret", "active": False})
+    with SessionLocal() as db:
+        def raw():
+            return db.execute(text("select password from mail_server where id=:i"), {"i": saved["id"]}).scalar()
+
+        assert raw().startswith("enc:") and "top-secret" not in raw()
+        assert db.get(MailServer, saved["id"]).password == "top-secret"
+        db.execute(text("update mail_server set password='legacy' where id=:i"), {"i": saved["id"]})
+        db.commit()
+        encrypt_old_mail_passwords()
+        db.expire_all()
+        assert raw().startswith("enc:") and db.get(MailServer, saved["id"]).password == "legacy"
+
+
+def test_zz_demo_logins_can_be_switched_off_safely(admin, sign_in, client):
+    admin("PUT", "/demo-logins", {"enabled": False}, expect=400)  # would lock everyone out
+    admin("POST", "/users", {"name": "Owner", "email": "owner@real.test", "role": "System Administrator"})
+    admin("POST", "/auth/set-password", {"email": "owner@real.test", "password": PASSWORD})
+    owner = sign_in("owner@real.test")
+    owner("PUT", "/demo-logins", {"enabled": False})
+    assert client.post("/api/v1/auth/login", json={"email": "admin01", "password": PASSWORD}).status_code == 401
+    admin("GET", "/bootstrap", expect=401)
+    owner("PUT", "/demo-logins", {"enabled": True})
+    assert client.post("/api/v1/auth/login", json={"email": "admin01", "password": PASSWORD}).status_code == 200

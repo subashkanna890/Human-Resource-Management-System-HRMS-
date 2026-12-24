@@ -46,6 +46,7 @@ const MODULE_META = {
   hr_onboarding: { name: 'Onboarding & Documents', icon: Users },
   hr_training: { name: 'Training', icon: Award },
   hr_setup: { name: 'Company Set-up', icon: Building2 },
+  hr_settlement: { name: 'Settlement & Bank File', icon: Wallet },
 };
 
 // Open to every role unless it lists the roles that may see it.
@@ -54,6 +55,7 @@ const DESK_ITEMS = [
   { id: 'hr_onboarding', label: 'Onboarding & Documents', icon: Users },
   { id: 'hr_training', label: 'Training', icon: Award },
   { id: 'hr_hiring', label: 'Interviews', icon: CalendarClock, roles: ['hr_admin', 'system_admin', 'manager'] },
+  { id: 'hr_settlement', label: 'Settlement & Bank File', icon: Wallet, roles: ['hr_admin', 'system_admin'] },
   { id: 'hr_setup', label: 'Company Set-up', icon: Building2, roles: ['hr_admin', 'system_admin'] },
 ];
 const forRole = (items, role) => items.filter((it) => !it.roles || it.roles.includes(role));

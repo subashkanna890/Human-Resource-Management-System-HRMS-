@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'api.dart';
+import 'files.dart';
 import 'screens/approvals.dart';
 import 'screens/attendance.dart';
 import 'screens/dashboard.dart';
@@ -197,6 +198,34 @@ class _LoginPageState extends State<LoginPage> {
 /// Public job board, same as the web portal before sign-in.
 class CareersPage extends StatelessWidget {
   const CareersPage({super.key});
+
+  Future<void> _apply(BuildContext context, Json j) async {
+    ({String name, String content})? resume;
+    if (await confirm(context, 'Attach your resume?', 'A PDF or Word file, up to 5 MB.') && context.mounted) {
+      if (!await act(context, () async => resume = await pickDocument(images: false), refresh: false)) return;
+    }
+    if (!context.mounted) return;
+    await openForm(
+      context,
+      'Apply: ${j['name']}',
+      [
+        F('partner_name', title: 'Full name', required: true),
+        F('email_from', title: 'Email', required: true),
+        F('phone'),
+        F.num_('salary_expected', title: 'Expected salary'),
+      ],
+      (v) => session.post('/recruitment/applicants', {
+        ...v,
+        'job_name': j['name'],
+        'company_id': j['company_id'],
+        if (resume != null) 'resume_name': resume!.name,
+        if (resume != null) 'resume': resume!.content,
+      }),
+      done: 'Application submitted',
+      refresh: false,
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Open Positions')),
@@ -211,29 +240,7 @@ class CareersPage extends StatelessWidget {
           card: (j) => RecordCard(
             title: '${j['name']}',
             lines: ['${j['location']}', '${j['description'] ?? ''}'],
-            actions: [
-              Action_(
-                'Apply',
-                () => openForm(
-                  context,
-                  'Apply: ${j['name']}',
-                  [
-                    F('partner_name', title: 'Full name', required: true),
-                    F('email_from', title: 'Email', required: true),
-                    F('phone'),
-                    F.num_('salary_expected'),
-                  ],
-                  (v) => session.post('/recruitment/applicants', {
-                    ...v,
-                    'job_name': j['name'],
-                    'company_id': j['company_id'],
-                  }),
-                  done: 'Application submitted',
-                  refresh: false,
-                ),
-                icon: Icons.send,
-              ),
-            ],
+            actions: [Action_('Apply', () => _apply(context, j), icon: Icons.send)],
           ),
         );
       },
@@ -398,7 +405,7 @@ const _moduleOrder = [
   'expenses',
   'timesheets_fleet',
   'separation',
-  ...['hr_requests', 'hr_onboarding', 'hr_training', 'hr_hiring', 'hr_setup'],
+  ...['hr_requests', 'hr_onboarding', 'hr_training', 'hr_hiring', 'hr_settlement', 'hr_setup'],
   'reports',
   'companies',
   'settings',

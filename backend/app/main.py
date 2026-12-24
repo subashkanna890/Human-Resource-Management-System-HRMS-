@@ -19,7 +19,16 @@ from app.models.models import (
     HrPayslip, HrApplicant, HrExpense, HrTimesheet, HrFleetVehicle,
     HrSeparation, ChatterMessage, SystemSetting, SysUser, UserCredential,
 )
+import base64
+import logging
+import asyncio
+from sqlalchemy.orm.attributes import flag_modified
+from app.models.models import MailServer
 from app.services import visibility
+from datetime import date
+from app.models import people_models as pm_people
+from app.models.people_models import EmployeeDocument
+from app.routers.more_router import router as more_router
 from app.services.auth import MIN_LENGTH, find_account, make_token, save_password, user_from_header, verify_password
 from app.services.pdf_export import generate_employee_resume_pdf
 from app.services.seed import seed_database
@@ -127,6 +136,24 @@ def _fetch_mail_every_5_minutes(stop: threading.Event):
             fetch_all(db)
 
 
+async def daily_reminders():
+    while True:
+        try:
+            await asyncio.to_thread(notify.remind_expiring)
+        except Exception:  # a reminder must never stop the server
+            logging.getLogger("hrms").exception("Expiry reminders failed")
+        await asyncio.sleep(24 * 3600)
+
+
+def encrypt_old_mail_passwords():
+    with SessionLocal() as db:
+        stored = dict(db.execute(text("SELECT id, password FROM mail_server")).fetchall())
+        for server in db.query(MailServer).all():
+            if stored.get(server.id) and not stored[server.id].startswith("enc:"):
+                flag_modified(server, "password")
+        db.commit()
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
@@ -164,6 +191,7 @@ async def lifespan(app: FastAPI):
             if cname not in att_cols:
                 conn.execute(text(f"ALTER TABLE hr_attendance ADD COLUMN {cname} {ctype}"))
         conn.commit()
+    encrypt_old_mail_passwords()
     db = SessionLocal()
     try:
         seed_database(db)
@@ -195,7 +223,9 @@ async def lifespan(app: FastAPI):
         db.close()
     stop = threading.Event()
     threading.Thread(target=_fetch_mail_every_5_minutes, args=(stop,), daemon=True).start()
+    reminders = asyncio.create_task(daily_reminders())
     yield
+    reminders.cancel()
     stop.set()
 
 
@@ -240,6 +270,7 @@ app.add_middleware(
 
 app.include_router(mail_router, prefix="/api/v1")
 app.include_router(people_router)
+app.include_router(more_router)
 app.include_router(payroll_router, prefix="/api/v1/payroll")
 app.include_router(payroll_router, prefix="/api/payroll")
 
@@ -345,6 +376,8 @@ class ApplicantCreate(BaseModel):
     company_id: int = 1
     salary_expected: float = 0.0
     source: str = "Website Careers"
+    resume_name: str = ""
+    resume: str = ""  # the file, base64
 
 
 class ExpenseCreate(BaseModel):
@@ -1451,6 +1484,15 @@ def update_payslip_state(slip_id: int, state: str, db: Session = Depends(get_db)
 
 @app.post("/api/v1/recruitment/applicants")
 def create_applicant(req: ApplicantCreate, db: Session = Depends(get_db)):
+    if req.resume:
+        if not req.resume_name.lower().endswith((".pdf", ".doc", ".docx")):
+            raise HTTPException(400, "Upload the resume as a PDF or Word file")
+        try:
+            size = len(base64.b64decode(req.resume, validate=True))
+        except ValueError:
+            raise HTTPException(400, "The file could not be read")
+        if not 0 < size <= 5 * 1024 * 1024:
+            raise HTTPException(400, "The resume must be under 5 MB")
     comp = db.query(ResCompany).filter(ResCompany.id == req.company_id).first()
     app_rec = HrApplicant(
         partner_name=req.partner_name, email_from=req.email_from, phone=req.phone,
@@ -1459,6 +1501,10 @@ def create_applicant(req: ApplicantCreate, db: Session = Depends(get_db)):
         salary_expected=req.salary_expected, source=req.source,
     )
     db.add(app_rec)
+    if req.resume:
+        db.flush()
+        db.add(EmployeeDocument(company_id=app_rec.company_id, applicant_id=app_rec.id, title=f"Resume - {req.partner_name}"[:150],
+                                filename=req.resume_name[-150:], content=req.resume, uploaded=date.today().isoformat()))
     db.commit()
     db.refresh(app_rec)
     return to_dict(app_rec)
@@ -1706,7 +1752,7 @@ def create_separation(req: SeparationCreate, db: Session = Depends(get_db)):
     if not emp:
         raise HTTPException(404, "Employee not found")
     comp = db.query(ResCompany).filter(ResCompany.id == emp.company_id).first()
-    eosb = compute_eosb(emp.country_code, emp.wage, req.years_of_service)
+    eosb = 0.0 if emp.country_code == "IN" and req.years_of_service < 5 else compute_eosb(emp.country_code, emp.wage, req.years_of_service)
     final_amt = round(eosb + req.leave_encashment - req.loan_deduction, 2)
     sep = HrSeparation(
         employee_id=emp.id, employee_name=emp.name, country_code=emp.country_code,
@@ -1928,6 +1974,9 @@ def update_separation_state(sep_id: int, state: str, db: Session = Depends(get_d
     if not sep:
         raise HTTPException(404, "Separation case not found")
     sep.state = state
+    if state == "settled" and sep.loan_deduction:
+        for loan in db.query(pm_people.Loan).filter(pm_people.Loan.employee_id == sep.employee_id, pm_people.Loan.status != "closed"):
+            loan.status = "closed"  # recovered from the final settlement
     db.commit()
     return to_dict(sep)
 

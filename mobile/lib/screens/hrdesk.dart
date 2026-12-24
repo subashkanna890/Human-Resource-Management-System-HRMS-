@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../files.dart';
 import '../ui.dart';
 
 /// Requests and loans, onboarding and documents, training, interviews and company set-up.
@@ -12,6 +13,7 @@ const hrDeskTitles = {
   'hr_training': 'Training',
   'hr_hiring': 'Interviews',
   'hr_setup': 'Company Set-up',
+  'hr_settlement': 'Final Settlement',
 };
 
 const hrDeskIcons = {
@@ -20,6 +22,7 @@ const hrDeskIcons = {
   'hr_training': Icons.school_outlined,
   'hr_hiring': Icons.record_voice_over_outlined,
   'hr_setup': Icons.tune,
+  'hr_settlement': Icons.handshake_outlined,
 };
 
 bool get _isHr => session.role == 'hr_admin' || session.role == 'system_admin';
@@ -30,6 +33,7 @@ List<String> hrDeskModules() => [
   'hr_onboarding',
   'hr_training',
   if (_isHr || session.role == 'manager') 'hr_hiring',
+  if (_isHr) 'hr_settlement',
   if (_isHr) 'hr_setup',
 ];
 
@@ -38,6 +42,7 @@ Widget hrDeskScreen(String id) => switch (id) {
   'hr_training' => const TrainingScreen(),
   'hr_hiring' => const InterviewScreen(),
   'hr_setup' => const SetupScreen(),
+  'hr_settlement' => const SettlementScreen(),
   _ => const RequestsScreen(),
 };
 
@@ -209,27 +214,24 @@ class OnboardingScreen extends StatelessWidget {
   const OnboardingScreen({super.key});
 
   Future<void> _upload(BuildContext context, Future<void> Function() reload) async {
+    ({String name, String content})? file;
+    if (!await act(context, () async => file = await pickDocument(), refresh: false)) return;
+    if (file == null || !context.mounted) return;
     await openForm(
       context,
-      'Upload document',
+      'Upload ${file!.name}',
       [
         if (_isHr) F.pick('employee_id', _people(), title: 'Employee', required: true),
         F('title', required: true, hint: 'Passport, visa, certificate…'),
         F.day('expiry', title: 'Expires on'),
-        F.image('photo', title: 'Photo of the document'),
       ],
-      (v) {
-        final photo = '${v['photo'] ?? ''}';
-        if (photo.isEmpty) throw ApiError('Choose a photo of the document');
-        final png = photo.startsWith('data:image/png');
-        return session.post('/documents', {
-          'employee_id': v['employee_id'] ?? session.employeeId,
-          'title': v['title'],
-          'expiry': v['expiry'] ?? '',
-          'filename': '${v['title']}.${png ? 'png' : 'jpg'}',
-          'content': photo.substring(photo.indexOf(',') + 1),
-        });
-      },
+      (v) => session.post('/documents', {
+        'employee_id': v['employee_id'] ?? session.employeeId,
+        'title': v['title'],
+        'expiry': v['expiry'] ?? '',
+        'filename': file!.name,
+        'content': file!.content,
+      }),
       done: 'Uploaded',
       refresh: false,
       button: 'Upload',
@@ -239,7 +241,7 @@ class OnboardingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Loader<List<List<Json>>>(
-    load: () => _fetch(['/onboarding', '/documents']),
+    load: () => _fetch(['/onboarding', '/documents', '/expiring']),
     builder: (context, data, reload) => Tabs([
       TabPage(
         'Checklist',
@@ -260,6 +262,19 @@ class OnboardingScreen extends StatelessWidget {
               ),
             );
           },
+        ),
+      ),
+      TabPage(
+        'Expiring',
+        CardList(
+          items: data[2],
+          onRefresh: reload,
+          empty: 'Nothing expires in the next 60 days',
+          card: (d) => RecordCard(
+            title: '${d['title']}',
+            lines: ['${d['employee_name']}', 'Expiry ${d['expiry']}'],
+            status: (d['days_left'] as num) < 0 ? 'expired' : '${d['days_left']} days left',
+          ),
         ),
       ),
       TabPage(
@@ -388,7 +403,12 @@ class TrainingScreen extends StatelessWidget {
           CardList(
             items: data[2],
             onRefresh: reload,
-            empty: 'No courses. Create one on the website.',
+            empty: 'No courses yet',
+            addLabel: 'New course',
+            onAdd: () async {
+              await push(context, const CoursePage());
+              await reload();
+            },
             card: (c) => RecordCard(
               title: '${c['title']}',
               lines: ['${(c['questions'] as List).length} question(s), pass mark ${c['pass_mark']}%'],
@@ -708,4 +728,184 @@ class SetupScreen extends StatelessWidget {
       ),
     ]),
   );
+}
+
+// ---------------------------------------------------------------- new course
+
+class CoursePage extends StatefulWidget {
+  const CoursePage({super.key});
+  @override
+  State<CoursePage> createState() => _CoursePageState();
+}
+
+class _CoursePageState extends State<CoursePage> {
+  final _title = TextEditingController();
+  final _pass = TextEditingController(text: '60');
+  final _questions = <Json>[];
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _pass.dispose();
+    super.dispose();
+  }
+
+  Future<void> _addQuestion() async {
+    await openForm(
+      context,
+      'Add question',
+      [
+        F('q', title: 'Question', required: true),
+        F('a', title: 'Answer 1', required: true),
+        F('b', title: 'Answer 2', required: true),
+        F('c', title: 'Answer 3'),
+        F('d', title: 'Answer 4'),
+        F.pick(
+          'answer',
+          {0: 'Answer 1', 1: 'Answer 2', 2: 'Answer 3', 3: 'Answer 4'},
+          title: 'Right answer',
+          required: true,
+        ),
+      ],
+      (v) async {
+        final options = [
+          for (final k in ['a', 'b', 'c', 'd'])
+            if ('${v[k]}'.isNotEmpty) '${v[k]}',
+        ];
+        if ((v['answer'] as int) >= options.length) throw ApiError('The right answer is empty');
+        setState(() => _questions.add({'q': v['q'], 'options': options, 'answer': v['answer']}));
+      },
+      done: 'Question added',
+      refresh: false,
+      button: 'Add',
+    );
+  }
+
+  Future<void> _save() async {
+    if (_title.text.trim().isEmpty) return toast(context, 'Enter the course title', error: true);
+    final nav = Navigator.of(context);
+    final ok = await act(
+      context,
+      () => session.post('/courses', {
+        'company_id': _company,
+        'title': _title.text.trim(),
+        'pass_mark': int.tryParse(_pass.text) ?? 60,
+        'questions': _questions,
+      }),
+      done: 'Course created',
+      refresh: false,
+    );
+    if (ok) nav.pop();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('New course')),
+    body: ListView(
+      padding: const EdgeInsets.all(12),
+      children: [
+        TextField(
+          controller: _title,
+          decoration: const InputDecoration(labelText: 'Course title *'),
+        ),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _pass,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(labelText: 'Pass mark (%)'),
+        ),
+        const SizedBox(height: 10),
+        for (final (i, q) in _questions.indexed)
+          RecordCard(
+            title: '${i + 1}. ${q['q']}',
+            actions: [Action_('Remove', () => setState(() => _questions.removeAt(i)), icon: Icons.close, danger: true)],
+          ),
+        OutlinedButton.icon(onPressed: _addQuestion, icon: const Icon(Icons.add), label: const Text('Add question')),
+        const SizedBox(height: 10),
+        FilledButton(onPressed: _save, child: const Text('Create course')),
+      ],
+    ),
+  );
+}
+
+// ---------------------------------------------------------------- final settlement
+
+class SettlementScreen extends StatefulWidget {
+  const SettlementScreen({super.key});
+  @override
+  State<SettlementScreen> createState() => _SettlementScreenState();
+}
+
+class _SettlementScreenState extends State<SettlementScreen> {
+  Json? _figures;
+
+  Future<void> _workOut() => openForm(
+    context,
+    'Final settlement',
+    [
+      F.pick('employee_id', _people(), title: 'Employee', required: true),
+      F.date('resignation_date', title: 'Resigned on', required: true),
+      F.date('last_working_day', title: 'Last working day', required: true),
+    ],
+    (v) async {
+      final r = await session.get('/separations/preview', {
+        'employee_id': '${v['employee_id']}',
+        'last_working_day': '${v['last_working_day']}',
+      }) as Json;
+      if (mounted) setState(() => _figures = {...v, ...r, 'name': _people()[v['employee_id']]});
+    },
+    done: 'Worked out',
+    refresh: false,
+    button: 'Work out',
+  );
+
+  Future<void> _create() async {
+    final f = _figures!;
+    final ok = await act(
+      context,
+      () => session.post('/separations', {
+        for (final k in [
+          'employee_id',
+          'resignation_date',
+          'last_working_day',
+          'years_of_service',
+          'leave_encashment',
+          'loan_deduction',
+        ])
+          k: f[k],
+      }),
+      done: 'Settlement case created',
+    );
+    if (ok && mounted) setState(() => _figures = null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final f = _figures;
+    return ListView(
+      padding: const EdgeInsets.all(12),
+      children: [
+        FilledButton.icon(
+          onPressed: _workOut,
+          icon: const Icon(Icons.calculate_outlined),
+          label: const Text('Work out a settlement'),
+        ),
+        if (f != null) ...[
+          RecordCard(
+            title: '${f['name']}',
+            lines: [
+              '${show(f['years_of_service'])} years of service',
+              'Gratuity ${money(f['gratuity'])}',
+              'Unused leave (${show(f['unused_leave_days'])} days) ${money(f['leave_encashment'])}',
+              'Less loans ${money(f['loan_deduction'])}',
+              'Have the figures checked before paying.',
+            ],
+            amount: money(f['final_settlement']),
+            amountLabel: 'Final settlement',
+          ),
+          FilledButton(onPressed: _create, child: const Text('Create settlement case')),
+        ],
+      ],
+    );
+  }
 }

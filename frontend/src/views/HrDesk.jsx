@@ -21,7 +21,8 @@ function Form({ title, fields, initial = {}, onSave, submit = 'Save', onCancel }
     const out = {};
     fields.forEach((f) => {
       if (f.when && !f.when(v)) return;
-      if (f.type === 'number') out[f.name] = v[f.name] === '' ? 0 : Number(v[f.name]);
+      if (f.name.endsWith('_id')) out[f.name] = v[f.name] === '' ? 0 : Number(v[f.name]);
+      else if (f.type === 'number') out[f.name] = v[f.name] === '' ? 0 : Number(v[f.name]);
       else out[f.name] = v[f.name];
     });
     if (await onSave(out)) setV(blank());
@@ -106,7 +107,7 @@ export default function HrDesk({ section, data, user, notify }) {
     }
   };
   const props = { hr, company: Number(company), people, employees, run, user, data, notify };
-  const View = { hr_requests: Requests, hr_hiring: Interviews, hr_onboarding: Onboarding, hr_training: Training, hr_setup: Setup }[section];
+  const View = { hr_settlement: Settlement, hr_requests: Requests, hr_hiring: Interviews, hr_onboarding: Onboarding, hr_training: Training, hr_setup: Setup }[section];
   return (
     <div className="flex-1 min-h-0 overflow-y-auto nx-scroll">
       <div className="max-w-[1280px] mx-auto w-full p-4 sm:p-6 space-y-4">{hr && data?.companies?.length > 1 && (
@@ -208,6 +209,7 @@ function Interviews({ run, data, company }) {
 function Onboarding({ hr, people, run, user, notify }) {
   const [tasks, load] = useRows('/onboarding');
   const [docs, loadDocs] = useRows('/documents');
+  const [expiring] = useRows('/expiring');
   const [who, setWho] = useState('');
   const shown = who ? tasks.filter((t) => t.employee_id === Number(who)) : tasks;
   const upload = async (e) => {
@@ -244,6 +246,12 @@ function Onboarding({ hr, people, run, user, notify }) {
             {people.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select>
         </label>
+      )}
+      {expiring.length > 0 && (
+        <Table title="Expired or expiring in 60 days" rows={expiring} columns={[
+          ['Employee', (d) => d.employee_name], ['Document', (d) => d.title], ['Expiry', (d) => d.expiry],
+          ['', (d) => <span className={`font-bold ${d.days_left < 0 ? 'text-red-600' : 'text-amber-600'}`}>{d.days_left < 0 ? 'Expired' : `${d.days_left} days left`}</span>],
+        ]} />
       )}
       <Table title={`Onboarding checklist (${shown.filter((t) => t.done).length} of ${shown.length} done)`} rows={shown} columns={[
         ['Employee', (t) => t.employee_name], ['Task', (t) => t.title], ['By', (t) => (t.owner === 'hr' ? 'HR' : 'Employee')],
@@ -351,7 +359,80 @@ function Training({ hr, company, people, run }) {
   );
 }
 
-function Setup({ company, people, employees, run }) {
+function DemoLogins({ run }) {
+  const [state, setState] = useState(null);
+  const load = useCallback(() => api.desk('GET', '/demo-logins').then(setState).catch(() => {}), []);
+  useEffect(() => { load(); }, [load]);
+  if (!state) return null;
+  return (
+    <div className={card}>
+      <h3 className="font-bold text-sm mb-1">Built-in demo logins (admin01, hradmin01 and others)</h3>
+      <p className="text-sm text-[var(--text-secondary)] mb-3">
+        They are <b>{state.enabled ? 'on' : 'off'}</b>. Before going live, create your own System Administrator user, sign in with it, then switch these off.
+      </p>
+      <button type="button" className="o_btn_secondary px-4 py-2 text-sm"
+        onClick={() => window.confirm(state.enabled ? 'Switch the demo logins off?' : 'Switch the demo logins on?') && run('PUT', '/demo-logins', { enabled: !state.enabled }, 'Saved', load)}>
+        Switch {state.enabled ? 'off' : 'on'}
+      </button>
+    </div>
+  );
+}
+
+function Settlement({ company, people, run, data, notify }) {
+  const [figures, setFigures] = useState(null);
+  const [runs, setRuns] = useState([]);
+  useEffect(() => {
+    api.desk('GET', `/payroll/runs?company_id=${company}`).then((r) => setRuns(r.filter((x) => ['approved', 'locked', 'paid'].includes(x.status)))).catch(() => {});
+  }, [company]);
+  const currency = data?.companies?.find((c) => c.id === company)?.currency || '';
+  const bankFile = async (r) => {
+    try {
+      const file = await api.desk('GET', `/payroll/runs/${r.id}/bank-file`);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([file.content], { type: 'text/csv' }));
+      a.download = file.filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      notify(file.missing.length ? `Not in the file (no IBAN): ${file.missing.join(', ')}` : 'Bank file downloaded');
+    } catch (e) { notify(e.message); }
+  };
+  return (
+    <>
+      <Form title="Final settlement" submit="Work out" fields={[
+        { name: 'employee_id', label: 'Employee', options: people, required: true },
+        { name: 'resignation_date', label: 'Resigned on', type: 'date', required: true },
+        { name: 'last_working_day', label: 'Last working day', type: 'date', required: true },
+      ]} onSave={async (v) => {
+        try {
+          setFigures({ ...v, ...(await api.desk('GET', `/separations/preview?employee_id=${v.employee_id}&last_working_day=${v.last_working_day}`)) });
+        } catch (e) { notify(e.message); }
+        return false;
+      }} />
+      {figures && (
+        <div className={card}>
+          <h3 className="font-bold text-sm mb-2">{people.find(([id]) => id === figures.employee_id)?.[1]} — {figures.years_of_service} years of service</h3>
+          {[['Gratuity / end of service', figures.gratuity], [`Unused leave (${figures.unused_leave_days} days)`, figures.leave_encashment], ['Less loans and advances', -figures.loan_deduction || 0], ['Final settlement', figures.final_settlement]].map(([label, value]) => (
+            <div key={label} className="flex justify-between text-sm py-1 border-t border-[var(--border-primary)]"><span>{label}</span><b>{currency} {value.toLocaleString()}</b></div>
+          ))}
+          <p className="text-xs text-[var(--text-secondary)] my-2">Unpaid salary for the last month is paid through payroll. Have the figures checked before paying.</p>
+          <button type="button" className="o_btn_primary px-4 py-2 text-sm" onClick={async () => {
+            const ok = await run('POST', '/separations', {
+              employee_id: figures.employee_id, resignation_date: figures.resignation_date, last_working_day: figures.last_working_day,
+              years_of_service: figures.years_of_service, leave_encashment: figures.leave_encashment, loan_deduction: figures.loan_deduction,
+            }, 'Settlement case created. Follow it under Separation & EOSB.');
+            if (ok) setFigures(null);
+          }}>Create settlement case</button>
+        </div>
+      )}
+      <Table title="Salary bank files" empty="No approved payroll runs yet." rows={runs} columns={[
+        ['Run', (r) => r.run_number], ['Status', (r) => <Status value={r.status} />],
+        ['', (r) => <Small onClick={() => bankFile(r)}>Download CSV</Small>],
+      ]} />
+    </>
+  );
+}
+
+function Setup({ company, people, employees, run, user }) {
   const q = `?company_id=${company}`;
   const [branches, loadB] = useRows(`/branches${q}`);
   const [schedules, loadS] = useRows(`/work-schedules${q}`);
@@ -364,6 +445,7 @@ function Setup({ company, people, employees, run }) {
   const kinds = { leave: 'Leave', general: 'General requests', advance: 'Salary advance', loan: 'Loan', compoff: 'Comp-off' };
   return (
     <>
+      {user?.role_key === 'system_admin' && <DemoLogins run={run} />}
       <Table title="Who approves" rows={flows} columns={[
         ['Request', (f) => kinds[f.kind]],
         ['Approval chain', (f) => <select className={field} value={f.steps.join(',')} onChange={(e) => run('PUT', '/approval-flows', { company_id: company, kind: f.kind, steps: e.target.value.split(',') }, 'Saved', loadF)}>

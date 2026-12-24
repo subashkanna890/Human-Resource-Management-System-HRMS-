@@ -209,7 +209,20 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
   const handleApply = async (e) => {
     e.preventDefault();
     if (!applyJob || !applicantName.trim()) return;
+    const file = e.currentTarget.elements.resume?.files?.[0];
+    let resume = {};
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) return setAppliedMsg('The resume must be under 5 MB.');
+      const data = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      resume = { resume_name: file.name, resume: data };
+    }
     await api.createApplicant({
+      ...resume,
       partner_name: applicantName,
       email_from: applicantEmail,
       job_name: applyJob.name,
@@ -1113,6 +1126,9 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
               </Field>
               <Field label="Email">
                 <Input required type="email" value={applicantEmail} onChange={(e) => setApplicantEmail(e.target.value)} />
+              </Field>
+              <Field label="Resume (PDF or Word, up to 5 MB)">
+                <input name="resume" type="file" accept=".pdf,.doc,.docx" className="block w-full text-[13px]" />
               </Field>
               <Button type="submit" variant="primary" className="w-full">Submit Application</Button>
             </>

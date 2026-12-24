@@ -57,12 +57,20 @@ def find_account(db: Session, email: str) -> Optional[dict]:
     if sys_u and sys_u.active is False:
         return None
     if email in PERSONA_DIRECTORY:
+        from app.services.rbac import get_json_setting
+
+        if get_json_setting(db, "demo_logins_off", False):
+            return None
         return {**PERSONA_DIRECTORY[email], "email": email}
     if not sys_u:
         return None
     # A username stands for the account's email: passwords and sessions are kept under the email.
     email = sys_u.email.lower()
     if email in PERSONA_DIRECTORY:
+        from app.services.rbac import get_json_setting
+
+        if get_json_setting(db, "demo_logins_off", False):
+            return None
         return {**PERSONA_DIRECTORY[email], "email": email}
     role = (sys_u.role or "").lower()
     key = "system_admin" if "sys" in role else "hr_admin" if "admin" in role else "manager" if "manager" in role else "employee"

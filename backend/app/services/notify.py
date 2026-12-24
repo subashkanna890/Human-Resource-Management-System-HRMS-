@@ -40,6 +40,7 @@ EVENTS = {
     "separation": "Resignation / separation",
     "request": "General, advance, loan and comp-off requests",
     "training": "Training assigned",
+    "expiry": "Document expiring within 30 days",
 }
 # The sample accounts that ship with the app are not real mailboxes.
 DEMO_DOMAINS = ("nexushrms.com", "nexushrms.in")
@@ -308,3 +309,25 @@ def wait_until_sent():
     """For tests: the single worker has finished everything queued before this returns."""
     for _ in range(2):
         _outbox.submit(lambda: None).result()
+
+
+def remind_expiring() -> None:
+    """One email per document, a month before it expires. Runs once a day."""
+    from datetime import date, timedelta
+
+    from app.models.people_models import EmployeeDocument
+    from app.services.rbac import get_json_setting, set_json_setting
+
+    with SessionLocal() as db:
+        done = set(get_json_setting(db, "expiry_reminded", []))
+        until = (date.today() + timedelta(days=30)).isoformat()
+        for doc in db.query(EmployeeDocument).filter(EmployeeDocument.expiry != "", EmployeeDocument.expiry <= until).all():
+            key = f"{doc.id}:{doc.expiry}"
+            emp = db.get(HrEmployee, doc.employee_id) if doc.employee_id else None
+            if key in done or not emp or not emp.active or not mail.server_for(db, "outgoing", doc.company_id):
+                continue
+            queue(db, "expiry", doc.company_id, _admins(db, doc.company_id) + [_address(emp)],
+                  f"{doc.title} of {emp.name} expires on {doc.expiry}",
+                  f"{doc.title} of {emp.name} expires on {doc.expiry}. Please renew it and upload the new copy.")
+            done.add(key)
+        set_json_setting(db, "expiry_reminded", sorted(done))
