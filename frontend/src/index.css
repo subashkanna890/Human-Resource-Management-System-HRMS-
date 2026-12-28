@@ -360,28 +360,48 @@ select:not(.ax-pill-input) {
   color: var(--brand-magenta);
 }
 
-/* Fallback token remapping for legacy Tailwind blue / indigo classes (ensures zero stale blue anywhere) */
+/* Fallback token remapping for legacy Tailwind pink / blue / indigo classes -> Fluent #0078D4 */
+:root .bg-\[\#DB1577\],
+:root .bg-\[\#D4147A\],
+:root .bg-\[\#D41473\],
+:root .bg-\[\#C21868\],
 :root .bg-indigo-600,
 :root .bg-blue-600,
 :root .bg-blue-700 {
-  background-color: #D4147A !important;
+  background-color: #0078D4 !important;
   color: #FFFFFF !important;
 }
+:root .hover\:bg-\[\#BE1266\]:hover,
+:root .hover\:bg-\[\#B51067\]:hover,
+:root .hover\:bg-\[\#A91458\]:hover,
 :root .hover\:bg-indigo-700:hover,
 :root .hover\:bg-blue-700:hover,
 :root .hover\:bg-blue-800:hover,
 :root .bg-indigo-600:hover,
 :root .bg-blue-600:hover {
-  background-color: #B51067 !important;
+  background-color: #106EBE !important;
   color: #FFFFFF !important;
 }
+:root .text-\[\#DB1577\],
+:root .text-\[\#D4147A\],
+:root .text-\[\#D41473\],
+:root .text-\[\#C21868\],
+:root .text-\[\#B31560\],
 :root .text-indigo-600,
 :root .text-indigo-700,
 :root .text-blue-600,
 :root .text-blue-700,
 :root .text-blue-800 {
-  color: var(--brand-magenta) !important;
+  color: var(--brand-link) !important;
 }
+:root .border-\[\#DB1577\],
+:root .border-b-\[\#DB1577\],
+:root .border-\[\#D4147A\],
+:root .border-\[\#C21868\] {
+  border-color: var(--brand-primary) !important;
+}
+:root .bg-\[\#FCE7F3\],
+:root .bg-\[\#FDF0F6\],
 :root .bg-indigo-50,
 :root .bg-indigo-50\/40,
 :root .bg-indigo-100,
@@ -391,8 +411,8 @@ select:not(.ax-pill-input) {
 :root .bg-blue-50\/40,
 :root .bg-blue-50\/70,
 :root .bg-blue-100 {
-  background-color: var(--bg-soft) !important;
-  color: var(--brand-magenta) !important;
+  background-color: var(--brand-primary-soft) !important;
+  color: var(--brand-link) !important;
 }
 :root .border-indigo-500,
 :root .border-indigo-600,
@@ -438,7 +458,7 @@ select:not(.ax-pill-input) {
   background-color: var(--bg-subtle) !important;
   color: var(--ink) !important;
 }
-.theme-dark aside:not(.ax-dark-sidebar),
+.theme-dark aside:not(.ax-dark-sidebar):not(.ax-fluent-sidebar),
 .theme-dark header:not(.ax-header) {
   background-color: var(--bg-header) !important;
   border-color: var(--border) !important;
@@ -663,51 +683,101 @@ select:not(.ax-pill-input) {
   animation: ax-login-float 5.5s ease-in-out infinite;
 }
 
-/* Theme-aware AixoHR Sidebar (#FFFFFF in light mode, #11131A in dark mode) */
+/* Microsoft Account–style Borderless Left Sidebar (#F5F5F5 bg, white active card + 3px #0078D4 bar) */
+.ax-fluent-sidebar {
+  background-color: var(--sidebar-bg);
+  color: var(--sidebar-text);
+  border-right: none;
+  transition: width 200ms var(--ease-out);
+}
+
+.ax-fluent-nav-item {
+  position: relative;
+  min-height: 38px;
+  border-radius: 6px;
+  color: var(--text-primary);
+  background: transparent;
+  font-size: 14px;
+  font-weight: 400;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.ax-fluent-nav-item svg {
+  color: var(--sidebar-icon);
+}
+
+.ax-fluent-nav-item:hover {
+  background-color: var(--sidebar-hover);
+}
+
+.ax-fluent-nav-item.active {
+  background-color: var(--sidebar-surface);
+  color: var(--text-primary);
+  font-weight: 600;
+  box-shadow: var(--shadow-active-nav);
+}
+
+.ax-fluent-nav-item.active svg {
+  color: var(--brand-primary);
+}
+
+.ax-fluent-nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background-color: var(--brand-primary);
+}
+
+/* Keep legacy sidebar class mapped seamlessly to Fluent style */
 .ax-dark-sidebar {
   background-color: var(--sidebar-bg);
-  color: var(--text-secondary);
-  border-right: 1px solid var(--sidebar-border);
-  transition: width 220ms var(--ease-out);
+  color: var(--text-primary);
+  border-right: none;
+  transition: width 200ms var(--ease-out);
 }
 
 .ax-dark-sidebar .nx-sidebar-item {
   position: relative;
-  min-height: 42px;
-  border-radius: 10px;
-  color: var(--sidebar-text);
+  min-height: 38px;
+  border-radius: 6px;
+  color: var(--text-primary);
   background: transparent;
-  font-weight: 600;
-  transition: background-color 250ms var(--ease-out), color 250ms var(--ease-out);
+  font-size: 14px;
+  font-weight: 400;
 }
 
 .ax-dark-sidebar .nx-sidebar-item svg {
   color: var(--sidebar-icon);
-  transition: color 250ms var(--ease-out);
 }
 
 .ax-dark-sidebar .nx-sidebar-item:hover {
   background-color: var(--sidebar-hover);
-  color: var(--sidebar-text);
-}
-
-.ax-dark-sidebar .nx-sidebar-item:hover svg {
-  color: var(--sidebar-text);
 }
 
 .ax-dark-sidebar .nx-sidebar-item.active {
-  background: linear-gradient(115deg, #D41473 0%, #FF5C16 100%);
-  color: #FFFFFF;
-  font-weight: 700;
-  box-shadow: 0 6px 16px -8px rgba(212, 20, 115, 0.55);
+  background-color: var(--sidebar-surface);
+  color: var(--text-primary);
+  font-weight: 600;
+  box-shadow: var(--shadow-active-nav);
 }
 
 .ax-dark-sidebar .nx-sidebar-item.active svg {
-  color: #FFFFFF;
+  color: var(--brand-primary);
 }
 
 .ax-dark-sidebar .nx-sidebar-item.active::before {
-  display: none;
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background-color: var(--brand-primary);
 }
 
 .ax-dark-sidebar .ax-sidebar-toggle {
