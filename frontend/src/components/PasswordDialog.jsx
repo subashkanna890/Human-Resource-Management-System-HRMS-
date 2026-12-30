@@ -63,8 +63,8 @@ export default function PasswordDialog({ login, onClose, onDone }) {
         >
           <div className="flex items-center gap-3.5">
             <div
-              className="w-11 h-11 rounded-[14px] flex items-center justify-center text-white shrink-0 shadow-[0_6px_16px_-6px_rgba(212,20,115,0.45)]"
-              style={{ background: 'linear-gradient(115deg, #D41473 0%, #FF5C16 100%)' }}
+              className="w-11 h-11 rounded-[14px] flex items-center justify-center text-white shrink-0 shadow-[0_6px_16px_-6px_rgba(0, 120, 212,0.45)]"
+              style={{ background: '#0078D4' }}
             >
               <ShieldCheck className="w-5 h-5" strokeWidth={2} />
             </div>
@@ -228,7 +228,7 @@ export default function PasswordDialog({ login, onClose, onDone }) {
               type="submit"
               disabled={saving}
               className="h-[42px] px-5 rounded-[10px] text-white text-[13.5px] font-bold inline-flex items-center justify-center gap-2 hover:brightness-105 disabled:opacity-60 cursor-pointer transition-all"
-              style={{ background: 'linear-gradient(115deg, #D41473 0%, #FF5C16 100%)' }}
+              style={{ background: '#0078D4' }}
             >
               <AixoBusyLoader active={saving} size={18} delayMs={180} />
               {saving ? 'Updating…' : 'Update Password'}

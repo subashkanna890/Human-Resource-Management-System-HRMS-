@@ -69,7 +69,7 @@ export default function LoginModal({
           type="button"
           onClick={onClose}
           aria-label="Close sign in dialog"
-          className="absolute top-4 right-4 z-20 w-9 h-9 rounded-full border border-[#E5E7EB] bg-white text-[#5F626E] hover:text-[#101014] hover:border-[#D41473] flex items-center justify-center transition-colors cursor-pointer"
+          className="absolute top-4 right-4 z-20 w-9 h-9 rounded-full border border-[#E5E7EB] bg-white text-[#5F626E] hover:text-[#101014] hover:border-[#0078D4] flex items-center justify-center transition-colors cursor-pointer"
         >
           <X className="w-4 h-4" strokeWidth={2} />
         </button>
@@ -89,7 +89,7 @@ export default function LoginModal({
           <div
             aria-hidden="true"
             className="absolute -top-20 -right-16 w-64 h-64 rounded-full blur-3xl opacity-35 pointer-events-none"
-            style={{ background: 'radial-gradient(circle, #D41473 0%, #FF5C16 60%, transparent 72%)' }}
+            style={{ background: 'radial-gradient(circle, #0078D4 0%, #0078D4 60%, transparent 72%)' }}
           />
           <div
             aria-hidden="true"
@@ -106,8 +106,8 @@ export default function LoginModal({
             <svg viewBox="0 0 240 160" className="w-full h-auto ax-soft-bob" aria-hidden="true">
               <defs>
                 <linearGradient id="axOrbGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#D41473" />
-                  <stop offset="55%" stopColor="#FF5C16" />
+                  <stop offset="0%" stopColor="#0078D4" />
+                  <stop offset="55%" stopColor="#0078D4" />
                   <stop offset="100%" stopColor="#FFB800" />
                 </linearGradient>
               </defs>
@@ -116,15 +116,15 @@ export default function LoginModal({
               <line x1="120" y1="80" x2="54" y2="122" stroke="rgba(255,255,255,0.18)" strokeWidth="1.2" strokeDasharray="3 3" />
               <line x1="120" y1="80" x2="190" y2="120" stroke="rgba(255,255,255,0.18)" strokeWidth="1.2" strokeDasharray="3 3" />
 
-              <circle cx="120" cy="80" r="38" fill="none" stroke="rgba(212,20,115,0.32)" strokeWidth="1" className="ax-bio-ring" />
+              <circle cx="120" cy="80" r="38" fill="none" stroke="rgba(0, 120, 212,0.32)" strokeWidth="1" className="ax-bio-ring" />
               <circle cx="120" cy="80" r="24" fill="url(#axOrbGrad)" />
               <text x="120" y="84" textAnchor="middle" fill="#FFFFFF" fontSize="11" fontWeight="800" fontFamily="Plus Jakarta Sans, sans-serif">HR</text>
 
               {[
-                { x: 48, y: 42, c: '#D41473', t: 'People' },
-                { x: 194, y: 44, c: '#FF5C16', t: 'Sync' },
+                { x: 48, y: 42, c: '#0078D4', t: 'People' },
+                { x: 194, y: 44, c: '#0078D4', t: 'Sync' },
                 { x: 54, y: 122, c: '#FFB800', t: 'Leave' },
-                { x: 190, y: 120, c: '#D41473', t: 'Pay' },
+                { x: 190, y: 120, c: '#0078D4', t: 'Pay' },
               ].map((n) => (
                 <g key={n.t}>
                   <rect x={n.x - 24} y={n.y - 12} width="48" height="24" rx="12" fill="#18181F" stroke={n.c} strokeWidth="1.2" />
@@ -139,7 +139,7 @@ export default function LoginModal({
           <div className="relative z-10 space-y-2.5">
             <h3 className="text-[26px] font-extrabold tracking-[-0.03em] leading-tight">
               Your Workforce,{' '}
-              <span className="bg-gradient-to-r from-[#D41473] via-[#FF5C16] to-[#FFB800] bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-[#0078D4] to-[#106EBE] bg-clip-text text-transparent">
                 In Sync.
               </span>
             </h3>
@@ -148,9 +148,9 @@ export default function LoginModal({
             </p>
             <div className="pt-1 flex flex-wrap items-center gap-x-2 text-[11px] font-semibold text-white/55">
               <span>India</span>
-              <span className="text-[#D41473]">•</span>
+              <span className="text-[#0078D4]">•</span>
               <span>Oman</span>
-              <span className="text-[#FF5C16]">•</span>
+              <span className="text-[#0078D4]">•</span>
               <span>Saudi Arabia</span>
               <span className="text-[#FFB800]">•</span>
               <span>UAE</span>
@@ -201,7 +201,7 @@ export default function LoginModal({
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@company.com"
                     className={`w-full h-[50px] pl-11 pr-4 rounded-[12px] border text-[14px] font-medium text-[#101014] bg-white outline-none transition-all ${
-                      loginError ? 'border-[#DC2626]' : 'border-[#E5E7EB] focus:border-[#D41473]'
+                      loginError ? 'border-[#DC2626]' : 'border-[#E5E7EB] focus:border-[#0078D4]'
                     }`}
                   />
                 </div>
@@ -215,7 +215,7 @@ export default function LoginModal({
                   <button
                     type="button"
                     onClick={() => setForgot(true)}
-                    className="text-[12.5px] font-bold text-[#D41473] hover:underline cursor-pointer"
+                    className="text-[12.5px] font-bold text-[#0078D4] hover:underline cursor-pointer"
                   >
                     Forgot password?
                   </button>
@@ -231,7 +231,7 @@ export default function LoginModal({
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
                     className={`w-full h-[50px] pl-11 pr-12 rounded-[12px] border text-[14px] font-medium text-[#101014] bg-white outline-none transition-all ${
-                      loginError ? 'border-[#DC2626]' : 'border-[#E5E7EB] focus:border-[#D41473]'
+                      loginError ? 'border-[#DC2626]' : 'border-[#E5E7EB] focus:border-[#0078D4]'
                     }`}
                   />
                   <button
@@ -253,8 +253,8 @@ export default function LoginModal({
               <button
                 type="submit"
                 disabled={loading}
-                className="group w-full h-[50px] rounded-[12px] text-white text-[15px] font-bold flex items-center justify-center gap-2.5 shadow-[0_12px_28px_-10px_rgba(212,20,115,0.55)] hover:-translate-y-[2px] hover:brightness-105 disabled:opacity-65 disabled:cursor-not-allowed disabled:transform-none transition-all cursor-pointer mt-2"
-                style={{ background: 'linear-gradient(115deg, #D41473 0%, #FF5C16 100%)' }}
+                className="group w-full h-[50px] rounded-[12px] text-white text-[15px] font-bold flex items-center justify-center gap-2.5 shadow-[0_12px_28px_-10px_rgba(0, 120, 212,0.55)] hover:-translate-y-[2px] hover:brightness-105 disabled:opacity-65 disabled:cursor-not-allowed disabled:transform-none transition-all cursor-pointer mt-2"
+                style={{ background: '#0078D4' }}
               >
                 {loading ? (
                   <>

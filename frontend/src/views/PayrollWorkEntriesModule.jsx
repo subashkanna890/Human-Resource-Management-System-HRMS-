@@ -164,7 +164,7 @@ export default function PayrollWorkEntriesModule({
                     onClick={() => setWorkEntryFilter(st)}
                     className={`px-3.5 py-1.5 rounded-[10px] text-[12.5px] font-bold border capitalize cursor-pointer transition-colors ${
                       workEntryFilter === st
-                        ? 'bg-[#DB1577] border-[#DB1577] text-white'
+                        ? 'bg-[#0078D4] border-[#0078D4] text-white'
                         : 'bg-[var(--bg-card)] border-[var(--border-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                     }`}
                   >
@@ -198,7 +198,7 @@ export default function PayrollWorkEntriesModule({
                       <tr key={w.id} className="hover:bg-[var(--bg-hover)]">
                         <td className="px-6 py-3.5 font-bold text-[var(--text-primary)]">{w.employee_name}</td>
                         <td className="px-4 py-3.5 text-[var(--text-primary)]">{w.name}</td>
-                        <td className="px-4 py-3.5 font-mono text-[12px] font-bold text-[#DB1577]">{w.work_entry_type}</td>
+                        <td className="px-4 py-3.5 font-mono text-[12px] font-bold text-[#0078D4]">{w.work_entry_type}</td>
                         <td className="px-4 py-3.5 tabular-nums text-[var(--text-primary)]">{w.duration_hours} hrs</td>
                         <td className="px-4 py-3.5">
                           <span
@@ -223,7 +223,7 @@ export default function PayrollWorkEntriesModule({
                                 notify('Work entry validated for payslip');
                                 reloadAll();
                               }}
-                              className="px-3 py-1.5 rounded-[8px] bg-[#DB1577] hover:bg-[#BE1266] text-white text-[12px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                              className="px-3 py-1.5 rounded-[4px] bg-[#0078D4] hover:bg-[#106EBE] text-white text-[12px] font-semibold inline-flex items-center gap-1 cursor-pointer"
                             >
                               <CheckCircle2 className="w-3.5 h-3.5" /> Validate
                             </button>
@@ -265,10 +265,8 @@ export default function PayrollWorkEntriesModule({
                 <button
                   type="button"
                   onClick={() => setPayslipMode('payslips')}
-                  className={`px-4 py-2 rounded-[10px] text-[13px] font-bold border cursor-pointer ${
-                    payslipMode === 'payslips'
-                      ? 'bg-[#DB1577] border-[#DB1577] text-white'
-                      : 'bg-[var(--bg-card)] border-[var(--border-primary)] text-[var(--text-secondary)]'
+                  className={`ax-tab px-2 py-1.5 text-[13px] ${
+                    payslipMode === 'payslips' ? 'active' : ''
                   }`}
                 >
                   Payslips
@@ -276,10 +274,8 @@ export default function PayrollWorkEntriesModule({
                 <button
                   type="button"
                   onClick={() => setPayslipMode('register')}
-                  className={`px-4 py-2 rounded-[10px] text-[13px] font-bold border cursor-pointer ${
-                    payslipMode === 'register'
-                      ? 'bg-[#DB1577] border-[#DB1577] text-white'
-                      : 'bg-[var(--bg-card)] border-[var(--border-primary)] text-[var(--text-secondary)]'
+                  className={`ax-tab px-2 py-1.5 text-[13px] ${
+                    payslipMode === 'register' ? 'active' : ''
                   }`}
                 >
                   Salary Register
@@ -314,10 +310,8 @@ export default function PayrollWorkEntriesModule({
                     key={st.id}
                     type="button"
                     onClick={() => setSettingsSub(st.id)}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] text-[13px] font-bold border transition-colors cursor-pointer ${
-                      active
-                        ? 'bg-[#DB1577] border-[#DB1577] text-white'
-                        : 'bg-[var(--bg-card)] border-[var(--border-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    className={`ax-tab inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[13px] ${
+                      active ? 'active' : ''
                     }`}
                   >
                     <Icon className="w-4 h-4" />

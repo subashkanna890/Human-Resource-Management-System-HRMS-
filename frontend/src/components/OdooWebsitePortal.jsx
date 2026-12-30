@@ -27,8 +27,8 @@ const NAV_LINKS = [
 ];
 
 const HERO_CHIPS = [
-  { label: 'Attendance synced', color: '#D41473' },
-  { label: 'Leave approved', color: '#FF5C16' },
+  { label: 'Attendance synced', color: '#0078D4' },
+  { label: 'Leave approved', color: '#0078D4' },
   { label: 'Payslip ready', color: '#FFB800' },
 ];
 
@@ -74,7 +74,7 @@ const STORY_STEPS = [
     title: 'Employee onboarding',
     desc: 'Create structured 360° profiles with contracts, legal entity assignment, skills, and visa/Iqama expiry tracking.',
     badge: 'Profile created',
-    color: '#D41473',
+    color: '#0078D4',
     previewTitle: 'New Hire Profile · Sample',
     rows: ['Aarav Nair · Senior Analyst', 'Entity: India (INR)', 'Status: Contract Active'],
   },
@@ -83,7 +83,7 @@ const STORY_STEPS = [
     title: 'Attendance synchronization',
     desc: 'Connect ZKTeco, Suprema, and Hikvision biometric terminals plus mobile GPS check-ins into shift schedules.',
     badge: 'Biometric synced',
-    color: '#FF5C16',
+    color: '#0078D4',
     previewTitle: 'Live Punch Sync · Sample',
     rows: ['Terminal: ZKTeco Main Lobby', 'Check-in: 09:02 AM', 'Shift: General (9h)'],
   },
@@ -101,7 +101,7 @@ const STORY_STEPS = [
     title: 'Payroll calculation',
     desc: 'Compute country-specific statutory deductions, taxes, allowances, and EOSB gratuity from reconciled entries.',
     badge: 'Run calculated',
-    color: '#D41473',
+    color: '#0078D4',
     previewTitle: 'Statutory Calculation · Sample',
     rows: ['Gross: AED 16,500', 'GPSSA / Ded: -AED 825', 'Net: AED 15,675'],
   },
@@ -110,7 +110,7 @@ const STORY_STEPS = [
     title: 'Payslip delivery',
     desc: 'Publish locked payslips directly to the Flutter Mobile ESS v1 app and export bank-ready WPS SIF/CSV files.',
     badge: 'Payslip delivered',
-    color: '#FF5C16',
+    color: '#0078D4',
     previewTitle: 'WPS & ESS Dispatch · Sample',
     rows: ['Export: Bank WPS SIF', 'Mobile ESS: Published', 'Archive: Locked & Logged'],
   },
@@ -125,10 +125,10 @@ const MOBILE_SCREENS = [
 ];
 
 const STATS = [
-  { key: 'profiles', target: 360, suffix: '°', label: 'Employee Profiles', sub: 'Skills, contracts & visa alerts', animate: true, accent: '#D41473' },
-  { key: 'protocols', target: 4, suffix: '', label: 'Biometric Protocols', sub: 'ZKTeco, Suprema, Hikvision', animate: true, accent: '#FF5C16' },
+  { key: 'profiles', target: 360, suffix: '°', label: 'Employee Profiles', sub: 'Skills, contracts & visa alerts', animate: true, accent: '#0078D4' },
+  { key: 'protocols', target: 4, suffix: '', label: 'Biometric Protocols', sub: 'ZKTeco, Suprema, Hikvision', animate: true, accent: '#0078D4' },
   { key: 'payrolls', target: 4, suffix: '+', label: 'Country Payrolls', sub: 'IN · OM · SA · AE statutory', animate: true, accent: '#FFB800' },
-  { key: 'ess', display: 'v1', label: 'Flutter Mobile ESS', sub: 'REST API connected live', animate: false, accent: '#D41473' },
+  { key: 'ess', display: 'v1', label: 'Flutter Mobile ESS', sub: 'REST API connected live', animate: false, accent: '#0078D4' },
 ];
 
 const FAQS = [
@@ -350,8 +350,8 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
               onClick={openSignIn}
               className={`hidden sm:inline-flex items-center gap-2 min-h-[40px] px-4 rounded-[10px] text-[13px] font-bold transition-all cursor-pointer border ${
                 isScrolled
-                  ? 'bg-[#101014] text-white border-[#101014] hover:bg-[#D41473] hover:border-[#D41473]'
-                  : 'bg-white/12 text-white border-white/30 hover:bg-[#D41473] hover:border-[#D41473]'
+                  ? 'bg-[#101014] text-white border-[#101014] hover:bg-[#0078D4] hover:border-[#0078D4]'
+                  : 'bg-white/12 text-white border-white/30 hover:bg-[#0078D4] hover:border-[#0078D4]'
               }`}
             >
               <ShieldCheck className="w-4 h-4 text-[#FFB800]" />
@@ -429,13 +429,13 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
           className="absolute inset-0 pointer-events-none"
           style={{
             background:
-              'linear-gradient(115deg, rgba(16,16,20,0.92) 0%, rgba(16,16,20,0.68) 52%, rgba(212,20,115,0.22) 100%)',
+              'linear-gradient(115deg, rgba(16,16,20,0.92) 0%, rgba(16,16,20,0.68) 52%, rgba(0, 120, 212,0.22) 100%)',
           }}
         />
         <div
           aria-hidden="true"
           className="absolute -bottom-32 -right-32 w-[520px] h-[520px] rounded-full blur-3xl opacity-22 pointer-events-none"
-          style={{ background: 'radial-gradient(circle, #FF5C16, #D41473 50%, transparent 72%)' }}
+          style={{ background: 'radial-gradient(circle, #0078D4, #0078D4 50%, transparent 72%)' }}
         />
 
         <div className="ax-container relative z-10">
@@ -452,7 +452,7 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
                 People First.
                 <br />
                 Payroll{' '}
-                <span className="bg-gradient-to-r from-[#D41473] via-[#FF5C16] to-[#FFB800] bg-clip-text text-transparent">
+                <span className="bg-gradient-to-r from-[#0078D4] to-[#106EBE] bg-clip-text text-transparent">
                   Simplified.
                 </span>
                 <br />
@@ -508,7 +508,7 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
           type="button"
           onClick={() => setHeroPaused((p) => !p)}
           aria-label={heroPaused ? 'Resume hero motion' : 'Pause hero motion'}
-          className="hidden sm:inline-flex items-center gap-1.5 absolute bottom-6 right-6 z-20 px-3 py-1.5 rounded-[8px] border border-white/25 bg-black/40 text-white/80 hover:border-[#D41473] text-[11px] font-semibold cursor-pointer transition-colors"
+          className="hidden sm:inline-flex items-center gap-1.5 absolute bottom-6 right-6 z-20 px-3 py-1.5 rounded-[8px] border border-white/25 bg-black/40 text-white/80 hover:border-[#0078D4] text-[11px] font-semibold cursor-pointer transition-colors"
         >
           {heroPaused ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
           {heroPaused ? 'Resume' : 'Pause'}
@@ -519,7 +519,7 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
       <section id="dashboard-preview" className="bg-[#F7F8FA] ax-section-pad overflow-x-clip">
         <div className="ax-container space-y-12">
           <FadeReveal className="text-center max-w-[700px] mx-auto space-y-3">
-            <span className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#D41473]">
+            <span className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#0078D4]">
               Interactive Product Preview
             </span>
             <h2 className="ax-section-title text-[#101014]">
@@ -535,8 +535,8 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
             <div className="rounded-[22px] overflow-hidden bg-[#101014] border border-white/10 shadow-[0_38px_80px_-28px_rgba(16,16,20,0.42)]">
               <div className="px-5 py-3.5 bg-[#18181F] border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#D41473]" />
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#FF5C16]" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#0078D4]" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#0078D4]" />
                   <span className="w-2.5 h-2.5 rounded-full bg-[#FFB800]" />
                 </div>
                 <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Dashboard preview tabs">
@@ -550,7 +550,7 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
                         aria-selected={active}
                         onClick={() => setDashTabIdx(idx)}
                         className={`px-3.5 py-1.5 rounded-[8px] text-[12px] font-bold transition-all cursor-pointer ${
-                          active ? 'bg-[#D41473] text-white' : 'text-white/65 hover:text-white hover:bg-white/8'
+                          active ? 'bg-[#0078D4] text-white' : 'text-white/65 hover:text-white hover:bg-white/8'
                         }`}
                       >
                         {t.label}
@@ -582,7 +582,7 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
                       <div className="text-[11px] font-semibold uppercase tracking-wider text-white/55">{m.k}</div>
                       <div
                         className="text-[32px] font-extrabold ax-mono mt-1.5 leading-none"
-                        style={{ color: i === 0 ? '#FFFFFF' : i === 1 ? '#FF5C16' : '#FFB800' }}
+                        style={{ color: i === 0 ? '#FFFFFF' : i === 1 ? '#0078D4' : '#FFB800' }}
                       >
                         {m.v}
                       </div>
@@ -605,9 +605,9 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
                           height: `${h}%`,
                           background:
                             i % 3 === 0
-                              ? '#D41473'
+                              ? '#0078D4'
                               : i % 3 === 1
-                                ? '#FF5C16'
+                                ? '#0078D4'
                                 : '#FFB800',
                         }}
                       />
@@ -624,7 +624,7 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
       <section id="people" className="bg-white ax-section-pad border-y border-[#E5E7EB]">
         <div className="ax-container grid lg:grid-cols-12 gap-12 lg:gap-16 items-center">
           <FadeReveal direction="left" className="lg:col-span-6 space-y-6">
-            <span className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#D41473]">
+            <span className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#0078D4]">
               People Management
             </span>
             <h2 className="ax-section-title text-[#101014]">
@@ -640,7 +640,7 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
                 'Role-scoped directories for HR, managers, and staff',
               ].map((b) => (
                 <li key={b} className="flex items-start gap-3 text-[14.5px] font-semibold text-[#101014]">
-                  <CheckCircle2 className="w-5 h-5 text-[#D41473] shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-5 h-5 text-[#0078D4] shrink-0 mt-0.5" />
                   <span>{b}</span>
                 </li>
               ))}
@@ -665,7 +665,7 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
                 <div className="flex items-center gap-3">
                   <div
                     className="w-11 h-11 rounded-full text-white font-extrabold text-[13px] flex items-center justify-center shrink-0"
-                    style={{ background: 'linear-gradient(115deg, #D41473, #FF5C16)' }}
+                    style={{ background: '#0078D4' }}
                   >
                     AN
                   </div>
@@ -677,7 +677,7 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
                 </div>
                 <div className="mt-3 pt-2.5 border-t border-[#E5E7EB] flex items-center justify-between text-[11px] font-semibold text-[#5F626E]">
                   <span>Document verified</span>
-                  <span className="text-[#D41473]">Sample data</span>
+                  <span className="text-[#0078D4]">Sample data</span>
                 </div>
               </div>
             </div>
@@ -690,12 +690,12 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
         <div className="ax-container grid lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-5 flex flex-col items-center gap-6">
             <div className="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center">
-              <div aria-hidden="true" className="ax-bio-ring absolute inset-0 rounded-full border border-[#D41473]/45" />
-              <div aria-hidden="true" className="ax-bio-ring-2 absolute inset-4 rounded-full border border-[#FF5C16]/40" />
-              <div className="relative w-48 h-48 rounded-[38px] bg-[#18181F] border border-white/15 flex flex-col items-center justify-center overflow-hidden shadow-[0_28px_64px_-20px_rgba(212,20,115,0.5)]">
+              <div aria-hidden="true" className="ax-bio-ring absolute inset-0 rounded-full border border-[#0078D4]/45" />
+              <div aria-hidden="true" className="ax-bio-ring-2 absolute inset-4 rounded-full border border-[#0078D4]/40" />
+              <div className="relative w-48 h-48 rounded-[38px] bg-[#18181F] border border-white/15 flex flex-col items-center justify-center overflow-hidden shadow-[0_28px_64px_-20px_rgba(0, 120, 212,0.5)]">
                 <Fingerprint
                   className={`w-20 h-20 transition-colors duration-300 ${
-                    bioState === 'verified' ? 'text-[#4ADE80]' : 'text-[#D41473]'
+                    bioState === 'verified' ? 'text-[#4ADE80]' : 'text-[#0078D4]'
                   }`}
                   strokeWidth={1.5}
                 />
@@ -704,8 +704,8 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
                     aria-hidden="true"
                     className="ax-bio-scan-line absolute left-5 right-5 h-[3px] rounded-full"
                     style={{
-                      background: 'linear-gradient(90deg, transparent, #FF5C16, #FFB800, #FF5C16, transparent)',
-                      boxShadow: '0 0 16px rgba(255,92,22,0.9)',
+                      background: '#0078D4',
+                      boxShadow: '0 0 16px rgba(0, 120, 212,0.9)',
                     }}
                   />
                 )}
@@ -724,7 +724,7 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
           </div>
 
           <FadeReveal direction="right" className="lg:col-span-7 space-y-6">
-            <span className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#FF5C16]">
+            <span className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#0078D4]">
               Biometric Attendance
             </span>
             <h2 className="ax-section-title text-white">
@@ -743,7 +743,7 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
                 <div key={s.name} className="rounded-[14px] bg-[#18181F] border border-white/10 p-4 flex items-start gap-3">
                   <span
                     className="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0"
-                    style={{ backgroundColor: idx % 2 === 0 ? '#D41473' : '#FFB800' }}
+                    style={{ backgroundColor: idx % 2 === 0 ? '#0078D4' : '#FFB800' }}
                   />
                   <div>
                     <div className="text-[14px] font-bold text-white">{s.name}</div>
@@ -761,7 +761,7 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
         <div className="ax-container space-y-10">
           <FadeReveal className="grid lg:grid-cols-12 gap-6 items-end">
             <div className="lg:col-span-7 space-y-2.5">
-              <span className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#D41473]">
+              <span className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#0078D4]">
                 Automated Payroll Engine
               </span>
               <h2 className="ax-section-title text-[#101014]">
@@ -783,7 +783,7 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
         <div className="ax-container grid lg:grid-cols-12 gap-12 items-start">
           <div className="lg:col-span-5 lg:sticky lg:top-[104px] space-y-6">
             <div className="space-y-2.5">
-              <span className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#FF5C16]">
+              <span className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#0078D4]">
                 End-to-End Workflow
               </span>
               <h2 className="ax-section-title text-[#101014]">
@@ -821,7 +821,7 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
                   onClick={() => setActiveStoryIdx(idx)}
                   className={`rounded-[20px] p-6 sm:p-7 border transition-all duration-300 cursor-pointer ${
                     active
-                      ? 'bg-[#F7F8FA] border-[#D41473] shadow-[0_14px_34px_-20px_rgba(212,20,115,0.4)]'
+                      ? 'bg-[#F7F8FA] border-[#0078D4] shadow-[0_14px_34px_-20px_rgba(0, 120, 212,0.4)]'
                       : 'bg-white border-[#E5E7EB] hover:border-[#CFD4DC]'
                   }`}
                 >
@@ -847,7 +847,7 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
         <div className="ax-container space-y-10">
           <FadeReveal className="grid lg:grid-cols-12 gap-6 items-end">
             <div className="lg:col-span-7 space-y-2.5">
-              <span className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#D41473]">
+              <span className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#0078D4]">
                 Global Experience
               </span>
               <h2 className="ax-section-title text-[#101014]">
@@ -905,7 +905,7 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
                     onClick={() => setMobileScreenIdx(idx)}
                     className={`px-4 py-2 rounded-[10px] text-[13px] font-bold transition-all cursor-pointer border ${
                       active
-                        ? 'bg-[#D41473] text-white border-[#D41473]'
+                        ? 'bg-[#0078D4] text-white border-[#0078D4]'
                         : 'bg-white/[0.04] text-white/70 border-white/12 hover:text-white'
                     }`}
                   >
@@ -921,20 +921,20 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
               <div
                 aria-hidden="true"
                 className="absolute -inset-8 rounded-full blur-3xl opacity-35 pointer-events-none"
-                style={{ background: 'radial-gradient(circle, #D41473, #FF5C16 55%, transparent 74%)' }}
+                style={{ background: 'radial-gradient(circle, #0078D4, #0078D4 55%, transparent 74%)' }}
               />
               <div className="relative rounded-[40px] p-3 bg-[#18181F] border border-white/18 shadow-[0_32px_70px_-20px_rgba(0,0,0,0.75)]">
                 <div className="w-20 h-1 rounded-full bg-white/18 mx-auto mb-3 mt-1" />
                 <div key={mobileScreen.id} className="rounded-[28px] bg-[#101014] border border-white/10 p-5 space-y-4 ax-panel-in">
                   <div className="flex items-center justify-between">
                     <span className="text-[12.5px] font-bold text-white">aixohr ESS</span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#D41473]/25 text-[#FFB800] ax-mono">v1</span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#0078D4]/25 text-[#FFB800] ax-mono">v1</span>
                   </div>
                   <div>
                     <div className="text-[17px] font-extrabold text-white">{mobileScreen.title}</div>
                     <div className="text-[11px] text-white/55">{mobileScreen.sub}</div>
                   </div>
-                  <div className="rounded-[16px] p-4 text-white" style={{ background: 'linear-gradient(120deg, #D41473, #FF5C16)' }}>
+                  <div className="rounded-[16px] p-4 text-white" style={{ background: '#0078D4' }}>
                     <div className="text-[10.5px] font-semibold opacity-85">{mobileScreen.cardTitle}</div>
                     <div className="text-[20px] font-extrabold mt-0.5">{mobileScreen.cardVal}</div>
                     <div className="text-[11px] opacity-90 flex items-center gap-1 mt-1">
@@ -946,7 +946,7 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
                       <Clock className="w-3.5 h-3.5 text-[#FFB800]" /> Attendance
                     </div>
                     <div className="rounded-[10px] bg-white/[0.05] p-2.5 flex items-center gap-1.5">
-                      <FileText className="w-3.5 h-3.5 text-[#FF5C16]" /> Payslips
+                      <FileText className="w-3.5 h-3.5 text-[#0078D4]" /> Payslips
                     </div>
                   </div>
                 </div>
@@ -961,7 +961,7 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
         <div className="ax-container space-y-10">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
-              <span className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#D41473]">Careers</span>
+              <span className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#0078D4]">Careers</span>
               <h2 className="ax-section-title text-[#101014] mt-1">Open Positions.</h2>
             </div>
             <p className="text-[15px] text-[#5F626E]">Candidates apply directly into the AixoHR Recruitment Pipeline.</p>
@@ -969,10 +969,10 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
           {jobs.length > 0 ? (
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
               {jobs.map((job) => (
-                <div key={job.id} className="rounded-[18px] bg-white border border-[#E5E7EB] hover:border-[#D41473] p-6 flex flex-col justify-between transition-colors">
+                <div key={job.id} className="rounded-[18px] bg-white border border-[#E5E7EB] hover:border-[#0078D4] p-6 flex flex-col justify-between transition-colors">
                   <div>
                     <div className="flex items-center justify-between text-[11.5px] font-bold uppercase tracking-wider mb-3">
-                      <span className="inline-flex items-center gap-1.5 text-[#D41473]">
+                      <span className="inline-flex items-center gap-1.5 text-[#0078D4]">
                         <Briefcase className="w-3.5 h-3.5" /> {job.no_of_recruitment} Open
                       </span>
                       <span className="inline-flex items-center gap-1.5 text-[#5F626E]">
@@ -1001,7 +1001,7 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
       <section id="faq" className="bg-white ax-section-pad">
         <div className="ax-container grid lg:grid-cols-12 gap-12 items-start">
           <div className="lg:col-span-5 space-y-4">
-            <span className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#FF5C16]">FAQ</span>
+            <span className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#0078D4]">FAQ</span>
             <h2 className="ax-section-title text-[#101014]">
               Questions Before You <span className="ax-brand-text">Get Started.</span>
             </h2>
@@ -1019,7 +1019,7 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
             {FAQS.map((item, idx) => {
               const isOpen = idx === openFaqIdx;
               return (
-                <div key={item.q} className={`rounded-[16px] border transition-colors ${isOpen ? 'bg-[#F7F8FA] border-[#D41473]/35' : 'bg-white border-[#E5E7EB]'}`}>
+                <div key={item.q} className={`rounded-[16px] border transition-colors ${isOpen ? 'bg-[#F7F8FA] border-[#0078D4]/35' : 'bg-white border-[#E5E7EB]'}`}>
                   <button
                     type="button"
                     aria-expanded={isOpen}
@@ -1027,7 +1027,7 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
                     className="w-full px-6 py-4 flex items-center justify-between gap-4 text-left cursor-pointer"
                   >
                     <span className="text-[15.5px] font-bold text-[#101014]">{item.q}</span>
-                    <span className={`w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0 transition-colors ${isOpen ? 'bg-[#D41473] text-white' : 'bg-[#F2F4F7] text-[#101014]'}`}>
+                    <span className={`w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0 transition-colors ${isOpen ? 'bg-[#0078D4] text-white' : 'bg-[#F2F4F7] text-[#101014]'}`}>
                       {isOpen ? <Minus className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
                     </span>
                   </button>
@@ -1051,8 +1051,8 @@ export default function OdooWebsitePortal({ jobs = [], onLoginSuccess }) {
                 Multi-country HR, biometric attendance, multi-level leave approvals, and automated statutory payroll built for modern teams.
               </p>
               <div className="flex items-center gap-2 pt-1">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#D41473]" />
-                <span className="w-2.5 h-2.5 rounded-full bg-[#FF5C16]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#0078D4]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#0078D4]" />
                 <span className="w-2.5 h-2.5 rounded-full bg-[#FFB800]" />
                 <span className="text-[12px] text-white/55 ml-1">IN · OM · SA · AE</span>
               </div>

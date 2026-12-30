@@ -115,7 +115,7 @@ export default function PayrollDashboardTab({ periods = [], departments = [], on
                 type="button"
                 onClick={() => onOpenRunStatus?.(tile.bucket)}
                 title={tile.title}
-                className="group min-w-0 overflow-hidden px-2 py-2.5 bg-[var(--bg-soft)] rounded-[var(--radius-control)] border border-[var(--border)] flex flex-col items-center justify-center min-h-[72px] cursor-pointer transition-colors hover:border-[var(--brand-magenta)] focus:outline-none focus:ring-2 focus:ring-[#D4147A]/25"
+                className="group min-w-0 overflow-hidden px-2 py-2.5 bg-[var(--bg-soft)] rounded-[var(--radius-control)] border border-[var(--border)] flex flex-col items-center justify-center min-h-[72px] cursor-pointer transition-colors hover:border-[var(--brand-magenta)] focus:outline-none focus:ring-2 focus:ring-[#0078D4]/25"
               >
                 <div className={`text-lg font-bold leading-tight tabular-nums ${tile.countCls}`}>{tile.count}</div>
                 <div className="mt-1 text-[11px] font-medium leading-tight text-slate-600 group-hover:text-[var(--brand-magenta)] break-words w-full">

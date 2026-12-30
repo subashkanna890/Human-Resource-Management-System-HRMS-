@@ -155,7 +155,7 @@ export default function SalaryStructuresTab({ structures = [], components = [], 
                     notify('Assigned rule to salary structure');
                     reloadAll();
                   }}
-                  className="px-3 py-1.5 rounded bg-[#D4147A] hover:bg-[#B51067] disabled:opacity-40 text-white font-semibold cursor-pointer"
+                  className="px-3 py-1.5 rounded bg-[#0078D4] hover:bg-[#106EBE] disabled:opacity-40 text-white font-semibold cursor-pointer"
                 >
                   + Add Existing Rule
                 </button>

@@ -6,7 +6,7 @@ const COUNTRIES = [
     code: 'IN',
     name: 'India',
     currency: 'INR',
-    color: '#D41473',
+    color: '#0078D4',
     x: 68,
     y: 52,
     summary: 'Full Indian statutory payroll engine built in with ceilings and tax readiness.',
@@ -21,7 +21,7 @@ const COUNTRIES = [
     code: 'OM',
     name: 'Oman',
     currency: 'OMR',
-    color: '#FF5C16',
+    color: '#0078D4',
     x: 46,
     y: 52,
     summary: 'Compliant Oman payroll supporting national and expatriate social protection rules.',
@@ -51,7 +51,7 @@ const COUNTRIES = [
     code: 'AE',
     name: 'UAE',
     currency: 'AED',
-    color: '#D41473',
+    color: '#0078D4',
     x: 41,
     y: 37,
     summary: 'Automated UAE statutory compliance with pension, gratuity, and Central Bank SIF.',
@@ -86,7 +86,7 @@ export default function ComplianceWorldMap() {
       <div className="lg:col-span-7 rounded-[22px] bg-[#101014] border border-white/10 p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden min-h-[340px]">
         <div className="flex flex-wrap items-center justify-between gap-3 relative z-10">
           <span className="inline-flex items-center gap-2 text-[11.5px] font-bold uppercase tracking-[0.14em] text-white/75">
-            <Globe2 className="w-4 h-4 text-[#FF5C16]" /> India &amp; GCC Corridor
+            <Globe2 className="w-4 h-4 text-[#0078D4]" /> India &amp; GCC Corridor
           </span>
           <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Select country">
             {COUNTRIES.map((c) => {
@@ -103,7 +103,7 @@ export default function ComplianceWorldMap() {
                       ? 'text-white border-transparent'
                       : 'bg-white/[0.05] text-white/65 border-white/12 hover:text-white'
                   }`}
-                  style={isAct ? { backgroundColor: c.color === '#FFB800' ? '#FF5C16' : c.color } : undefined}
+                  style={isAct ? { backgroundColor: c.color === '#FFB800' ? '#0078D4' : c.color } : undefined}
                 >
                   {c.code}
                 </button>
@@ -119,8 +119,8 @@ export default function ComplianceWorldMap() {
             ))
           )}
           <path d="M 28 44 Q 34 26 41 37" fill="none" stroke="#FFB800" strokeOpacity="0.65" strokeWidth="0.48" className="ax-corridor-arc" />
-          <path d="M 41 37 Q 46 44 46 52" fill="none" stroke="#FF5C16" strokeOpacity="0.7" strokeWidth="0.48" className="ax-corridor-arc" />
-          <path d="M 46 52 Q 57 38 68 52" fill="none" stroke="#D41473" strokeOpacity="0.8" strokeWidth="0.52" className="ax-corridor-arc" />
+          <path d="M 41 37 Q 46 44 46 52" fill="none" stroke="#0078D4" strokeOpacity="0.7" strokeWidth="0.48" className="ax-corridor-arc" />
+          <path d="M 46 52 Q 57 38 68 52" fill="none" stroke="#0078D4" strokeOpacity="0.8" strokeWidth="0.52" className="ax-corridor-arc" />
 
           {COUNTRIES.map((c) => {
             const isAct = c.code === selectedCode;

@@ -89,7 +89,7 @@ export default function LaunchReadinessPanel({ data, notify, onOpenMail }) {
       {/* 1. Statutory Sign-Off (IN / OM / SA / AE) */}
       <div className="bg-[var(--bg-card)] border border-[var(--border-primary)] rounded-[16px] p-6 space-y-4">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="w-5 h-5 text-[#DB1577]" />
+          <ShieldCheck className="w-5 h-5 text-[#0078D4]" />
           <h3 className="text-[16px] font-bold text-[var(--text-primary)]">1. Statutory Tax &amp; PF Sign-Off (IN / OM / SA / AE)</h3>
         </div>
         <div className="divide-y divide-[var(--border-primary)] border border-[var(--border-primary)] rounded-[12px] overflow-hidden">
@@ -106,7 +106,7 @@ export default function LaunchReadinessPanel({ data, notify, onOpenMail }) {
                   >
                     {row.status}
                   </span>
-                  <a href={row.reference_url || row.official_url} target="_blank" rel="noreferrer" className="text-[11.5px] font-semibold text-[#DB1577] inline-flex items-center gap-1 hover:underline">
+                  <a href={row.reference_url || row.official_url} target="_blank" rel="noreferrer" className="text-[11.5px] font-semibold text-[#0078D4] inline-flex items-center gap-1 hover:underline">
                     Official Source <ExternalLink className="w-3 h-3" />
                   </a>
                 </div>
@@ -120,7 +120,7 @@ export default function LaunchReadinessPanel({ data, notify, onOpenMail }) {
               <button
                 type="button"
                 onClick={() => startSignoff(row.country_code)}
-                className="px-3.5 py-2 rounded-[10px] text-[12.5px] font-bold border border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:border-[#DB1577] text-[var(--text-primary)] cursor-pointer"
+                className="px-3.5 py-2 rounded-[10px] text-[12.5px] font-bold border border-[var(--border-primary)] bg-[var(--bg-secondary)] hover:border-[#0078D4] text-[var(--text-primary)] cursor-pointer"
               >
                 {row.status === 'Approved' ? 'Update / Revoke' : 'Record Sign-Off'}
               </button>
@@ -129,7 +129,7 @@ export default function LaunchReadinessPanel({ data, notify, onOpenMail }) {
         </div>
 
         {editingCode && (
-          <form onSubmit={saveSignoff} className="p-4 rounded-[12px] border border-[#DB1577]/40 bg-[var(--bg-secondary)]/60 space-y-3 text-[13px]">
+          <form onSubmit={saveSignoff} className="p-4 rounded-[12px] border border-[#0078D4]/40 bg-[var(--bg-secondary)]/60 space-y-3 text-[13px]">
             <div className="font-bold text-[var(--text-primary)]">Record Legal / Payroll Sign-Off — {editingCode}</div>
             <div className="grid sm:grid-cols-2 gap-3">
               <input required placeholder="Reviewer Full Name" value={form.reviewer_name} onChange={(e) => setForm({ ...form, reviewer_name: e.target.value })} className="px-3 py-2 rounded-[10px] border border-[var(--border-primary)] bg-[var(--bg-input)] text-[var(--text-primary)]" />
@@ -143,7 +143,7 @@ export default function LaunchReadinessPanel({ data, notify, onOpenMail }) {
             <textarea rows={2} placeholder="Sign-off notes / effective date…" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className="w-full px-3 py-2 rounded-[10px] border border-[var(--border-primary)] bg-[var(--bg-input)] text-[var(--text-primary)]" />
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setEditingCode(null)} className="px-3.5 py-1.5 rounded-[8px] border border-[var(--border-primary)] text-[var(--text-primary)] font-semibold cursor-pointer">Cancel</button>
-              <button type="submit" className="px-4 py-1.5 rounded-[8px] bg-[#DB1577] text-white font-bold cursor-pointer">Save Sign-Off</button>
+              <button type="submit" className="px-4 py-1.5 rounded-[8px] bg-[#0078D4] text-white font-bold cursor-pointer">Save Sign-Off</button>
             </div>
           </form>
         )}
@@ -152,7 +152,7 @@ export default function LaunchReadinessPanel({ data, notify, onOpenMail }) {
       {/* 2. Physical Biometric Device TCP Probe */}
       <div className="bg-[var(--bg-card)] border border-[var(--border-primary)] rounded-[16px] p-6 space-y-4">
         <div className="flex items-center gap-2">
-          <Fingerprint className="w-5 h-5 text-[#DB1577]" />
+          <Fingerprint className="w-5 h-5 text-[#0078D4]" />
           <h3 className="text-[16px] font-bold text-[var(--text-primary)]">2. Live Physical Biometric Terminal Connectivity Test</h3>
         </div>
         <p className="text-[12.5px] text-[var(--text-secondary)]">
@@ -172,7 +172,7 @@ export default function LaunchReadinessPanel({ data, notify, onOpenMail }) {
                     type="button"
                     disabled={testingId === dev.id}
                     onClick={() => testDevice(dev.id)}
-                    className="px-3 py-1.5 rounded-[8px] bg-[#DB1577] text-white text-[12px] font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                    className="px-3 py-1.5 rounded-[8px] bg-[#0078D4] text-white text-[12px] font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${testingId === dev.id ? 'animate-spin' : ''}`} />
                     Test TCP
@@ -194,7 +194,7 @@ export default function LaunchReadinessPanel({ data, notify, onOpenMail }) {
       <div className="bg-[var(--bg-card)] border border-[var(--border-primary)] rounded-[16px] p-6 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1 max-w-xl">
           <div className="flex items-center gap-2">
-            <Mail className="w-5 h-5 text-[#DB1577]" />
+            <Mail className="w-5 h-5 text-[#0078D4]" />
             <h3 className="text-[16px] font-bold text-[var(--text-primary)]">3. SMTP Live Email Credentials &amp; Test</h3>
           </div>
           <p className="text-[12.5px] text-[var(--text-secondary)]">
@@ -205,7 +205,7 @@ export default function LaunchReadinessPanel({ data, notify, onOpenMail }) {
           <button
             type="button"
             onClick={onOpenMail}
-            className="px-4 py-2.5 rounded-[10px] bg-[#DB1577] hover:bg-[#BE1266] text-white text-[13px] font-bold inline-flex items-center gap-2 cursor-pointer"
+            className="px-4 py-2.5 rounded-[10px] bg-[#0078D4] hover:bg-[#BE1266] text-white text-[13px] font-bold inline-flex items-center gap-2 cursor-pointer"
           >
             Open Mail Servers <ArrowRight className="w-4 h-4" />
           </button>

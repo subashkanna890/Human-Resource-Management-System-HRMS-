@@ -1,13 +1,40 @@
-import { AixoBrandIntro, AixoBusyLoader } from './components/AixoMotion';
+import Logo from './components/Logo';
+import { AixoBrandIntro, AixoBusyLoader, AixoSideLogo } from './components/AixoMotion';
 import PasswordDialog from './components/PasswordDialog';
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { activeCompanyId, saveCompanyId, scopeToCompany } from './utils/companyScope';
 import {
-  Users, Clock, CalendarDays, Wallet, Briefcase, Receipt,
-  Timer, UserMinus, Building2,
-  Settings, X, Search, LayoutDashboard,
-  Award, Headphones, Megaphone, CalendarClock,
-} from 'lucide-react';
+  PeopleRegular as Users,
+  ClockRegular as Clock,
+  CalendarRegular as CalendarDays,
+  WalletRegular as Wallet,
+  BriefcaseRegular as Briefcase,
+  ReceiptRegular as Receipt,
+  TimerRegular as Timer,
+  PersonSubtractRegular as UserMinus,
+  BuildingRegular as Building2,
+  GlobeRegular as Globe,
+  SignOutRegular as LogOut,
+  ChevronDownRegular as ChevronDown,
+  ChevronRightRegular as ChevronRight,
+  ChevronLeftRegular as ChevronLeft,
+  PersonRegular as User,
+  SettingsRegular as Settings,
+  DismissRegular as X,
+  ArrowLeftRegular as ArrowLeft,
+  SearchRegular as Search,
+  AlertRegular as Bell,
+  GridRegular as LayoutDashboard,
+  DesktopRegular as Monitor,
+  WeatherSunnyRegular as Sun,
+  WeatherMoonRegular as Moon,
+  KeyRegular as KeyRound,
+  NavigationRegular as Menu,
+  RibbonRegular as Award,
+  HeadphonesRegular as Headphones,
+  MegaphoneRegular as Megaphone,
+  CalendarClockRegular as CalendarClock,
+} from '@fluentui/react-icons';
 import { api, subscribeApiBusy } from './api';
 import { UI_TRANSLATIONS } from './i18n';
 import OdooWebsitePortal from './components/OdooWebsitePortal';
@@ -19,8 +46,7 @@ import HrOperationsModules from './views/HrOperationsModules';
 import SettingsModule from './views/SettingsModule';
 import RoleDashboard from './views/RoleDashboard';
 import HrEnterpriseSuiteModule from './views/HrEnterpriseSuiteModule';
-import TopBar from './components/shell/TopBar';
-import Sidebar from './components/shell/Sidebar';
+import AttendanceSystray from './components/AttendanceSystray';
 import { Button, Modal, Toast } from './components/ui';
 
 const MODULE_META = {
@@ -334,18 +360,133 @@ export default function App() {
       ]
     : [];
 
-  const handleSignOut = () => {
-    localStorage.removeItem('nx_token');
-    localStorage.removeItem('nx_user');
-    localStorage.removeItem('nx_active_app');
-    localStorage.removeItem('nx_payroll_section');
-    setUser(null);
-  };
+  const renderSidebarNav = () => (
+    <nav className="flex-1 min-h-0 py-4 px-3 space-y-1 overflow-y-auto nx-scroll text-[14px] border-r border-[var(--sidebar-border)]" aria-label="Main navigation">
+      <button
+        type="button"
+        onClick={() => navigateTo('home')}
+        className={`nx-sidebar-item w-full text-left px-3.5 flex items-center gap-3 cursor-pointer ${
+          activeApp === 'home' ? 'active' : ''
+        }`}
+      >
+        <LayoutDashboard className="w-5 h-5 shrink-0" strokeWidth={1.75} />
+        <span className="truncate">{t.dashboard}</span>
+      </button>
+
+      {SIDEBAR_SECTIONS.map((sec) => {
+        const allowed = user?.allowed_modules;
+        const suiteIds = ['appraisals', 'shift_planning', 'helpdesk_assets', 'announcements'];
+        const visibleItems = allowed
+          ? sec.items.filter((it) => allowed.includes(it.id) || suiteIds.includes(it.id))
+          : sec.items;
+        if (visibleItems.length === 0) return null;
+        return (
+          <div key={sec.id} className="pt-4">
+            <button
+              type="button"
+              onClick={() => setExpandedGroups((g) => ({ ...g, [sec.id]: !g[sec.id] }))}
+              className="w-full flex items-center justify-between px-3.5 py-2 text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-[var(--sidebar-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+            >
+              <span>
+                {sec.id === 'core'
+                  ? t.workforce
+                  : sec.id === 'time'
+                    ? t.timeAttendance
+                    : sec.id === 'comp'
+                      ? t.payrollCompliance
+                      : sec.id === 'suite'
+                        ? t.employeeExperience
+                        : t.administration}
+              </span>
+              {expandedGroups[sec.id] ? (
+                <ChevronDown className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+              ) : (
+                <ChevronRight className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+              )}
+            </button>
+            {expandedGroups[sec.id] && (
+              <div className="mt-1 space-y-0.5">
+                {visibleItems.map((item) => {
+                  const isPayroll = item.id === 'payroll';
+                  return (
+                    <div key={item.id}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTargetEmpId(null);
+                          if (isPayroll && activeApp === 'payroll') {
+                            setPayrollMenuOpen((v) => !v);
+                          } else {
+                            if (isPayroll) setPayrollMenuOpen(true);
+                            navigateTo(item.id);
+                          }
+                        }}
+                        className={`nx-sidebar-item w-full text-left px-3.5 flex items-center justify-between gap-2 cursor-pointer ${
+                          activeApp === item.id ? 'active' : ''
+                        }`}
+                      >
+                        <span className="flex items-center gap-3 min-w-0">
+                          <item.icon className="w-5 h-5 shrink-0" strokeWidth={1.75} />
+                          <span className="truncate">{t[item.id] || item.label}</span>
+                        </span>
+                        {isPayroll && (
+                          payrollMenuOpen
+                            ? <ChevronDown className="w-3.5 h-3.5 shrink-0 opacity-80" />
+                            : <ChevronRight className="w-3.5 h-3.5 shrink-0 opacity-80" />
+                        )}
+                      </button>
+                      {isPayroll && payrollMenuOpen && (
+                        <div className="mt-1 ml-5 pl-3 border-l border-[var(--sidebar-border)] space-y-0.5">
+                          {[
+                            { id: 'overview', label: t.overview || 'Overview' },
+                            { id: 'work_entries', label: t.workEntries || 'Work Entries' },
+                            { id: 'pay_runs', label: t.payRuns || 'Pay Runs' },
+                            { id: 'payslips', label: t.payslips || 'Payslips' },
+                            { id: 'reports', label: t.reports || 'Reports' },
+                            { id: 'settings', label: t.settings || 'Settings' },
+                          ].map((sub) => {
+                            const subActive = activeApp === 'payroll' && payrollSection === sub.id;
+                            return (
+                              <button
+                                key={sub.id}
+                                type="button"
+                                onClick={() => {
+                                  setPayrollSection(sub.id);
+                                  navigateTo('payroll');
+                                }}
+                                className={`w-full text-left px-3 py-1.5 rounded-[8px] text-[13px] transition-colors cursor-pointer ${
+                                  subActive
+                                    ? 'font-bold bg-[var(--bg-selected)] text-[var(--text-link)]'
+                                    : 'font-medium text-[var(--sidebar-muted)] hover:bg-[var(--sidebar-hover)] hover:text-[var(--sidebar-text)]'
+                                }`}
+                              >
+                                {sub.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </nav>
+  );
+
+  const allowedNavItems = SIDEBAR_SECTIONS.flatMap((sec) => {
+    const allowed = user?.allowed_modules;
+    const suiteIds = ['appraisals', 'shift_planning', 'helpdesk_assets', 'announcements'];
+    return allowed ? sec.items.filter((it) => allowed.includes(it.id) || suiteIds.includes(it.id)) : sec.items;
+  });
 
   const hasUnread = (data?.kpis?.pending_leaves || 0) > 0;
 
   return (
-    <div className="h-screen overflow-hidden bg-[var(--bg-page,#F5F5F5)] text-[var(--ink)] flex flex-col">
+    <div className="h-screen overflow-hidden bg-[var(--bg-subtle)] text-[var(--ink)] flex flex-col">
       <AixoBrandIntro active={booting} />
       {passwordOpen && <PasswordDialog onClose={() => setPasswordOpen(false)} onDone={notify} />}
 
@@ -356,115 +497,496 @@ export default function App() {
         </div>
       )}
 
-      {/* Full-width 48px Solid #0078D4 Top Bar */}
-      <TopBar
-        user={user}
-        t={t}
-        data={data}
-        allData={allData}
-        company={company}
-        selectCompany={selectCompany}
-        globalQuery={globalQuery}
-        setGlobalQuery={setGlobalQuery}
-        searchMatches={searchMatches}
-        setTargetEmpId={setTargetEmpId}
-        navigateTo={navigateTo}
-        themeMode={themeMode}
-        setThemeMode={setThemeMode}
-        lang={lang}
-        setLang={setLang}
-        worldLanguages={WORLD_LANGUAGES}
-        notify={notify}
-        refresh={refresh}
-        onOpenMobileNav={() => setMobileNavOpen(true)}
-        onOpenMobileSearch={() => setMobileSearchOpen((o) => !o)}
-        onOpenPassword={() => setPasswordOpen(true)}
-        onSignOut={handleSignOut}
-        hasUnread={hasUnread}
-        onMarkAllRead={async () => {
-          await api.markNotificationsRead();
-          refresh();
-        }}
-        moduleMeta={MODULE_META}
-      />
+      {/* Mobile Overlay Drawer (< 1024px) */}
+      {mobileNavOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex ax-fade-in">
+          <div className="fixed inset-0 bg-[var(--overlay)] backdrop-blur-[4px]" onClick={() => setMobileNavOpen(false)} />
+          <aside className="ax-dark-sidebar relative w-[250px] max-w-[85vw] flex flex-col h-full overflow-hidden z-10 shadow-[var(--shadow-overlay)]">
+            <div className="ax-sidebar-logo-header h-[72px] pl-[26px] pr-4 flex items-center justify-between shrink-0">
+              <button type="button" onClick={() => navigateTo('home')} className="flex items-center shrink-0 cursor-pointer" aria-label="aixohr home">
+                <img
+                  src="/assets/brand/aixohr-wordmark-white-v2.png"
+                  alt="aixohr"
+                  width={376}
+                  height={115}
+                  className="h-[28px] w-auto object-contain shrink-0"
+                />
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen(false)}
+                aria-label="Close navigation"
+                className="min-w-[36px] min-h-[36px] rounded-[4px] flex items-center justify-center text-white/90 hover:bg-white/15 hover:text-white cursor-pointer shrink-0"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            {renderSidebarNav()}
+          </aside>
+        </div>
+      )}
 
-      {/* Expandable Search Bar for Mobile (< 768px) */}
-      {mobileSearchOpen && (
-        <div className="md:hidden bg-[var(--bg-card)] border-b border-[var(--border)] px-3 py-2 shrink-0 relative z-30">
-          <div className="relative flex items-center gap-2">
-            <div className="relative flex-1 min-w-0">
-              <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} />
+      {/* Full-width Fixed Top Header (72px, solid Fluent Blue — logo width is ALWAYS fixed at 248px on desktop, independent of sidebar collapse) */}
+      <header className="ax-fluent-header relative h-[72px] flex items-center shrink-0 z-30 w-full">
+        {/* Fixed Logo Area (248px on desktop, never shifts/hides when sidebar collapses) */}
+        <div className="h-full shrink-0 flex items-center pl-4 lg:pl-[26px] pr-2 lg:pr-3 lg:w-[248px] gap-2.5">
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen(true)}
+            aria-label="Open navigation"
+            className="ax-header-icon-btn lg:hidden min-w-[40px] min-h-[40px] rounded-[4px] border border-white/25 flex items-center justify-center text-white cursor-pointer shrink-0"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => navigateTo('home')}
+            className="flex items-center shrink-0 cursor-pointer"
+            aria-label="AixoHR home"
+            title="AixoHR"
+          >
+            <img
+              src="/assets/brand/aixohr-wordmark-white-v2.png"
+              alt="aixohr"
+              width={376}
+              height={115}
+              className="h-[24px] sm:h-[28px] w-auto object-contain shrink-0"
+            />
+          </button>
+        </div>
+
+        {/* Header Controls Area (stays locked in place regardless of sidebar state) */}
+        <div className="flex-1 min-w-0 pr-3 sm:pr-6 pl-2 lg:pl-6 flex items-center justify-end gap-2 sm:gap-3">
+            {/* Search (>= 640px: grows left toward page title, capped at 520px so long titles never clip) */}
+            <div className="relative hidden sm:block flex-1 min-w-[180px] max-w-[520px]">
+              <Search className="w-4 h-4 text-white/85 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
-                autoFocus
+                ref={searchRef}
                 value={globalQuery}
                 onChange={(e) => setGlobalQuery(e.target.value)}
                 placeholder={t.searchPlaceholder || 'Search employees or modules...'}
                 aria-label={t.searchPlaceholder || 'Search employees or modules'}
-                className="w-full h-9 pl-9 pr-3 rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-input)] text-[13px] text-[var(--ink)] outline-none focus:border-[#0078D4]"
+                className="ax-pill-input ax-header-search w-full pl-9 pr-4 text-[14px] font-normal"
               />
+              {searchMatches.length > 0 && (
+                <div className="absolute left-0 right-0 mt-2 bg-[var(--bg)] border border-[var(--border)] rounded-[var(--radius-card)] shadow-[var(--shadow-overlay)] py-2 z-50 text-[13px]">
+                  {searchMatches.map((m, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => {
+                        setGlobalQuery('');
+                        setTargetEmpId(m.empId || null);
+                        navigateTo(m.app);
+                      }}
+                      className="w-full text-left px-4 py-2.5 hover:bg-[var(--bg-soft)] flex items-center justify-between gap-2 cursor-pointer transition-colors"
+                    >
+                      <span className="font-bold text-[var(--ink)] truncate">{m.label}</span>
+                      <span className="text-[11px] text-[var(--brand-magenta)] font-extrabold uppercase shrink-0">{m.type}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
+
+            {/* Mobile Search Icon Button (< 640px) */}
             <button
               type="button"
-              onClick={() => {
-                setMobileSearchOpen(false);
-                setGlobalQuery('');
-              }}
-              aria-label="Close search"
-              className="w-9 h-9 rounded-[4px] hover:bg-[var(--bg-soft)] text-[var(--text-muted)] flex items-center justify-center shrink-0 cursor-pointer"
+              onClick={() => setMobileSearchOpen((o) => !o)}
+              aria-label="Open search"
+              className="ax-header-icon-btn sm:hidden min-w-[40px] min-h-[40px] rounded-[4px] text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
             >
-              <X className="w-4 h-4" strokeWidth={1.75} />
+              <Search className="w-5 h-5" />
             </button>
-          </div>
-          {searchMatches.length > 0 && (
-            <div className="absolute left-3 right-3 mt-1.5 bg-[var(--bg-card)] border border-[var(--border)] rounded-[8px] shadow-[var(--shadow-overlay)] py-1.5 z-50 text-[13px]">
-              {searchMatches.map((m, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => {
-                    setGlobalQuery('');
-                    setMobileSearchOpen(false);
-                    setTargetEmpId(m.empId || null);
-                    navigateTo(m.app);
-                  }}
-                  className="w-full text-left px-3.5 py-2 hover:bg-[var(--bg-soft)] flex items-center justify-between gap-2 cursor-pointer"
-                >
-                  <span className="font-semibold text-[var(--ink)] truncate">{m.label}</span>
-                  <span className="text-[11px] text-[#0078D4] font-semibold uppercase shrink-0">{m.type}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
 
-      {/* Body: Borderless 240px Sidebar + Centered Main Workspace */}
-      <div className="flex-1 min-h-0 flex overflow-hidden">
-        <Sidebar
-          user={user}
-          t={t}
-          sections={SIDEBAR_SECTIONS}
-          activeApp={activeApp}
-          navigateTo={navigateTo}
-          expandedGroups={expandedGroups}
-          setExpandedGroups={setExpandedGroups}
-          payrollMenuOpen={payrollMenuOpen}
-          setPayrollMenuOpen={setPayrollMenuOpen}
-          payrollSection={payrollSection}
-          setPayrollSection={setPayrollSection}
-          setTargetEmpId={setTargetEmpId}
-          mobileOpen={mobileNavOpen}
-          onCloseMobile={() => setMobileNavOpen(false)}
-        />
+            {/* All Companies Selector */}
+            <div className="relative hidden sm:block shrink-0" ref={companyMenuRef}>
+              <button
+                type="button"
+                aria-label="Select company"
+                aria-expanded={companyMenuOpen}
+                onClick={() => {
+                  setCompanyMenuOpen((o) => !o);
+                  setNotifOpen(false);
+                  setUserMenuOpen(false);
+                }}
+                className="ax-pill-input ax-header-company px-3.5 h-10 min-w-[152px] max-w-[190px] text-[13px] font-semibold flex items-center justify-between gap-2.5 whitespace-nowrap cursor-pointer"
+              >
+                <span className="truncate">
+                  {company
+                    ? ((allData?.companies || []).find((c) => Number(c.id) === Number(company))?.name || t.allCompanies || 'All Companies')
+                    : (t.allCompanies || 'All Companies')}
+                </span>
+                <ChevronDown className="w-4 h-4 text-white/85 shrink-0" />
+              </button>
+              {companyMenuOpen && (
+                <div className="absolute right-0 mt-2 w-60 bg-[var(--bg)] border border-[var(--border)] rounded-[var(--radius-card)] shadow-[var(--shadow-overlay)] py-2 z-50 text-[13px]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      selectCompany(0);
+                      setCompanyMenuOpen(false);
+                    }}
+                    className={`w-full text-left px-4 py-2.5 font-bold transition-colors cursor-pointer ${
+                      !company ? 'bg-[var(--bg-soft)] text-[var(--brand-magenta)]' : 'text-[var(--ink)] hover:bg-[var(--bg-soft)]'
+                    }`}
+                  >
+                    All Companies
+                  </button>
+                  {(allData?.companies || []).map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => {
+                        selectCompany(c.id);
+                        setCompanyMenuOpen(false);
+                      }}
+                      className={`w-full text-left px-4 py-2.5 font-bold transition-colors cursor-pointer truncate ${
+                        Number(company) === Number(c.id)
+                          ? 'bg-[var(--bg-soft)] text-[var(--brand-magenta)]'
+                          : 'text-[var(--ink)] hover:bg-[var(--bg-soft)]'
+                      }`}
+                    >
+                      {c.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Notification Bell */}
+            <div className="relative" ref={notifRef}>
+              <button
+                type="button"
+                onClick={() => {
+                  setNotifOpen((o) => !o);
+                  setUserMenuOpen(false);
+                }}
+                aria-label="Notifications"
+                title="Notifications"
+                className="ax-header-icon-btn min-w-[40px] min-h-[40px] rounded-[4px] text-white flex items-center justify-center relative transition-colors cursor-pointer"
+              >
+                <Bell className="w-5 h-5" />
+                {hasUnread && (
+                  <span
+                    aria-label="Unread notifications"
+                    className="w-2.5 h-2.5 rounded-full bg-[#FFB900] ring-2 ring-[#0078D4] absolute top-2 right-2"
+                  />
+                )}
+              </button>
+              {notifOpen && (
+                <div className="absolute right-0 mt-2 w-80 bg-[var(--bg)] border border-[var(--border)] rounded-[var(--radius-card)] shadow-[var(--shadow-overlay)] p-4 z-50 text-[13px] space-y-3">
+                  <div className="flex items-center justify-between border-b border-[var(--border)] pb-2.5">
+                    <span className="font-extrabold text-[var(--ink)]">Notifications</span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await api.markNotificationsRead();
+                        refresh();
+                      }}
+                      className="text-[12px] font-bold text-[var(--brand-magenta)] hover:underline cursor-pointer"
+                    >
+                      Mark all read
+                    </button>
+                  </div>
+                  <div className="space-y-2 max-h-56 overflow-y-auto nx-scroll">
+                    {(data?.notifications || []).slice(0, 6).map((n) => (
+                      <div key={n.id} className="p-3 rounded-[var(--radius-control)] bg-[var(--bg-soft)] border border-[var(--border)]">
+                        <div className="font-extrabold text-[var(--ink)]">{n.title}</div>
+                        <div className="text-[12px] text-[var(--text-muted)] mt-0.5">{n.message}</div>
+                      </div>
+                    ))}
+                    {(!data?.notifications || data.notifications.length === 0) && (
+                      <div className="text-[var(--text-muted)] text-[12px]">• {data?.kpis?.pending_leaves || 0} pending leave request(s)</div>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => { setNotifOpen(false); navigateTo('timeoff'); }}
+                    className="text-[12px] text-[var(--brand-magenta)] font-extrabold hover:underline cursor-pointer"
+                  >
+                    Review Time Off →
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Quick Light / Dark Mode Toggle */}
+            <button
+              type="button"
+              onClick={() => setThemeMode((m) => (m === 'dark' ? 'light' : 'dark'))}
+              aria-label={themeMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={themeMode === 'dark' ? 'Light mode' : 'Dark mode'}
+              className="ax-header-icon-btn min-w-[40px] min-h-[40px] rounded-[4px] text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            >
+              {themeMode === 'dark' ? (
+                <Sun className="w-[18px] h-[18px] text-[#FCE100]" />
+              ) : (
+                <Moon className="w-[18px] h-[18px] text-white" />
+              )}
+            </button>
+
+            <AttendanceSystray user={user} data={data} refresh={refresh} notify={notify} navigateTo={navigateTo} />
+
+            {/* User Profile Dropdown (First-letter circular avatar button only) */}
+            <div className="relative shrink-0" ref={userMenuRef}>
+              <button
+                type="button"
+                onClick={() => {
+                  setUserMenuOpen((o) => !o);
+                  setNotifOpen(false);
+                  setCompanyMenuOpen(false);
+                }}
+                aria-label={user.name ? `User menu (${user.name})` : 'User menu'}
+                title={user.name || 'User menu'}
+                className="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 border border-white/40 text-white font-semibold text-[14px] leading-none flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              >
+                {(user.name || 'U')[0].toUpperCase()}
+              </button>
+
+              {userMenuOpen && (
+                <div className="absolute right-0 mt-2 w-80 bg-[var(--bg)] rounded-[var(--radius-card)] shadow-[var(--shadow-overlay)] border border-[var(--border)] py-2.5 z-50 text-[14px]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      setTargetEmpId(user.employee_id || 1);
+                      navigateTo('employees');
+                    }}
+                    className="w-full text-left px-5 min-h-[44px] text-[14px] font-bold text-[var(--ink)] hover:bg-[var(--bg-soft)] flex items-center gap-3 transition-colors cursor-pointer"
+                  >
+                    <User className="w-5 h-5 text-[var(--text-muted)]" strokeWidth={1.75} /> {t.profile}
+                  </button>
+
+                  <div className="px-5 min-h-[44px] py-2 flex items-center justify-between gap-3">
+                    <span className="flex items-center gap-3 text-[14px] font-bold text-[var(--ink)]">
+                      <Globe className="w-5 h-5 text-[var(--text-muted)]" strokeWidth={1.75} /> {t.language}
+                    </span>
+                    <select
+                      value={lang}
+                      onChange={(e) => {
+                        setLang(e.target.value);
+                        notify(`Language switched to ${WORLD_LANGUAGES.find((l) => l.code === e.target.value)?.label || e.target.value}`);
+                      }}
+                      aria-label="Language"
+                      className="border border-[var(--border)] bg-[var(--bg-subtle)] rounded-[var(--radius-control)] px-2.5 py-1.5 text-[12px] font-bold text-[var(--brand-magenta)] max-w-[140px] cursor-pointer"
+                    >
+                      {WORLD_LANGUAGES.map((l) => (
+                        <option key={l.code} value={l.code}>{l.label}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="px-5 min-h-[44px] py-2 flex items-center justify-between">
+                    <span className="flex items-center gap-3 text-[14px] font-bold text-[var(--ink)]">
+                      <Monitor className="w-5 h-5 text-[var(--text-muted)]" strokeWidth={1.75} /> {t.visualMode}
+                    </span>
+                    <div className="flex items-center gap-1">
+                      {[
+                        { id: 'system', icon: Monitor, title: 'System' },
+                        { id: 'light', icon: Sun, title: 'Light Mode' },
+                        { id: 'dark', icon: Moon, title: 'Dark Mode' },
+                      ].map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => setThemeMode(m.id)}
+                          title={m.title}
+                          aria-label={m.title}
+                          className={`min-w-[36px] min-h-[36px] rounded-[var(--radius-control)] flex items-center justify-center transition-colors cursor-pointer ${
+                            themeMode === m.id
+                              ? 'bg-[var(--bg-soft)] text-[var(--brand-magenta)]'
+                              : 'text-[var(--text-muted)] hover:text-[var(--ink)] hover:bg-[var(--bg-soft)]'
+                          }`}
+                        >
+                          <m.icon className="w-4 h-4" strokeWidth={1.75} />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      navigateTo('settings');
+                    }}
+                    className="w-full text-left px-5 min-h-[44px] text-[14px] font-bold text-[var(--ink)] hover:bg-[var(--bg-soft)] flex items-center gap-3 transition-colors cursor-pointer"
+                  >
+                    <Settings className="w-5 h-5 text-[var(--text-muted)]" strokeWidth={1.75} /> {t.settings}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      setPasswordOpen(true);
+                    }}
+                    className="w-full text-left px-5 min-h-[44px] text-[14px] font-bold text-[var(--ink)] hover:bg-[var(--bg-soft)] flex items-center gap-3 transition-colors cursor-pointer"
+                  >
+                    <KeyRound className="w-5 h-5 text-[var(--text-muted)]" strokeWidth={1.75} /> Change password
+                  </button>
+
+                  <div className="border-t border-[var(--border)] my-2" />
+
+                  <div className="px-4 pt-1">
+                    <Button
+                      variant="destructive"
+                      className="w-full"
+                      onClick={() => {
+                        setUserMenuOpen(false);
+                        localStorage.removeItem('nx_token');
+                        localStorage.removeItem('nx_user');
+                        localStorage.removeItem('nx_active_app');
+                        localStorage.removeItem('nx_payroll_section');
+                        setUser(null);
+                      }}
+                    >
+                      <LogOut className="w-4 h-4" strokeWidth={1.75} /> {t.signOut}
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </header>
+
+        {/* Body Row below fixed header: collapsible sidebar + main workspace */}
+        <div className="flex-1 min-h-0 flex overflow-hidden">
+          {/* Single Persistent Desktop Sidebar (248px expanded / 72px collapsed, 220ms smooth transition) */}
+          <aside
+            className={`ax-dark-sidebar shrink-0 hidden lg:flex flex-col h-full overflow-hidden transition-[width] duration-[220ms] ease-out ${
+              sidebarOpen ? 'w-[248px]' : 'w-[72px]'
+            }`}
+          >
+            {sidebarOpen ? (
+              renderSidebarNav()
+            ) : (
+              <nav className="flex-1 min-h-0 py-4 px-2 space-y-1.5 overflow-y-auto nx-scroll flex flex-col items-center w-full border-r border-[var(--sidebar-border)]" aria-label="Collapsed navigation">
+                <button
+                  type="button"
+                  onClick={() => navigateTo('home')}
+                  title={t.dashboard}
+                  aria-label={t.dashboard}
+                  className={`nx-sidebar-item w-11 h-11 flex items-center justify-center cursor-pointer ${
+                    activeApp === 'home' ? 'active' : ''
+                  }`}
+                >
+                  <LayoutDashboard className="w-5 h-5" strokeWidth={1.75} />
+                </button>
+                {allowedNavItems.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setTargetEmpId(null);
+                      navigateTo(item.id);
+                    }}
+                    title={t[item.id] || item.label}
+                    aria-label={t[item.id] || item.label}
+                    className={`nx-sidebar-item w-11 h-11 flex items-center justify-center cursor-pointer ${
+                      activeApp === item.id ? 'active' : ''
+                    }`}
+                  >
+                    <item.icon className="w-5 h-5" strokeWidth={1.75} />
+                  </button>
+                ))}
+              </nav>
+            )}
+
+            <div className={`w-full shrink-0 py-3 border-t border-r border-[var(--sidebar-border)] flex items-center ${sidebarOpen ? 'px-3 justify-between' : 'justify-center'}`}>
+              {sidebarOpen && (
+                <span className="text-[11px] font-semibold text-[var(--sidebar-muted)] pl-1 whitespace-nowrap overflow-hidden">IN · OM · SA · AE</span>
+              )}
+              <button
+                type="button"
+                onClick={() => setSidebarOpen((v) => !v)}
+                aria-label={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+                title={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+                className="ax-sidebar-toggle shrink-0"
+              >
+                {sidebarOpen ? <ChevronLeft className="w-4 h-4" strokeWidth={2} /> : <ChevronRight className="w-4 h-4" strokeWidth={2} />}
+              </button>
+            </div>
+          </aside>
+
+          {/* Main Column */}
+          <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+
+        {/* Expandable Search Bar for Mobile (< 640px) */}
+        {mobileSearchOpen && (
+          <div className="sm:hidden bg-[var(--bg)] border-b border-[var(--border)] px-4 py-2.5 shrink-0 relative z-20">
+            <div className="relative flex items-center gap-2">
+              <div className="relative flex-1 min-w-0">
+                <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.75} />
+                <input
+                  autoFocus
+                  value={globalQuery}
+                  onChange={(e) => setGlobalQuery(e.target.value)}
+                  placeholder="Search employees or modules..."
+                  aria-label="Search employees or modules"
+                  className="ax-pill-input w-full pl-10 pr-4 text-[13px] font-semibold placeholder:text-[var(--text-muted)]"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileSearchOpen(false);
+                  setGlobalQuery('');
+                }}
+                aria-label="Close search"
+                className="min-w-[44px] min-h-[44px] rounded-[var(--radius-pill)] hover:bg-[var(--bg-soft)] text-[var(--text-muted)] flex items-center justify-center shrink-0 cursor-pointer"
+              >
+                <X className="w-5 h-5" strokeWidth={1.75} />
+              </button>
+            </div>
+            {searchMatches.length > 0 && (
+              <div className="absolute left-4 right-4 mt-2 bg-[var(--bg)] border border-[var(--border)] rounded-[var(--radius-card)] shadow-[var(--shadow-overlay)] py-2 z-50 text-[13px]">
+                {searchMatches.map((m, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => {
+                      setGlobalQuery('');
+                      setMobileSearchOpen(false);
+                      setTargetEmpId(m.empId || null);
+                      navigateTo(m.app);
+                    }}
+                    className="w-full text-left px-4 py-2.5 hover:bg-[var(--bg-soft)] flex items-center justify-between gap-2 cursor-pointer transition-colors"
+                  >
+                    <span className="font-bold text-[var(--ink)] truncate">{m.label}</span>
+                    <span className="text-[11px] text-[var(--brand-magenta)] font-extrabold uppercase shrink-0">{m.type}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Shared Content Page Header (below blue top header — Back button + 24px/600 page title) */}
+        <div className="bg-[var(--bg-primary)] px-4 sm:px-6 pt-5 pb-3 flex items-center gap-3 shrink-0">
+          {activeApp !== 'home' && (
+            <button
+              type="button"
+              onClick={handleBack}
+              className="min-h-[34px] px-3 rounded-[4px] border border-[var(--border-primary)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-secondary)] text-[var(--text-primary)] text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>{t.back}</span>
+            </button>
+          )}
+          <h1 className="text-[24px] font-semibold text-[var(--text-primary)] leading-tight tracking-[-0.01em] truncate">
+            {currentTitle}
+          </h1>
+        </div>
 
         {/* Main Workspace */}
         <main
           key={activeApp}
-          className="ax-page-in flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden bg-[var(--bg-page,#F5F5F5)]"
+          className="ax-page-in flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden bg-[var(--bg-subtle)]"
         >
           {activeApp === 'home' && (
             <div className="flex-1 min-h-0 overflow-y-auto nx-scroll">
-              <div className="max-w-[1040px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-6">
+              <div className="max-w-[1440px] mx-auto w-full px-4 sm:px-6 lg:px-6 pt-2 pb-6">
                 <RoleDashboard
                   user={user}
                   data={data}
@@ -503,7 +1025,7 @@ export default function App() {
           )}
           {['recruitment', 'expenses', 'timesheets_fleet', 'separation', 'companies'].includes(activeApp) && (
             <div className="flex-1 min-h-0 overflow-y-auto nx-scroll">
-              <div className="max-w-[1040px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-6">
+              <div className="max-w-[1440px] mx-auto w-full p-4 sm:p-6 lg:p-8">
                 <HrOperationsModules activeApp={activeApp} data={data} refresh={refresh} notify={notify} />
               </div>
             </div>
@@ -513,7 +1035,8 @@ export default function App() {
           )}
           {activeApp === 'settings' && <SettingsModule user={user} data={data} refresh={refresh} notify={notify} />}
         </main>
-      </div>
+          </div>
+        </div>
 
       {/* Preferences Modal */}
       <Modal open={prefsOpen} title="User Preferences" onClose={() => setPrefsOpen(false)}>

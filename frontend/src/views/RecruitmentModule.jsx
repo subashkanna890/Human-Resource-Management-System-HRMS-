@@ -6,7 +6,7 @@ import {
 import { api } from '../api';
 
 const DEFAULT_STAGES = [
-  { id: 'new', name: 'New', sequence: 1, color: '#DB1577', description: 'New applications awaiting screening', folded: false, is_hired_stage: false },
+  { id: 'new', name: 'New', sequence: 1, color: '#0078D4', description: 'New applications awaiting screening', folded: false, is_hired_stage: false },
   { id: 'initial_qualification', name: 'Initial Qualification', sequence: 2, color: '#F59E0B', description: 'Candidates to qualify', folded: false, is_hired_stage: false },
   { id: 'first_interview', name: 'First Interview', sequence: 3, color: '#A855F7', description: 'Scheduled for first interview', folded: false, is_hired_stage: false },
   { id: 'second_interview', name: 'Second Interview', sequence: 4, color: '#3B82F6', description: 'In second interview', folded: false, is_hired_stage: false },
@@ -15,7 +15,7 @@ const DEFAULT_STAGES = [
 ];
 
 const TAG_TONES = [
-  { bg: '#FCE7F3', text: '#B31560' },
+  { bg: '#EBF3FC', text: '#106EBE' },
   { bg: '#EDE9FE', text: '#6D28D9' },
   { bg: '#DCFCE7', text: '#15803D' },
   { bg: '#E0F2FE', text: '#0369A1' },
@@ -299,10 +299,8 @@ export default function RecruitmentModule({ data, refresh, notify }) {
               key={tab.id}
               type="button"
               onClick={() => setSubTab(tab.id)}
-              className={`pb-3 text-[14px] font-bold border-b-2 whitespace-nowrap transition-colors cursor-pointer ${
-                subTab === tab.id
-                  ? 'border-[#DB1577] text-[#DB1577]'
-                  : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              className={`ax-tab pb-3 text-[14px] whitespace-nowrap ${
+                subTab === tab.id ? 'active' : ''
               }`}
             >
               {tab.label}
@@ -320,7 +318,7 @@ export default function RecruitmentModule({ data, refresh, notify }) {
               <button
                 type="button"
                 onClick={() => setNewModalOpen(true)}
-                className="h-[38px] px-4 rounded-[10px] bg-[#DB1577] hover:bg-[#BE1266] text-white text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                className="h-[38px] px-4 rounded-[10px] bg-[#0078D4] hover:bg-[#BE1266] text-white text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-4 h-4" /> New
               </button>
@@ -354,7 +352,7 @@ export default function RecruitmentModule({ data, refresh, notify }) {
                   type="button"
                   onClick={() => setViewMode('kanban')}
                   aria-label="Kanban view"
-                  className={`h-[36px] w-[38px] flex items-center justify-center cursor-pointer ${viewMode === 'kanban' ? 'bg-[#FCE7F3] text-[#DB1577]' : 'text-[var(--text-secondary)]'}`}
+                  className={`h-[36px] w-[38px] flex items-center justify-center cursor-pointer ${viewMode === 'kanban' ? 'bg-[#EBF3FC] text-[#0078D4]' : 'text-[var(--text-secondary)]'}`}
                 >
                   <Kanban className="w-4 h-4" />
                 </button>
@@ -362,7 +360,7 @@ export default function RecruitmentModule({ data, refresh, notify }) {
                   type="button"
                   onClick={() => setViewMode('list')}
                   aria-label="List view"
-                  className={`h-[36px] w-[38px] flex items-center justify-center cursor-pointer ${viewMode === 'list' ? 'bg-[#FCE7F3] text-[#DB1577]' : 'text-[var(--text-secondary)]'}`}
+                  className={`h-[36px] w-[38px] flex items-center justify-center cursor-pointer ${viewMode === 'list' ? 'bg-[#EBF3FC] text-[#0078D4]' : 'text-[var(--text-secondary)]'}`}
                 >
                   <List className="w-4 h-4" />
                 </button>
@@ -414,7 +412,7 @@ export default function RecruitmentModule({ data, refresh, notify }) {
                     }}
                     className={`shrink-0 w-[258px] rounded-[12px] p-2.5 transition-colors duration-100 min-h-[420px] ${
                       isOver
-                        ? 'bg-[#FCE7F3]/50 ring-2 ring-[#DB1577]/45'
+                        ? 'bg-[#EBF3FC]/50 ring-2 ring-[#0078D4]/45'
                         : 'bg-[var(--bg-secondary)]/55'
                     }`}
                   >
@@ -435,7 +433,7 @@ export default function RecruitmentModule({ data, refresh, notify }) {
                               setNewModalOpen(true);
                             }}
                             title={`Add applicant to ${stage.name}`}
-                            className="p-1 rounded hover:bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[#DB1577] cursor-pointer"
+                            className="p-1 rounded hover:bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[#0078D4] cursor-pointer"
                           >
                             <Plus className="w-3.5 h-3.5" />
                           </button>
@@ -455,7 +453,7 @@ export default function RecruitmentModule({ data, refresh, notify }) {
 
                       {/* Thin Colored Stage Progress Bar */}
                       <div className="h-[3px] w-full rounded-full overflow-hidden bg-[var(--border-primary)]">
-                        <div className="h-full rounded-full w-full" style={{ backgroundColor: stage.color || '#DB1577' }} />
+                        <div className="h-full rounded-full w-full" style={{ backgroundColor: stage.color || '#0078D4' }} />
                       </div>
                       <div className="text-[11px] text-[var(--text-secondary)] truncate">{stage.description || `${cards.length} candidate(s)`}</div>
 
@@ -466,7 +464,7 @@ export default function RecruitmentModule({ data, refresh, notify }) {
                         >
                           <button type="button" onClick={() => { persistStages(stages.map((s) => (s.id === stage.id ? { ...s, folded: true } : s))); setStageMenuId(null); }} className="w-full text-left px-3 py-1.5 hover:bg-[var(--bg-hover)] text-[var(--text-primary)] cursor-pointer">Fold</button>
                           <button type="button" onClick={() => { setStageModal({ mode: 'edit', stage: { ...stage } }); setStageMenuId(null); }} className="w-full text-left px-3 py-1.5 hover:bg-[var(--bg-hover)] text-[var(--text-primary)] cursor-pointer">Edit Stage</button>
-                          <button type="button" onClick={() => { setStageModal({ mode: 'add', stage: { id: `stage_${Date.now()}`, name: '', sequence: stages.length + 1, color: '#DB1577', description: '', folded: false, is_hired_stage: false } }); setStageMenuId(null); }} className="w-full text-left px-3 py-1.5 hover:bg-[var(--bg-hover)] text-[var(--text-primary)] cursor-pointer">Add Stage</button>
+                          <button type="button" onClick={() => { setStageModal({ mode: 'add', stage: { id: `stage_${Date.now()}`, name: '', sequence: stages.length + 1, color: '#0078D4', description: '', folded: false, is_hired_stage: false } }); setStageMenuId(null); }} className="w-full text-left px-3 py-1.5 hover:bg-[var(--bg-hover)] text-[var(--text-primary)] cursor-pointer">Add Stage</button>
                         </div>
                       )}
                     </div>
@@ -495,7 +493,7 @@ export default function RecruitmentModule({ data, refresh, notify }) {
                               setDragOverStage(null);
                             }}
                             onClick={() => openApplicant(a)}
-                            className={`relative bg-[var(--bg-card)] border border-[var(--border-primary)] rounded-[10px] p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] cursor-grab active:cursor-grabbing transition-transform duration-120 hover:border-[#DB1577]/60 ${
+                            className={`relative bg-[var(--bg-card)] border border-[var(--border-primary)] rounded-[10px] p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] cursor-grab active:cursor-grabbing transition-transform duration-120 hover:border-[#0078D4]/60 ${
                               draggingId === a.id ? 'opacity-45 scale-[0.98]' : ''
                             }`}
                           >
@@ -650,14 +648,14 @@ export default function RecruitmentModule({ data, refresh, notify }) {
             <div key={j.id} className="bg-[var(--bg-card)] border border-[var(--border-primary)] rounded-[14px] p-5 space-y-2">
               <div className="flex items-start justify-between gap-2">
                 <h3 className="font-bold text-[15px] text-[var(--text-primary)] flex items-center gap-2">
-                  <Briefcase className="w-4 h-4 text-[#DB1577]" /> {j.name}
+                  <Briefcase className="w-4 h-4 text-[#0078D4]" /> {j.name}
                 </h3>
                 <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-[var(--bg-secondary)] text-[var(--text-secondary)]">
                   {j.no_of_recruitment || 1} open
                 </span>
               </div>
               <div className="text-[12.5px] text-[var(--text-secondary)]">{j.location || 'Multi-region'}</div>
-              <div className="text-[12px] font-semibold text-[#DB1577]">
+              <div className="text-[12px] font-semibold text-[#0078D4]">
                 {applicants.filter((a) => a.job_name === j.name).length} applicant(s)
               </div>
             </div>
@@ -680,7 +678,7 @@ export default function RecruitmentModule({ data, refresh, notify }) {
                     <span className="text-[var(--text-secondary)] tabular-nums">{cnt} ({pct}%)</span>
                   </div>
                   <div className="h-2.5 rounded-full bg-[var(--bg-secondary)] overflow-hidden">
-                    <div className="h-full rounded-full" style={{ width: `${Math.max(pct, cnt > 0 ? 4 : 0)}%`, backgroundColor: s.color || '#DB1577' }} />
+                    <div className="h-full rounded-full" style={{ width: `${Math.max(pct, cnt > 0 ? 4 : 0)}%`, backgroundColor: s.color || '#0078D4' }} />
                   </div>
                 </div>
               );
@@ -696,8 +694,8 @@ export default function RecruitmentModule({ data, refresh, notify }) {
             <h3 className="font-bold text-[16px] text-[var(--text-primary)]">Configurable Pipeline Stages</h3>
             <button
               type="button"
-              onClick={() => setStageModal({ mode: 'add', stage: { id: `stage_${Date.now()}`, name: '', sequence: stages.length + 1, color: '#DB1577', description: '', folded: false, is_hired_stage: false } })}
-              className="px-3.5 py-2 rounded-[10px] bg-[#DB1577] text-white text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              onClick={() => setStageModal({ mode: 'add', stage: { id: `stage_${Date.now()}`, name: '', sequence: stages.length + 1, color: '#0078D4', description: '', folded: false, is_hired_stage: false } })}
+              className="px-3.5 py-2 rounded-[10px] bg-[#0078D4] text-white text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-4 h-4" /> Add Stage
             </button>
@@ -706,7 +704,7 @@ export default function RecruitmentModule({ data, refresh, notify }) {
             {stages.map((s) => (
               <div key={s.id} className="px-4 py-3 flex items-center justify-between gap-3 bg-[var(--bg-card)]">
                 <div className="flex items-center gap-3">
-                  <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: s.color || '#DB1577' }} />
+                  <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: s.color || '#0078D4' }} />
                   <div>
                     <div className="font-bold text-[13.5px] text-[var(--text-primary)]">{s.name}</div>
                     <div className="text-[12px] text-[var(--text-secondary)]">{s.description || '—'}</div>
@@ -751,7 +749,7 @@ export default function RecruitmentModule({ data, refresh, notify }) {
                   type="button"
                   onClick={() => moveApplicantStage(selectedApp.id, st.name)}
                   className={`px-2.5 py-1 rounded-[8px] text-[11.5px] font-bold whitespace-nowrap shrink-0 cursor-pointer ${
-                    selectedApp.stage === st.name ? 'bg-[#DB1577] text-white' : 'bg-[var(--bg-card)] border border-[var(--border-primary)] text-[var(--text-secondary)]'
+                    selectedApp.stage === st.name ? 'bg-[#0078D4] text-white' : 'bg-[var(--bg-card)] border border-[var(--border-primary)] text-[var(--text-secondary)]'
                   }`}
                 >
                   {st.name}
@@ -842,7 +840,7 @@ export default function RecruitmentModule({ data, refresh, notify }) {
             {formTab === 'details' && (
               <div className="px-6 py-3.5 border-t border-[var(--border-primary)] flex justify-end gap-2">
                 <button type="button" onClick={() => setSelectedApp(null)} className="px-4 py-2 rounded-[10px] border border-[var(--border-primary)] text-[13px] font-semibold text-[var(--text-primary)] cursor-pointer">Close</button>
-                <button type="button" onClick={saveApplicantDetails} className="px-4 py-2 rounded-[10px] bg-[#DB1577] hover:bg-[#BE1266] text-white text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer">
+                <button type="button" onClick={saveApplicantDetails} className="px-4 py-2 rounded-[10px] bg-[#0078D4] hover:bg-[#BE1266] text-white text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer">
                   <CheckCircle2 className="w-4 h-4" /> Save Changes
                 </button>
               </div>
@@ -868,7 +866,7 @@ export default function RecruitmentModule({ data, refresh, notify }) {
             </select>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setNewModalOpen(false)} className="px-4 py-2 rounded-[10px] border border-[var(--border-primary)] font-semibold text-[var(--text-primary)] cursor-pointer">Cancel</button>
-              <button type="submit" className="px-4 py-2 rounded-[10px] bg-[#DB1577] text-white font-bold cursor-pointer">Create</button>
+              <button type="submit" className="px-4 py-2 rounded-[10px] bg-[#0078D4] text-white font-bold cursor-pointer">Create</button>
             </div>
           </form>
         </div>
@@ -900,9 +898,9 @@ export default function RecruitmentModule({ data, refresh, notify }) {
             <input placeholder="Description" value={stageModal.stage.description} onChange={(e) => setStageModal({ ...stageModal, stage: { ...stageModal.stage, description: e.target.value } })} className="w-full px-3 py-2 rounded-[10px] border border-[var(--border-primary)] bg-[var(--bg-input)] text-[var(--text-primary)]" />
             <div className="flex items-center gap-3">
               <label className="text-[var(--text-secondary)] font-semibold">Color</label>
-              <input type="color" value={stageModal.stage.color || '#DB1577'} onChange={(e) => setStageModal({ ...stageModal, stage: { ...stageModal.stage, color: e.target.value } })} className="w-10 h-8 rounded cursor-pointer" />
+              <input type="color" value={stageModal.stage.color || '#0078D4'} onChange={(e) => setStageModal({ ...stageModal, stage: { ...stageModal.stage, color: e.target.value } })} className="w-10 h-8 rounded cursor-pointer" />
               <label className="flex items-center gap-1.5 ml-auto text-[var(--text-primary)] cursor-pointer">
-                <input type="checkbox" checked={Boolean(stageModal.stage.is_hired_stage)} onChange={(e) => setStageModal({ ...stageModal, stage: { ...stageModal.stage, is_hired_stage: e.target.checked } })} className="accent-[#DB1577]" />
+                <input type="checkbox" checked={Boolean(stageModal.stage.is_hired_stage)} onChange={(e) => setStageModal({ ...stageModal, stage: { ...stageModal.stage, is_hired_stage: e.target.checked } })} className="accent-[#0078D4]" />
                 Hired Stage
               </label>
             </div>
@@ -919,7 +917,7 @@ export default function RecruitmentModule({ data, refresh, notify }) {
                   persistStages(next);
                   setStageModal(null);
                 }}
-                className="px-4 py-2 rounded-[10px] bg-[#DB1577] text-white font-bold cursor-pointer"
+                className="px-4 py-2 rounded-[10px] bg-[#0078D4] text-white font-bold cursor-pointer"
               >
                 Save Stage
               </button>

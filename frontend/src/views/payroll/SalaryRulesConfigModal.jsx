@@ -141,8 +141,8 @@ export default function SalaryRulesConfigModal({
               <button
                 key={t.id}
                 onClick={() => setTab(t.id)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-semibold cursor-pointer ${
-                  active ? 'bg-[var(--bg-soft)] text-[var(--brand-magenta)] border border-[var(--border)]' : 'text-slate-600 hover:bg-white'
+                className={`ax-tab inline-flex items-center gap-1.5 px-3 py-1.5 ${
+                  active ? 'active' : ''
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" /> {t.label}
@@ -222,7 +222,7 @@ export default function SalaryRulesConfigModal({
                   <label className="block font-semibold text-slate-700 mb-1">Sequence</label>
                   <input type="number" value={catForm.sequence} onChange={(e) => setCatForm({ ...catForm, sequence: Number(e.target.value) })} className="w-full px-2.5 py-1.5 bg-white border rounded" />
                 </div>
-                <button type="submit" className="px-3 py-1.5 rounded bg-[#D4147A] hover:bg-[#B51067] text-white font-semibold cursor-pointer">
+                <button type="submit" className="px-3 py-1.5 rounded bg-[#0078D4] hover:bg-[#106EBE] text-white font-semibold cursor-pointer">
                   + Add Category
                 </button>
               </form>
@@ -304,7 +304,7 @@ export default function SalaryRulesConfigModal({
                   <label className="block font-semibold text-slate-700 mb-1">Effective From</label>
                   <input type="date" value={paramForm.effective_from} onChange={(e) => setParamForm({ ...paramForm, effective_from: e.target.value })} className="w-full px-2.5 py-1.5 bg-white border rounded" />
                 </div>
-                <button type="submit" className="px-3 py-1.5 rounded bg-[#D4147A] hover:bg-[#B51067] text-white font-semibold cursor-pointer">
+                <button type="submit" className="px-3 py-1.5 rounded bg-[#0078D4] hover:bg-[#106EBE] text-white font-semibold cursor-pointer">
                   + Add Parameter
                 </button>
               </form>
@@ -383,7 +383,7 @@ export default function SalaryRulesConfigModal({
                     <label className="block font-semibold text-slate-700 mb-1">Default Amount</label>
                     <input type="number" step="0.01" value={inpForm.default_amount} onChange={(e) => setInpForm({ ...inpForm, default_amount: e.target.value })} className="w-full px-2.5 py-1.5 bg-white border rounded" />
                   </div>
-                  <button type="submit" className="px-3 py-1.5 rounded bg-[#D4147A] hover:bg-[#B51067] text-white font-semibold cursor-pointer">
+                  <button type="submit" className="px-3 py-1.5 rounded bg-[#0078D4] hover:bg-[#106EBE] text-white font-semibold cursor-pointer">
                     + Add Input Type
                   </button>
                 </form>
@@ -474,7 +474,7 @@ export default function SalaryRulesConfigModal({
                       <input value={empInpForm.description} onChange={(e) => setEmpInpForm({ ...empInpForm, description: e.target.value })} placeholder="Monthly benefit" className="w-full px-2 py-1.5 bg-white border rounded" />
                     </div>
                   )}
-                  <button type="submit" className="px-3 py-1.5 rounded bg-[#D4147A] hover:bg-[#B51067] text-white font-semibold cursor-pointer">
+                  <button type="submit" className="px-3 py-1.5 rounded bg-[#0078D4] hover:bg-[#106EBE] text-white font-semibold cursor-pointer">
                     Assign Input
                   </button>
                 </form>
@@ -639,7 +639,7 @@ export default function SalaryRulesConfigModal({
               </div>
 
               <div className="flex justify-end">
-                <button type="submit" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#D4147A] hover:bg-[#B51067] text-white font-semibold cursor-pointer">
+                <button type="submit" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0078D4] hover:bg-[#106EBE] text-white font-semibold cursor-pointer">
                   <Save className="w-3.5 h-3.5" /> Save HR Configuration Settings
                 </button>
               </div>

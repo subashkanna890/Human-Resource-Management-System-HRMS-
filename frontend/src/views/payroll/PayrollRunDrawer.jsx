@@ -205,7 +205,7 @@ export default function PayrollRunDrawer({
                       notify?.(err.message || 'Failed to download PDF');
                     }
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#0078D4] hover:bg-[#106EBE] text-white text-xs font-semibold cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" /> PDF Payslip
                 </button>
@@ -543,7 +543,7 @@ export default function PayrollRunDrawer({
               {activeRun.status === 'draft' && canCreate && (
                 <button
                   onClick={() => onWorkflowAction?.('calculate', activeRun)}
-                  className="px-3.5 py-1.5 rounded-md bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-semibold cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-md bg-[#0078D4] hover:bg-[#106EBE] text-white text-xs font-semibold cursor-pointer"
                 >
                   Calculate Payroll
                 </button>
@@ -564,7 +564,7 @@ export default function PayrollRunDrawer({
                   </button>
                   <button
                     onClick={() => onWorkflowAction?.('submit', activeRun)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#0078D4] hover:bg-[#106EBE] text-white text-xs font-semibold cursor-pointer"
                   >
                     <Send className="w-3.5 h-3.5" /> Submit for Approval
                   </button>
@@ -575,7 +575,7 @@ export default function PayrollRunDrawer({
                   {canCreate && (
                     <button
                       onClick={() => onWorkflowAction?.('submit', activeRun)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#0078D4] hover:bg-[#106EBE] text-white text-xs font-semibold cursor-pointer"
                     >
                       <Send className="w-3.5 h-3.5" /> Submit
                     </button>
@@ -609,7 +609,7 @@ export default function PayrollRunDrawer({
               {activeRun.status === 'approved' && canApprove && (
                 <button
                   onClick={() => onWorkflowAction?.('lock', activeRun)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#0078D4] hover:bg-[#106EBE] text-white text-xs font-semibold cursor-pointer"
                 >
                   <Lock className="w-3.5 h-3.5" /> Lock & Publish Payslips
                 </button>
@@ -635,7 +635,7 @@ export default function PayrollRunDrawer({
               {activeRun.status === 'paid' && (
                 <button
                   onClick={() => { onClose(); onSwitchTab?.('payslips'); }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#0078D4] hover:bg-[#106EBE] text-white text-xs font-semibold cursor-pointer"
                 >
                   <FileCheck2 className="w-3.5 h-3.5" /> Download Payslips
                 </button>

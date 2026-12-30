@@ -121,7 +121,7 @@ export default function EmployeeSalaryTab({
                           setRevModal(c);
                           setRevForm({ new_gross: c.monthly_gross_target, effective_date: new Date().toISOString().slice(0, 10), reason: 'Increment / Revision', structure_id: c.structure_id });
                         }}
-                        className="px-2.5 py-1 bg-[#D4147A] text-white rounded hover:bg-[var(--brand-magenta)] inline-flex items-center gap-1 cursor-pointer"
+                        className="px-2.5 py-1 bg-[#0078D4] text-white rounded hover:bg-[var(--brand-magenta)] inline-flex items-center gap-1 cursor-pointer"
                       >
                         <TrendingUp className="w-3.5 h-3.5" /> Revise
                       </button>

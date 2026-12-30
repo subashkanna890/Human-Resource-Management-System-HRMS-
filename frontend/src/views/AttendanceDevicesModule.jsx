@@ -337,10 +337,8 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`py-3.5 text-[14px] font-bold whitespace-nowrap shrink-0 border-b-2 transition-colors duration-200 cursor-pointer ${
-                  active
-                    ? 'border-[#DB1577] text-[#DB1577]'
-                    : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                className={`ax-tab py-3.5 text-[14px] whitespace-nowrap shrink-0 ${
+                  active ? 'active' : ''
                 }`}
               >
                 {tab.label}
@@ -367,7 +365,7 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
                       className="w-12 h-12 rounded-full object-cover border border-[var(--border-primary)] shrink-0"
                     />
                   ) : (
-                    <div className="w-12 h-12 rounded-full bg-[#FDF0F6] text-[#DB1577] border border-[#FBCFE8] flex items-center justify-center font-extrabold text-[15px] shrink-0">
+                    <div className="w-12 h-12 rounded-full bg-[#EBF3FC] text-[#0078D4] border border-[#C7E0F4] flex items-center justify-center font-extrabold text-[15px] shrink-0">
                       {initials}
                     </div>
                   )}
@@ -458,7 +456,7 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
                       disabled={submitting}
                       onClick={() => submitPunch('shift')}
                       className="w-full h-[56px] rounded-[14px] text-white font-bold text-[15px] flex items-center justify-center gap-2.5 transition-all duration-200 hover:brightness-105 active:scale-[0.99] cursor-pointer disabled:opacity-60"
-                      style={{ background: 'linear-gradient(110deg, #DB1577 0%, #FF601B 100%)' }}
+                      style={{ background: '#0078D4' }}
                     >
                       {isCheckedIn ? <LogOut className="w-5 h-5" /> : <LogIn className="w-5 h-5" />}
                       {submitting
@@ -479,7 +477,7 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
                         onClick={() => setBreakMenuOpen((o) => !o)}
                         className="w-full h-[42px] rounded-[12px] border border-[var(--border-primary)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] font-semibold text-[13px] flex items-center justify-center gap-2 cursor-pointer transition-colors"
                       >
-                        <Coffee className="w-4 h-4 text-[#FF601B]" />
+                        <Coffee className="w-4 h-4 text-[#0078D4]" />
                         Take a Break
                         <ChevronDown className={`w-4 h-4 text-[var(--text-secondary)] transition-transform ${breakMenuOpen ? 'rotate-180' : ''}`} />
                       </button>
@@ -495,7 +493,7 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
                                 className="w-full px-3 py-2.5 rounded-[10px] hover:bg-[var(--bg-hover)] flex items-center justify-between gap-2 text-left cursor-pointer transition-colors"
                               >
                                 <span className="flex items-center gap-2.5 text-[13px] font-semibold text-[var(--text-primary)]">
-                                  <Icon className="w-4 h-4 text-[#DB1577]" />
+                                  <Icon className="w-4 h-4 text-[#0078D4]" />
                                   {brk.name}
                                 </span>
                                 <span className="text-[11px] font-mono font-semibold text-[var(--text-secondary)]">
@@ -518,7 +516,7 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
                   <button
                     type="button"
                     onClick={() => setMobileMapOpen((v) => !v)}
-                    className="text-[12px] font-bold text-[#DB1577] cursor-pointer"
+                    className="text-[12px] font-bold text-[#0078D4] cursor-pointer"
                   >
                     {mobileMapOpen ? 'Hide map' : 'Show map'}
                   </button>
@@ -753,7 +751,7 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
         {activeTab === 'kiosk' && canManage && (
           <div className="max-w-lg mx-auto bg-[var(--bg-card)] border border-[var(--border-primary)] rounded-[20px] p-7 space-y-5 shadow-[var(--shadow-card)]">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-[12px] bg-[#FDF0F6] text-[#DB1577] flex items-center justify-center">
+              <div className="w-11 h-11 rounded-[8px] bg-[#EBF3FC] text-[#0078D4] flex items-center justify-center">
                 <User className="w-5 h-5" />
               </div>
               <div>
@@ -777,7 +775,7 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
               type="button"
               onClick={handleKioskPunch}
               className="w-full h-[52px] rounded-[14px] text-white font-bold text-[15px] flex items-center justify-center gap-2 cursor-pointer hover:brightness-105 transition-all"
-              style={{ background: 'linear-gradient(110deg, #DB1577 0%, #FF601B 100%)' }}
+              style={{ background: '#0078D4' }}
             >
               <ShieldCheck className="w-5 h-5" /> Record Kiosk Punch
             </button>
@@ -800,7 +798,7 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
                   onClick={() => setSettingsSub(s.id)}
                   className={`px-4 py-2 rounded-[10px] text-[13px] font-bold border transition-colors cursor-pointer ${
                     settingsSub === s.id
-                      ? 'bg-[#DB1577] border-[#DB1577] text-white'
+                      ? 'bg-[#0078D4] border-[#0078D4] text-white'
                       : 'bg-[var(--bg-card)] border-[var(--border-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
@@ -839,7 +837,7 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
                       <option>ZKTeco TCP/IP</option><option>Suprema BioStar API</option><option>Hikvision ISAPI Webhook</option><option>Matrix COSEC SDK</option>
                     </select>
                   </div>
-                  <button type="submit" className="h-[38px] px-4 rounded-[10px] bg-[#DB1577] text-white font-bold flex items-center gap-1.5 cursor-pointer"><Plus className="w-4 h-4" /> Add Device</button>
+                  <button type="submit" className="h-[38px] px-4 rounded-[10px] bg-[#0078D4] text-white font-bold flex items-center gap-1.5 cursor-pointer"><Plus className="w-4 h-4" /> Add Device</button>
                 </form>
 
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -847,10 +845,10 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
                     <div key={dev.id} className="bg-[var(--bg-card)] border border-[var(--border-primary)] rounded-[16px] p-5 flex items-center justify-between gap-3">
                       <div>
                         <div className="font-bold text-[15px] text-[var(--text-primary)] flex items-center gap-2">
-                          <Fingerprint className="w-4 h-4 text-[#DB1577]" /> {dev.name}
+                          <Fingerprint className="w-4 h-4 text-[#0078D4]" /> {dev.name}
                         </div>
                         <div className="text-[12px] text-[var(--text-secondary)] mt-1">{dev.protocol} · {dev.ip_address}</div>
-                        <div className="text-[12px] text-[#DB1577] mt-1.5 font-semibold">
+                        <div className="text-[12px] text-[#0078D4] mt-1.5 font-semibold">
                           Punches: {dev.total_punches} · Sync: {dev.last_sync}
                         </div>
                       </div>
@@ -866,7 +864,7 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
             {settingsSub === 'overtime' && (
               <div className="bg-[var(--bg-card)] border border-[var(--border-primary)] rounded-[16px] overflow-hidden">
                 <div className="px-6 py-4 border-b border-[var(--border-primary)] font-bold text-[15px] text-[var(--text-primary)] flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-[#DB1577]" /> Overtime &amp; Extra Hours Summary
+                  <Clock className="w-4 h-4 text-[#0078D4]" /> Overtime &amp; Extra Hours Summary
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-[13.5px]">
@@ -880,7 +878,7 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
                           <td className="px-4 py-3 text-[var(--text-secondary)]">{a.country_code}</td>
                           <td className="px-4 py-3 text-[var(--text-secondary)]">{formatDateRow(a.check_in)}</td>
                           <td className="px-4 py-3 text-[var(--text-primary)] tabular-nums">{Number(a.worked_hours || 0).toFixed(2)} hrs</td>
-                          <td className="px-6 py-3 font-bold text-[#DB1577] tabular-nums">+{Number(a.overtime_hours || 0).toFixed(2)} hrs</td>
+                          <td className="px-6 py-3 font-bold text-[#0078D4] tabular-nums">+{Number(a.overtime_hours || 0).toFixed(2)} hrs</td>
                         </tr>
                       ))}
                     </tbody>
@@ -924,7 +922,7 @@ export default function AttendanceDevicesModule({ data, refresh, notify, current
                 type="button"
                 disabled={!exceptionText.trim() || submitting}
                 onClick={() => submitPunch(pendingAction, pendingBreak, exceptionText.trim())}
-                className="px-4 py-2 rounded-[10px] bg-[#DB1577] text-white text-[13px] font-bold disabled:opacity-50 cursor-pointer"
+                className="px-4 py-2 rounded-[10px] bg-[#0078D4] text-white text-[13px] font-bold disabled:opacity-50 cursor-pointer"
               >
                 Submit Exception &amp; Proceed
               </button>

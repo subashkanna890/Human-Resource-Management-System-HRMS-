@@ -7,7 +7,7 @@ function Avatar({ person, size }) {
   return person.avatar_url ? (
     <img src={person.avatar_url} alt="" className={`${size} rounded-full object-cover border-2 border-[var(--bg)] shadow-[var(--shadow-hover)]`} />
   ) : (
-    <span className={`${size} rounded-full bg-[#D4147A] text-white font-extrabold flex items-center justify-center border-2 border-[var(--bg)] shadow-[var(--shadow-hover)]`}>
+    <span className={`${size} rounded-full bg-[#0078D4] text-white font-extrabold flex items-center justify-center border-2 border-[var(--bg)] shadow-[var(--shadow-hover)]`}>
       {(person.name || '?').charAt(0).toUpperCase()}
     </span>
   );
@@ -57,7 +57,7 @@ export default function OrgChart({ employees, onOpen }) {
               </button>
               {team > 0 && (
                 <button type="button" onClick={() => toggle(depth, e.id)}
-                  className={`w-full min-h-[36px] py-2 text-[12px] font-extrabold cursor-pointer transition-colors ${open ? 'bg-[#D4147A] text-white' : 'bg-[var(--bg-soft)] text-[var(--brand-magenta)] hover:bg-[var(--brand-magenta-soft)]'}`}>
+                  className={`w-full min-h-[36px] py-2 text-[12px] font-extrabold cursor-pointer transition-colors ${open ? 'bg-[#0078D4] text-white' : 'bg-[var(--bg-soft)] text-[var(--brand-magenta)] hover:bg-[var(--brand-magenta-soft)]'}`}>
                   {open ? '▾' : '▸'} {team} {team === 1 ? 'person' : 'people'}
                 </button>
               )}

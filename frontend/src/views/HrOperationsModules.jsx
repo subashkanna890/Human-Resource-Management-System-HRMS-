@@ -106,7 +106,7 @@ export default function HrOperationsModules({ activeApp, data, refresh, notify }
                   <td className="p-4 flex gap-2">
                     {x.state === 'reported' && (
                       <>
-                        <button onClick={async () => { await api.updateExpenseState(x.id, 'approved'); notify('Expense approved'); refresh(); }} className="px-3 py-1 bg-[#D4147A] hover:bg-[#B51067] text-white font-semibold rounded text-xs font-semibold">Approve</button>
+                        <button onClick={async () => { await api.updateExpenseState(x.id, 'approved'); notify('Expense approved'); refresh(); }} className="px-3 py-1 bg-[#0078D4] hover:bg-[#106EBE] text-white font-semibold rounded text-xs font-semibold">Approve</button>
                         <button onClick={async () => { await api.updateExpenseState(x.id, 'refused'); notify('Expense refused'); refresh(); }} className="px-3 py-1 bg-rose-600 text-white rounded text-xs font-semibold">Refuse</button>
                       </>
                     )}
@@ -441,8 +441,8 @@ export default function HrOperationsModules({ activeApp, data, refresh, notify }
                 key={tb.id}
                 type="button"
                 onClick={() => setCompanyTab(tb.id)}
-                className={`pb-2.5 border-b-2 transition cursor-pointer ${
-                  companyTab === tb.id ? 'border-[var(--brand-magenta)] text-slate-900 font-semibold' : 'border-transparent text-slate-500 hover:text-slate-800'
+                className={`ax-tab pb-2.5 ${
+                  companyTab === tb.id ? 'active' : ''
                 }`}
               >
                 {tb.label}

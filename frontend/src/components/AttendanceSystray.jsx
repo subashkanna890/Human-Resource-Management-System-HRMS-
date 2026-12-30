@@ -164,12 +164,12 @@ export default function AttendanceSystray({ user, data, refresh, notify, navigat
         type="button"
         aria-label="Attendance status"
         onClick={() => setOpen((o) => !o)}
-        className="min-w-[44px] min-h-[44px] px-2 rounded-full hover:bg-[var(--bg-hover)] flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+        className="min-w-[40px] min-h-[40px] px-2 rounded-[4px] hover:bg-white/15 flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
         title={statusBadge.label}
       >
         <span
-          className={`w-3 h-3 rounded-full ring-2 ring-[var(--bg-header)] ${
-            isOnBreak ? 'bg-[#FF601B] animate-pulse' : isCheckedIn ? 'bg-[#16A34A]' : 'bg-[#DC2626]'
+          className={`w-3 h-3 rounded-full ring-2 ring-white/80 ${
+            isOnBreak ? 'bg-[#0078D4] animate-pulse' : isCheckedIn ? 'bg-[#16A34A]' : 'bg-[#DC2626]'
           }`}
         />
       </button>
@@ -211,14 +211,14 @@ export default function AttendanceSystray({ user, data, refresh, notify, navigat
               <button
                 type="button"
                 onClick={() => setTab('attendance')}
-                className={`pb-2 border-b-2 cursor-pointer transition-colors ${tab === 'attendance' ? 'border-[#DB1577] text-[#DB1577]' : 'border-transparent text-[var(--text-secondary)]'}`}
+                className={`ax-tab pb-2 ${tab === 'attendance' ? 'active' : ''}`}
               >
                 Attendance
               </button>
               <button
                 type="button"
                 onClick={() => setTab('timesheets')}
-                className={`pb-2 border-b-2 cursor-pointer transition-colors ${tab === 'timesheets' ? 'border-[#DB1577] text-[#DB1577]' : 'border-transparent text-[var(--text-secondary)]'}`}
+                className={`ax-tab pb-2 ${tab === 'timesheets' ? 'active' : ''}`}
               >
                 Timesheets
               </button>
@@ -238,7 +238,7 @@ export default function AttendanceSystray({ user, data, refresh, notify, navigat
                     <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
                       {isOnBreak ? 'Break' : 'Worked'}
                     </div>
-                    <div className={`text-[15px] font-bold tabular-nums ${isOnBreak ? 'text-[#FF601B]' : 'text-[var(--text-primary)]'}`}>
+                    <div className={`text-[15px] font-bold tabular-nums ${isOnBreak ? 'text-[#0078D4]' : 'text-[var(--text-primary)]'}`}>
                       {isOnBreak ? formatDurationHMS(breakElapsedSecs) : formatDurationHMS(todaySummary.totalSecondsToday)}
                     </div>
                   </div>
@@ -247,7 +247,7 @@ export default function AttendanceSystray({ user, data, refresh, notify, navigat
                 {/* Compact Location Summary */}
                 <div className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-[12px] bg-[var(--bg-secondary)] border border-[var(--border-primary)] text-[12px]">
                   <span className="flex items-center gap-2 min-w-0 text-[var(--text-primary)]">
-                    <MapPin className="w-4 h-4 text-[#DB1577] shrink-0" />
+                    <MapPin className="w-4 h-4 text-[#0078D4] shrink-0" />
                     <span className="truncate">
                       {locSummary?.ok
                         ? (geofence.office || locSummary.loc.address)
@@ -261,7 +261,7 @@ export default function AttendanceSystray({ user, data, refresh, notify, navigat
                         setOpen(false);
                         navigateTo('attendance');
                       }}
-                      className="text-[#DB1577] font-bold whitespace-nowrap shrink-0 hover:underline cursor-pointer"
+                      className="text-[#0078D4] font-bold whitespace-nowrap shrink-0 hover:underline cursor-pointer"
                     >
                       View Map
                     </button>
@@ -286,7 +286,7 @@ export default function AttendanceSystray({ user, data, refresh, notify, navigat
                     disabled={submitting}
                     onClick={() => executePunch('shift')}
                     className="w-full h-[48px] rounded-[12px] text-white font-bold text-[14px] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 hover:brightness-105 transition-all"
-                    style={{ background: 'linear-gradient(110deg, #DB1577 0%, #FF601B 100%)' }}
+                    style={{ background: '#0078D4' }}
                   >
                     {isCheckedIn ? <LogOut className="w-4 h-4" /> : <LogIn className="w-4 h-4" />}
                     {submitting ? 'Processing…' : isCheckedIn ? 'Check out' : 'Check in'}
@@ -301,7 +301,7 @@ export default function AttendanceSystray({ user, data, refresh, notify, navigat
                       onClick={() => setBreakMenuOpen((v) => !v)}
                       className="w-full h-[40px] rounded-[10px] border border-[var(--border-primary)] bg-[var(--bg-card)] hover:bg-[var(--bg-hover)] text-[13px] font-semibold text-[var(--text-primary)] flex items-center justify-center gap-2 cursor-pointer"
                     >
-                      <Coffee className="w-4 h-4 text-[#FF601B]" />
+                      <Coffee className="w-4 h-4 text-[#0078D4]" />
                       Take a Break
                       <ChevronDown className={`w-4 h-4 text-[var(--text-secondary)] transition-transform ${breakMenuOpen ? 'rotate-180' : ''}`} />
                     </button>
@@ -317,7 +317,7 @@ export default function AttendanceSystray({ user, data, refresh, notify, navigat
                               className="w-full px-3 py-2 rounded-[8px] hover:bg-[var(--bg-card)] flex items-center justify-between text-[12.5px] font-semibold text-[var(--text-primary)] cursor-pointer"
                             >
                               <span className="flex items-center gap-2">
-                                <Icon className="w-3.5 h-3.5 text-[#DB1577]" /> {brk.name}
+                                <Icon className="w-3.5 h-3.5 text-[#0078D4]" /> {brk.name}
                               </span>
                               <span className="text-[11px] font-mono text-[var(--text-secondary)]">{brk.effective_minutes}m</span>
                             </button>
@@ -335,7 +335,7 @@ export default function AttendanceSystray({ user, data, refresh, notify, navigat
                       setOpen(false);
                       navigateTo('attendance');
                     }}
-                    className="w-full text-center text-[13px] font-bold text-[#DB1577] hover:underline pt-1 cursor-pointer"
+                    className="w-full text-center text-[13px] font-bold text-[#0078D4] hover:underline pt-1 cursor-pointer"
                   >
                     View My Attendance →
                   </button>
@@ -364,7 +364,7 @@ export default function AttendanceSystray({ user, data, refresh, notify, navigat
                   <label className="font-semibold text-[var(--text-secondary)] block mb-1">Hours</label>
                   <input type="number" step="0.5" min="0.25" value={tsForm.unit_amount} onChange={(e) => setTsForm({ ...tsForm, unit_amount: Number(e.target.value) })} className="w-full border border-[var(--border-primary)] rounded-[10px] px-3 py-2 bg-[var(--bg-input)] text-[var(--text-primary)]" />
                 </div>
-                <button type="submit" className="w-full h-[42px] bg-[#DB1577] hover:bg-[#BE1266] text-white font-bold rounded-[10px] cursor-pointer">
+                <button type="submit" className="w-full h-[42px] bg-[#0078D4] hover:bg-[#BE1266] text-white font-bold rounded-[10px] cursor-pointer">
                   Record Time
                 </button>
               </form>

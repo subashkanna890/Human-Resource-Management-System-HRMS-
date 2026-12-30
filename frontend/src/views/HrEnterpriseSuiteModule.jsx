@@ -1,11 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import {
   Award, CalendarClock, Gift, Headphones, Laptop, Megaphone,
-  Pin, Plus, Star, Trash2, CheckCircle2, Clock, Sparkles, Cake,
+  Pin, Plus, Star, Trash2, CheckCircle2, Clock,
 } from 'lucide-react';
 import { api } from '../api';
-import PageHeader from '../components/shell/PageHeader';
-import { Button, CollapsibleCard, EmptyState, Input, Tabs, Textarea } from '../components/ui';
 
 export default function HrEnterpriseSuiteModule({ section = 'appraisals', data, user, notify }) {
   const roleKey = user?.role_key || user?.dashboard_type || 'employee';
@@ -51,49 +49,34 @@ export default function HrEnterpriseSuiteModule({ section = 'appraisals', data, 
   const birthdays = employees.filter((e) => e.birthday && String(e.birthday).slice(5, 7) === thisMonth);
   const anniversaries = employees.filter((e) => e.contract_start && String(e.contract_start).slice(5, 7) === thisMonth);
 
-  const tabItems = [
-    { id: 'appraisals', label: 'Performance & Appraisals', icon: Award },
-    { id: 'shift_planning', label: 'Shift Planning', icon: CalendarClock },
-    { id: 'helpdesk_assets', label: 'Helpdesk & Assets', icon: Headphones },
-    { id: 'announcements', label: 'Announcements & Events', icon: Megaphone },
-  ];
-
-  const pageTitle =
-    tab === 'announcements'
-      ? 'Announcements'
-      : tab === 'appraisals'
-        ? 'Performance & Appraisals'
-        : tab === 'shift_planning'
-          ? 'Shift Planning'
-          : 'Helpdesk & Assets';
-
   return (
-    <div className="flex-1 h-full min-h-0 overflow-y-auto nx-scroll bg-[var(--bg-page,#F5F5F5)]">
-      <div className="max-w-[1000px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 space-y-5">
-        <PageHeader
-          title={pageTitle}
-          quickActions={
-            tab === 'announcements'
-              ? [
-                  {
-                    icon: Megaphone,
-                    label: `${announcements.length} Notices`,
-                    sub: 'Company updates',
-                    onClick: () => document.getElementById('new-announcement-title')?.focus(),
-                  },
-                  {
-                    icon: Cake,
-                    label: `${birthdays.length} Birthdays`,
-                    sub: 'This month',
-                    onClick: () => document.getElementById('card-birthdays')?.scrollIntoView({ behavior: 'smooth' }),
-                  },
-                ]
-              : []
-          }
-          tabs={<Tabs items={tabItems} activeId={tab} onChange={setTab} />}
-        />
+    <div className="flex-1 h-full min-h-0 flex flex-col overflow-hidden bg-[var(--bg-primary)]">
+      {/* Sub-navigation */}
+      <div className="bg-[var(--bg-card)] border-b border-[var(--border-primary)] px-4 sm:px-6 shrink-0">
+        <div className="flex items-center gap-6 overflow-x-auto no-scrollbar">
+          {[
+            { id: 'appraisals', label: 'Performance & Appraisals', icon: Award },
+            { id: 'shift_planning', label: 'Shift Planning', icon: CalendarClock },
+            { id: 'helpdesk_assets', label: 'Helpdesk & Assets', icon: Headphones },
+            { id: 'announcements', label: 'Announcements & Events', icon: Megaphone },
+          ].map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => setTab(m.id)}
+              className={`ax-tab py-3.5 inline-flex items-center gap-2 text-[13.5px] whitespace-nowrap ${
+                tab === m.id ? 'active' : ''
+              }`}
+            >
+              <m.icon className="w-4 h-4" />
+              {m.label}
+            </button>
+          ))}
+        </div>
+      </div>
 
-        <div className="space-y-4">
+      <div className="flex-1 min-h-0 overflow-y-auto nx-scroll p-4 sm:p-6">
+        <div className="max-w-[1280px] mx-auto space-y-5">
           {/* 1. PERFORMANCE & APPRAISALS */}
           {tab === 'appraisals' && (
             <>
@@ -128,7 +111,7 @@ export default function HrEnterpriseSuiteModule({ section = 'appraisals', data, 
                   <label className="text-[12px] font-semibold text-[var(--text-secondary)] block mb-1">Progress ({appForm.progress}%)</label>
                   <input type="range" min="0" max="100" value={appForm.progress} onChange={(e) => setAppForm({ ...appForm, progress: Number(e.target.value) })} className="w-full accent-[#0078D4]" />
                 </div>
-                <button type="submit" className="h-[38px] px-4 rounded-[10px] bg-[#0078D4] hover:bg-[#106EBE] text-white font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer">
+                <button type="submit" className="h-[38px] px-4 rounded-[10px] bg-[#0078D4] hover:bg-[#BE1266] text-white font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer">
                   <Plus className="w-4 h-4" /> Add Goal
                 </button>
               </form>
@@ -213,7 +196,7 @@ export default function HrEnterpriseSuiteModule({ section = 'appraisals', data, 
                     <label className="text-[12px] font-semibold text-[var(--text-secondary)] block mb-1">End</label>
                     <input type="time" value={shiftForm.end_time} onChange={(e) => setShiftForm({ ...shiftForm, end_time: e.target.value })} className="w-full px-3 py-2 rounded-[10px] border border-[var(--border-primary)] bg-[var(--bg-input)] text-[var(--text-primary)]" />
                   </div>
-                  <button type="submit" className="h-[38px] px-4 rounded-[10px] bg-[#0078D4] hover:bg-[#106EBE] text-white font-bold cursor-pointer">
+                  <button type="submit" className="h-[38px] px-4 rounded-[10px] bg-[#0078D4] hover:bg-[#BE1266] text-white font-bold cursor-pointer">
                     Assign
                   </button>
                 </form>
@@ -251,10 +234,10 @@ export default function HrEnterpriseSuiteModule({ section = 'appraisals', data, 
           {tab === 'helpdesk_assets' && (
             <div className="space-y-4">
               <div className="flex gap-2">
-                <button type="button" onClick={() => setSubAssetTab('tickets')} className={`px-4 py-2 rounded-[10px] text-[13px] font-bold border cursor-pointer inline-flex items-center gap-2 ${subAssetTab === 'tickets' ? 'bg-[#0078D4] border-[#0078D4] text-white' : 'bg-[var(--bg-card)] border-[var(--border-primary)] text-[var(--text-secondary)]'}`}>
+                <button type="button" onClick={() => setSubAssetTab('tickets')} className={`ax-tab px-2 py-1.5 text-[13px] inline-flex items-center gap-2 ${subAssetTab === 'tickets' ? 'active' : ''}`}>
                   <Headphones className="w-4 h-4" /> HR Helpdesk ({tickets.length})
                 </button>
-                <button type="button" onClick={() => setSubAssetTab('assets')} className={`px-4 py-2 rounded-[10px] text-[13px] font-bold border cursor-pointer inline-flex items-center gap-2 ${subAssetTab === 'assets' ? 'bg-[#0078D4] border-[#0078D4] text-white' : 'bg-[var(--bg-card)] border-[var(--border-primary)] text-[var(--text-secondary)]'}`}>
+                <button type="button" onClick={() => setSubAssetTab('assets')} className={`ax-tab px-2 py-1.5 text-[13px] inline-flex items-center gap-2 ${subAssetTab === 'assets' ? 'active' : ''}`}>
                   <Laptop className="w-4 h-4" /> Assets &amp; Equipment ({assets.length})
                 </button>
               </div>
@@ -345,17 +328,11 @@ export default function HrEnterpriseSuiteModule({ section = 'appraisals', data, 
             </div>
           )}
 
-          {/* 4. ANNOUNCEMENTS & EVENTS (Single-column stacked Fluent cards) */}
+          {/* 4. ANNOUNCEMENTS & EVENTS */}
           {tab === 'announcements' && (
-            <div className="space-y-4">
-              {/* Card 1: New announcement */}
-              <CollapsibleCard
-                icon={Megaphone}
-                title="New announcement"
-                description="Share company updates, HR policy notices, or upcoming events with your team."
-                defaultOpen
-              >
-                {canManage ? (
+            <div className="grid lg:grid-cols-3 gap-5">
+              <div className="lg:col-span-2 space-y-4">
+                {canManage && (
                   <form
                     onSubmit={async (e) => {
                       e.preventDefault();
@@ -364,147 +341,63 @@ export default function HrEnterpriseSuiteModule({ section = 'appraisals', data, 
                       notify('Announcement published');
                       loadAll();
                     }}
-                    className="space-y-3 pt-2"
+                    className="bg-[var(--bg-card)] border border-[var(--border-primary)] rounded-[16px] p-5 space-y-3 text-[13px]"
                   >
-                    <div>
-                      <label htmlFor="new-announcement-title" className="block text-[13px] font-semibold text-[var(--ink)] mb-1">
-                        Title
+                    <input required value={noticeForm.title} onChange={(e) => setNoticeForm({ ...noticeForm, title: e.target.value })} placeholder="Announcement title…" className="w-full px-3 py-2 rounded-[10px] border border-[var(--border-primary)] bg-[var(--bg-input)] text-[var(--text-primary)] font-semibold" />
+                    <textarea required rows={2} value={noticeForm.message} onChange={(e) => setNoticeForm({ ...noticeForm, message: e.target.value })} placeholder="Write company update or HR policy notice…" className="w-full px-3 py-2 rounded-[10px] border border-[var(--border-primary)] bg-[var(--bg-input)] text-[var(--text-primary)]" />
+                    <div className="flex items-center justify-between">
+                      <label className="inline-flex items-center gap-2 text-[var(--text-secondary)] cursor-pointer">
+                        <input type="checkbox" checked={noticeForm.pinned} onChange={(e) => setNoticeForm({ ...noticeForm, pinned: e.target.checked })} className="accent-[#0078D4]" /> Pin notice
                       </label>
-                      <Input
-                        id="new-announcement-title"
-                        required
-                        value={noticeForm.title}
-                        onChange={(e) => setNoticeForm({ ...noticeForm, title: e.target.value })}
-                        placeholder="Announcement title"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="new-announcement-message" className="block text-[13px] font-semibold text-[var(--ink)] mb-1">
-                        Message
-                      </label>
-                      <Textarea
-                        id="new-announcement-message"
-                        required
-                        rows={3}
-                        value={noticeForm.message}
-                        onChange={(e) => setNoticeForm({ ...noticeForm, message: e.target.value })}
-                        placeholder="Write company update or HR policy notice…"
-                      />
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                      <label className="inline-flex items-center gap-2 text-[13px] text-[var(--text-muted)] cursor-pointer select-none">
-                        <input
-                          type="checkbox"
-                          checked={noticeForm.pinned}
-                          onChange={(e) => setNoticeForm({ ...noticeForm, pinned: e.target.checked })}
-                          className="w-4 h-4 accent-[#0078D4] rounded-[2px]"
-                        />
-                        Pin this announcement to the top
-                      </label>
-                      <Button type="submit" variant="primary">
-                        Post
-                      </Button>
+                      <button type="submit" className="px-4 py-2 rounded-[10px] bg-[#0078D4] text-white font-bold cursor-pointer">Post Announcement</button>
                     </div>
                   </form>
-                ) : (
-                  <p className="text-[13px] text-[var(--text-muted)] pt-2">
-                    Only HR administrators and managers can post new company announcements.
-                  </p>
                 )}
-              </CollapsibleCard>
 
-              {/* Card 2: Announcement list */}
-              <CollapsibleCard
-                icon={Pin}
-                title="Announcement list"
-                description={`${announcements.length} published ${announcements.length === 1 ? 'announcement' : 'announcements'}`}
-                defaultOpen
-              >
                 {announcements.length === 0 ? (
-                  <EmptyState
-                    icon={Megaphone}
-                    title="No announcements yet"
-                    description="Company updates and HR policy notices posted above will appear here."
-                  />
-                ) : (
-                  <div className="divide-y divide-[var(--border)] pt-1">
-                    {announcements.map((an) => (
-                      <div key={an.id} className="py-3.5 first:pt-2 last:pb-1 space-y-1.5">
-                        <div className="flex items-start justify-between gap-3">
-                          <h4 className="font-semibold text-[15px] text-[var(--ink)] flex items-center gap-2">
-                            {an.pinned && <Pin className="w-4 h-4 text-[#0078D4] shrink-0" strokeWidth={1.75} />}
-                            {an.title}
-                          </h4>
-                          {canManage && (
-                            <button
-                              type="button"
-                              onClick={async () => { await api.deleteAnnouncement(an.id); loadAll(); }}
-                              aria-label="Delete announcement"
-                              className="p-1 rounded-[4px] text-[var(--text-muted)] hover:text-[#C42B1C] hover:bg-[var(--bg-soft)] cursor-pointer transition-colors"
-                            >
-                              <Trash2 className="w-4 h-4" strokeWidth={1.75} />
-                            </button>
-                          )}
-                        </div>
-                        <p className="text-[14px] text-[var(--text-muted)] leading-relaxed">{an.message}</p>
-                        <div className="text-[12px] text-[var(--text-muted)]">{an.author} · {an.created_at}</div>
-                      </div>
-                    ))}
+                  <div className="bg-[var(--bg-card)] border border-[var(--border-primary)] rounded-[16px] p-8 text-center text-[13.5px] text-[var(--text-secondary)]">
+                    No company announcements posted yet.
                   </div>
-                )}
-              </CollapsibleCard>
-
-              {/* Card 3: This month's birthdays */}
-              <div id="card-birthdays">
-                <CollapsibleCard
-                  icon={Gift}
-                  title="This month's birthdays"
-                  description="Celebrate colleagues born this month."
-                  defaultOpen
-                >
-                  {birthdays.length === 0 ? (
-                    <EmptyState
-                      icon={Gift}
-                      title="No birthdays this month"
-                      description="Employee birthdays for the current month will appear automatically."
-                    />
-                  ) : (
-                    <div className="divide-y divide-[var(--border)] pt-1">
-                      {birthdays.map((b) => (
-                        <div key={b.id} className="py-2.5 flex items-center justify-between text-[14px]">
-                          <span className="font-semibold text-[var(--ink)]">{b.name}</span>
-                          <span className="font-mono text-[13px] text-[var(--text-muted)]">{String(b.birthday).slice(5)}</span>
-                        </div>
-                      ))}
+                ) : announcements.map((an) => (
+                  <div key={an.id} className="bg-[var(--bg-card)] border border-[var(--border-primary)] rounded-[16px] p-5 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <h4 className="font-bold text-[15px] text-[var(--text-primary)] flex items-center gap-2">
+                        {an.pinned && <Pin className="w-4 h-4 text-[#0078D4]" />} {an.title}
+                      </h4>
+                      {canManage && (
+                        <button type="button" onClick={async () => { await api.deleteAnnouncement(an.id); loadAll(); }} className="text-[var(--text-secondary)] hover:text-[#DC2626] cursor-pointer"><Trash2 className="w-4 h-4" /></button>
+                      )}
                     </div>
-                  )}
-                </CollapsibleCard>
+                    <p className="text-[13.5px] text-[var(--text-secondary)] leading-relaxed">{an.message}</p>
+                    <div className="text-[11.5px] text-[var(--text-muted)]">{an.author} · {an.created_at}</div>
+                  </div>
+                ))}
               </div>
 
-              {/* Card 4: Work anniversaries */}
-              <CollapsibleCard
-                icon={Sparkles}
-                title="Work anniversaries"
-                description="Recognize team milestones and years of service."
-                defaultOpen
-              >
-                {anniversaries.length === 0 ? (
-                  <EmptyState
-                    icon={Award}
-                    title="No work anniversaries this month"
-                    description="Upcoming milestones based on employee start dates will appear here."
-                  />
-                ) : (
-                  <div className="divide-y divide-[var(--border)] pt-1">
-                    {anniversaries.map((a) => (
-                      <div key={a.id} className="py-2.5 flex items-center justify-between text-[14px]">
-                        <span className="font-semibold text-[var(--ink)]">{a.name}</span>
-                        <span className="font-mono text-[13px] text-[var(--text-muted)]">Since {String(a.contract_start).slice(0, 4)}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CollapsibleCard>
+              <div className="space-y-4">
+                <div className="bg-[var(--bg-card)] border border-[var(--border-primary)] rounded-[16px] p-5 space-y-3">
+                  <h4 className="font-bold text-[15px] text-[var(--text-primary)] flex items-center gap-2"><Gift className="w-4 h-4 text-[#0078D4]" /> This Month&apos;s Birthdays</h4>
+                  {birthdays.length === 0 ? (
+                    <div className="text-[12.5px] text-[var(--text-secondary)]">No birthdays this month.</div>
+                  ) : birthdays.map((b) => (
+                    <div key={b.id} className="flex justify-between text-[13px]">
+                      <span className="font-semibold text-[var(--text-primary)]">{b.name}</span>
+                      <span className="font-mono text-[var(--text-secondary)]">{String(b.birthday).slice(5)}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="bg-[var(--bg-card)] border border-[var(--border-primary)] rounded-[16px] p-5 space-y-3">
+                  <h4 className="font-bold text-[15px] text-[var(--text-primary)] flex items-center gap-2"><Award className="w-4 h-4 text-[#0078D4]" /> Work Anniversaries</h4>
+                  {anniversaries.length === 0 ? (
+                    <div className="text-[12.5px] text-[var(--text-secondary)]">No work anniversaries this month.</div>
+                  ) : anniversaries.map((a) => (
+                    <div key={a.id} className="flex justify-between text-[13px]">
+                      <span className="font-semibold text-[var(--text-primary)]">{a.name}</span>
+                      <span className="font-mono text-[var(--text-secondary)]">Since {String(a.contract_start).slice(0, 4)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           )}
         </div>

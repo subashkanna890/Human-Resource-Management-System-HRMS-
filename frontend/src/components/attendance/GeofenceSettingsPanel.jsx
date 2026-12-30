@@ -68,7 +68,7 @@ export default function GeofenceSettingsPanel({ data, refresh, notify }) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-[16px] font-bold text-[var(--text-primary)] flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-[#DB1577]" /> Location &amp; Geofencing Policy
+              <MapPin className="w-4 h-4 text-[#0078D4]" /> Location &amp; Geofencing Policy
             </h3>
             <p className="text-[13px] text-[var(--text-secondary)] mt-0.5">
               Configure GPS verification, approved office boundaries, and exception rules.
@@ -78,7 +78,7 @@ export default function GeofenceSettingsPanel({ data, refresh, notify }) {
             type="button"
             disabled={saving}
             onClick={handleSave}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-[10px] text-[13px] font-bold text-white bg-[#DB1577] hover:bg-[#BE1266] transition-colors cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-[10px] text-[13px] font-bold text-white bg-[#0078D4] hover:bg-[#BE1266] transition-colors cursor-pointer disabled:opacity-60"
           >
             <Save className="w-4 h-4" /> {saving ? 'Saving…' : 'Save Settings'}
           </button>
@@ -99,7 +99,7 @@ export default function GeofenceSettingsPanel({ data, refresh, notify }) {
                 type="checkbox"
                 checked={Boolean(cfg[key])}
                 onChange={(e) => setCfg({ ...cfg, [key]: e.target.checked })}
-                className="w-4 h-4 accent-[#DB1577]"
+                className="w-4 h-4 accent-[#0078D4]"
               />
               <span className="font-semibold text-[var(--text-primary)]">{label}</span>
             </label>
@@ -165,7 +165,7 @@ export default function GeofenceSettingsPanel({ data, refresh, notify }) {
             <button
               type="button"
               onClick={addOffice}
-              className="h-[38px] px-3 rounded-[10px] bg-[var(--bg-secondary)] border border-[var(--border-primary)] text-[var(--text-primary)] hover:border-[#DB1577] cursor-pointer flex items-center"
+              className="h-[38px] px-3 rounded-[10px] bg-[var(--bg-secondary)] border border-[var(--border-primary)] text-[var(--text-primary)] hover:border-[#0078D4] cursor-pointer flex items-center"
               title="Add office"
             >
               <Plus className="w-4 h-4" />

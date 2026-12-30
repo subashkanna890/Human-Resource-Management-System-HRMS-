@@ -574,7 +574,7 @@ export default function PayrollProcessingTab({
 
   const renderPrimaryActions = (r) => {
     const secBtn = 'px-2 py-1 rounded border border-slate-200 text-[11px] font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap cursor-pointer inline-flex items-center gap-1';
-    const priBtn = 'inline-flex items-center gap-1 px-2 py-1 rounded bg-[#D4147A] hover:bg-[#B51067] text-white text-[11px] font-semibold whitespace-nowrap cursor-pointer';
+    const priBtn = 'inline-flex items-center gap-1 px-2 py-1 rounded bg-[#0078D4] hover:bg-[#106EBE] text-white text-[11px] font-semibold whitespace-nowrap cursor-pointer';
     if (r.status === 'draft') {
       return (
         <>
@@ -863,7 +863,7 @@ export default function PayrollProcessingTab({
                     setShowRunModal(true);
                   }}
                   disabled={periods.length === 0}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#D4147A] hover:bg-[#B51067] disabled:opacity-50 text-white text-xs font-semibold shadow-xs transition cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0078D4] hover:bg-[#106EBE] disabled:opacity-50 text-white text-xs font-semibold shadow-xs transition cursor-pointer whitespace-nowrap"
                 >
                   <Calculator className="w-3.5 h-3.5" /> Create Payroll Run
                 </button>
@@ -955,7 +955,7 @@ export default function PayrollProcessingTab({
               dotCls = 'bg-emerald-600 text-white';
             } else if (isActiveProcessing) {
               pillCls = 'bg-[var(--bg-soft)] border-[var(--brand-magenta)] text-[var(--brand-magenta)] font-semibold';
-              dotCls = 'bg-[#D4147A] text-white';
+              dotCls = 'bg-[#0078D4] text-white';
             }
 
             return (
@@ -1023,7 +1023,7 @@ export default function PayrollProcessingTab({
           {canCreate && (
             <button
               onClick={() => { setPeriodError(''); setShowPeriodModal(true); }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0078D4] hover:bg-[#106EBE] text-white text-xs font-semibold cursor-pointer"
             >
               <CalendarPlus className="w-3.5 h-3.5" /> Create Payroll Period
             </button>
@@ -1126,7 +1126,7 @@ export default function PayrollProcessingTab({
                 {canCreate && (
                   <button
                     onClick={() => setShowRunModal(true)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#0078D4] hover:bg-[#106EBE] text-white text-xs font-semibold cursor-pointer"
                   >
                     <Calculator className="w-3.5 h-3.5" /> Create Payroll Run
                   </button>
@@ -1137,20 +1137,20 @@ export default function PayrollProcessingTab({
             <>
               {/* Desktop / Tablet Full Enterprise Table */}
               <div className="hidden md:block overflow-x-auto" ref={menuContainerRef}>
-                <table className="w-full text-xs text-left">
+                <table className="w-full text-[11.5px] text-left">
                   <thead className="bg-slate-50 text-slate-600 border-b border-slate-200 uppercase tracking-wider text-[10px]">
                     <tr>
-                      <th className="pl-4 pr-2.5 py-2.5 font-semibold whitespace-nowrap">Run Number</th>
-                      <th className="px-2.5 py-2.5 font-semibold whitespace-nowrap">Payroll Period</th>
-                      <th className="px-2.5 py-2.5 font-semibold whitespace-nowrap">Department</th>
-                      <th className="px-2.5 py-2.5 font-semibold text-center whitespace-nowrap">Employees</th>
-                      <th className="px-2.5 py-2.5 font-semibold text-right whitespace-nowrap">Gross Earnings</th>
-                      <th className="px-2.5 py-2.5 font-semibold text-right whitespace-nowrap">Deductions</th>
-                      <th className="px-2.5 py-2.5 font-semibold text-right whitespace-nowrap">Employer Cost</th>
-                      <th className="px-2.5 py-2.5 font-semibold text-right whitespace-nowrap">Net Payable</th>
-                      <th className="px-2.5 py-2.5 font-semibold whitespace-nowrap">Status</th>
-                      <th className="px-2.5 py-2.5 font-semibold whitespace-nowrap">Created</th>
-                      <th className="pl-2.5 pr-4 py-2.5 font-semibold text-right whitespace-nowrap">Actions</th>
+                      <th className="pl-2.5 pr-1.5 py-2.5 font-semibold leading-tight">Run<br />No.</th>
+                      <th className="px-1.5 py-2.5 font-semibold leading-tight">Period</th>
+                      <th className="px-1.5 py-2.5 font-semibold leading-tight">Dept.</th>
+                      <th className="px-1.5 py-2.5 font-semibold text-center leading-tight">Emp.</th>
+                      <th className="px-1.5 py-2.5 font-semibold text-right leading-tight">Gross</th>
+                      <th className="px-1.5 py-2.5 font-semibold text-right leading-tight">Deductions</th>
+                      <th className="px-1.5 py-2.5 font-semibold text-right leading-tight">Employer</th>
+                      <th className="px-1.5 py-2.5 font-semibold text-right leading-tight">Net Pay</th>
+                      <th className="px-1.5 py-2.5 font-semibold leading-tight">Status</th>
+                      <th className="px-1.5 py-2.5 font-semibold leading-tight">Created</th>
+                      <th className="pl-1.5 pr-2.5 py-2.5 font-semibold text-right leading-tight">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -1165,24 +1165,24 @@ export default function PayrollProcessingTab({
                             isFocused ? 'bg-[var(--bg-soft)]' : 'hover:bg-slate-50/80'
                           }`}
                         >
-                          <td className="pl-4 pr-2.5 py-2.5 whitespace-nowrap">
+                          <td className="pl-2.5 pr-1.5 py-2 leading-tight">
                             <button
                               onClick={(e) => { e.stopPropagation(); openRunDrawer(r); }}
-                              className="font-mono font-bold text-[var(--brand-magenta)] hover:underline cursor-pointer text-left"
+                              className="font-mono font-bold text-[var(--brand-link)] hover:underline cursor-pointer text-left text-[11px]"
                             >
                               {r.run_number}
                             </button>
                             {r.rejected_reason && (
-                              <div className="text-[10px] text-red-600 font-medium truncate max-w-[140px]">
+                              <div className="text-[10px] text-red-600 font-medium truncate max-w-[110px]">
                                 Returned: {r.rejected_reason}
                               </div>
                             )}
                           </td>
-                          <td className="px-2.5 py-2.5 whitespace-nowrap">
+                          <td className="px-1.5 py-2 leading-tight">
                             <div className="font-semibold text-slate-900">{r.period_name || '—'}</div>
-                            <div className="text-[11px] font-mono text-slate-400">{r.period_code}</div>
+                            <div className="text-[10.5px] font-mono text-slate-400">{r.period_code}</div>
                           </td>
-                          <td className="px-2.5 py-2.5 whitespace-nowrap">
+                          <td className="px-1.5 py-2 leading-tight">
                             <span className="font-medium text-slate-800">
                               {r.department_filter === 'ALL' ? 'All Depts' : r.department_filter}
                             </span>
@@ -1195,36 +1195,36 @@ export default function PayrollProcessingTab({
                               </div>
                             )}
                           </td>
-                          <td className="px-2.5 py-2.5 text-center whitespace-nowrap">
+                          <td className="px-1.5 py-2 text-center whitespace-nowrap">
                             <button
                               onClick={(e) => { e.stopPropagation(); openRunDrawer(r); }}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 hover:bg-[var(--bg-soft)] text-slate-800 hover:text-[var(--brand-magenta)] font-semibold tabular-nums cursor-pointer"
+                              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-slate-100 hover:bg-[var(--bg-soft)] text-slate-800 hover:text-[var(--brand-link)] font-semibold tabular-nums cursor-pointer text-[11px]"
                               title="Click to inspect included employees"
                             >
                               <Users className="w-3 h-3" /> {r.employee_count ?? 0}
                             </button>
                           </td>
-                          <td className="px-2.5 py-2.5 text-right tabular-nums font-medium text-slate-900 whitespace-nowrap">
+                          <td className="px-1.5 py-2 text-right tabular-nums font-medium text-slate-900 whitespace-nowrap">
                             {formatInr(r.total_gross)}
                           </td>
-                          <td className="px-2.5 py-2.5 text-right tabular-nums text-slate-600 whitespace-nowrap">
+                          <td className="px-1.5 py-2 text-right tabular-nums text-slate-600 whitespace-nowrap">
                             {formatInr(r.total_employee_deductions)}
                           </td>
-                          <td className="px-2.5 py-2.5 text-right tabular-nums text-slate-600 whitespace-nowrap">
+                          <td className="px-1.5 py-2 text-right tabular-nums text-slate-600 whitespace-nowrap">
                             {formatInr(r.total_employer_contributions)}
                           </td>
-                          <td className="px-2.5 py-2.5 text-right tabular-nums font-bold text-[var(--brand-magenta)] whitespace-nowrap">
+                          <td className="px-1.5 py-2 text-right tabular-nums font-bold text-[var(--brand-link)] whitespace-nowrap">
                             {formatInr(r.total_net_payable)}
                           </td>
-                          <td className="px-2.5 py-2.5 whitespace-nowrap">
-                            <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${statusMeta.cls}`}>
+                          <td className="px-1.5 py-2 whitespace-nowrap">
+                            <span className={`px-1.5 py-0.5 rounded-full text-[10.5px] font-semibold border whitespace-nowrap ${statusMeta.cls}`}>
                               {statusMeta.label}
                             </span>
                           </td>
-                          <td className="px-2.5 py-2.5 font-mono text-[11px] text-slate-500 whitespace-nowrap">
+                          <td className="px-1.5 py-2 font-mono text-[10.5px] text-slate-500 whitespace-nowrap">
                             {r.created_at ? String(r.created_at).slice(0, 10) : '—'}
                           </td>
-                          <td className="pl-2.5 pr-4 py-2.5 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                          <td className="pl-1.5 pr-2.5 py-2 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                             <div className="flex items-center justify-end gap-1 relative whitespace-nowrap">
                               {renderPrimaryActions(r)}
                               <button
@@ -1587,7 +1587,7 @@ export default function PayrollProcessingTab({
               <button type="button" onClick={() => setShowRunModal(false)} className="o_btn_secondary px-4 py-2 text-xs cursor-pointer">
                 Cancel
               </button>
-              <button type="submit" className="px-4 py-2 rounded-lg bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-semibold cursor-pointer">
+              <button type="submit" className="px-4 py-2 rounded-lg bg-[#0078D4] hover:bg-[#106EBE] text-white text-xs font-semibold cursor-pointer">
                 {runScope.autoCalculate ? 'Create & Calculate Preview' : 'Create Draft Run'}
               </button>
             </div>
@@ -1726,7 +1726,7 @@ export default function PayrollProcessingTab({
               <button type="button" onClick={() => setShowAdjModal(false)} className="o_btn_secondary px-4 py-2 text-xs cursor-pointer">
                 Cancel
               </button>
-              <button type="submit" className="px-4 py-2 rounded-lg bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-semibold cursor-pointer">
+              <button type="submit" className="px-4 py-2 rounded-lg bg-[#0078D4] hover:bg-[#106EBE] text-white text-xs font-semibold cursor-pointer">
                 Save Adjustment
               </button>
             </div>
@@ -1883,7 +1883,7 @@ export default function PayrollProcessingTab({
               <button type="button" onClick={() => setShowPeriodModal(false)} className="o_btn_secondary px-4 py-2 text-xs cursor-pointer">
                 Cancel
               </button>
-              <button type="submit" className="px-4 py-2 rounded-lg bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-semibold cursor-pointer">
+              <button type="submit" className="px-4 py-2 rounded-lg bg-[#0078D4] hover:bg-[#106EBE] text-white text-xs font-semibold cursor-pointer">
                 Create Payroll Period
               </button>
             </div>
@@ -1960,7 +1960,7 @@ export default function PayrollProcessingTab({
                     ? 'bg-red-600 hover:bg-red-700'
                     : actionDialog.type === 'pay'
                     ? 'bg-emerald-600 hover:bg-emerald-700'
-                    : 'bg-[#D4147A] hover:bg-[#B51067]'
+                    : 'bg-[#0078D4] hover:bg-[#106EBE]'
                 }`}
               >
                 Confirm

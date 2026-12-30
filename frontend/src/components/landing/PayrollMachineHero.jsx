@@ -53,7 +53,7 @@ export default function PayrollMachineHero() {
         className="absolute inset-x-8 top-12 bottom-16 rounded-full pointer-events-none"
         style={{
           background:
-            'radial-gradient(ellipse at 52% 46%, rgba(212,20,115,0.14) 0%, rgba(255,92,22,0.09) 42%, rgba(245,246,248,0) 74%)',
+            'radial-gradient(ellipse at 52% 46%, rgba(0, 120, 212,0.14) 0%, rgba(0, 120, 212,0.09) 42%, rgba(245,246,248,0) 74%)',
         }}
       />
 
@@ -67,7 +67,7 @@ export default function PayrollMachineHero() {
         >
           <div
             className="w-10 h-10 rounded-full shrink-0 flex items-center justify-center text-white text-[13px] font-extrabold"
-            style={{ background: 'linear-gradient(110deg, #D41473, #FF5C16)' }}
+            style={{ background: '#0078D4' }}
           >
             AN
           </div>
@@ -103,7 +103,7 @@ export default function PayrollMachineHero() {
         >
           {/* Top Metallic Feed Slot */}
           <div className="mx-auto w-[72%] h-[10px] rounded-full bg-[#191A20] shadow-inner mb-5 flex items-center justify-center overflow-hidden">
-            <div className="w-[88%] h-[2px] rounded-full opacity-75" style={{ background: 'linear-gradient(90deg, #D41473, #FF5C16, #FFB800)' }} />
+            <div className="w-[88%] h-[2px] rounded-full opacity-75" style={{ background: '#0078D4' }} />
           </div>
 
           {/* Brushed Steel Top Roller Bar with engraved protocol marks */}
@@ -146,18 +146,18 @@ export default function PayrollMachineHero() {
                 <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-white/55">
                   Scan
                 </span>
-                <span className="ax-anim-led w-2 h-2 rounded-full bg-[#FF5C16]" />
+                <span className="ax-anim-led w-2 h-2 rounded-full bg-[#0078D4]" />
               </div>
 
               <div className="relative my-2 flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border border-white/12 bg-white/[0.03] overflow-hidden">
-                <Fingerprint className="w-8 h-8 sm:w-9 sm:h-9 text-[#D41473]" strokeWidth={1.6} />
+                <Fingerprint className="w-8 h-8 sm:w-9 sm:h-9 text-[#0078D4]" strokeWidth={1.6} />
                 {/* Animated Laser Scan Beam */}
                 <div
                   aria-hidden="true"
                   className="ax-anim-scan absolute left-1 right-1 h-[2.5px] rounded-full"
                   style={{
-                    background: 'linear-gradient(90deg, transparent, #FF5C16, #FFB800, #FF5C16, transparent)',
-                    boxShadow: '0 0 12px rgba(255,92,22,0.9)',
+                    background: '#0078D4',
+                    boxShadow: '0 0 12px rgba(0, 120, 212,0.9)',
                   }}
                 />
               </div>
@@ -201,7 +201,7 @@ export default function PayrollMachineHero() {
                   <div
                     className="ax-anim-calc h-full rounded-full"
                     style={{
-                      background: 'linear-gradient(90deg, #D41473 0%, #FF5C16 65%, #FFB800 100%)',
+                      background: '#0078D4',
                     }}
                   />
                 </div>
@@ -217,8 +217,8 @@ export default function PayrollMachineHero() {
           {/* Illuminated Accent Strip */}
           <div className="flex items-center justify-between px-1 mb-3">
             <div className="flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#D41473] ax-anim-led" />
-              <span className="w-1.5 h-1.5 rounded-full bg-[#FF5C16] ax-anim-led" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#0078D4] ax-anim-led" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#0078D4] ax-anim-led" />
               <span className="w-1.5 h-1.5 rounded-full bg-[#FFB800] ax-anim-led" />
             </div>
             <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#565C68]">
@@ -242,7 +242,7 @@ export default function PayrollMachineHero() {
           {/* Slip Header */}
           <div className="flex items-start justify-between gap-3 pb-3 border-b border-dashed border-[#101114]/15">
             <div>
-              <div className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#D41473]">
+              <div className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#0078D4]">
                 Sample Salary Slip
               </div>
               <div className="text-[14px] font-extrabold text-[#101114] mt-0.5">
@@ -255,7 +255,7 @@ export default function PayrollMachineHero() {
 
             {/* Animated Approval Checkmark (8-10s) */}
             <div className="ax-anim-approve inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold text-white shrink-0"
-              style={{ background: 'linear-gradient(110deg, #D41473, #FF5C16)' }}
+              style={{ background: '#0078D4' }}
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
               Approved
@@ -276,7 +276,7 @@ export default function PayrollMachineHero() {
               <div className="text-[9px] font-bold uppercase tracking-wider text-[#626570]">
                 Deductions
               </div>
-              <div className="font-extrabold text-[#D41473] ax-mono mt-0.5">
+              <div className="font-extrabold text-[#0078D4] ax-mono mt-0.5">
                 -₹6,450
               </div>
             </div>
@@ -308,7 +308,7 @@ export default function PayrollMachineHero() {
           onClick={() => setUserPaused((p) => !p)}
           aria-pressed={userPaused}
           aria-label={isRunning ? 'Pause payroll animation' : 'Play payroll animation'}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold border border-[#101114]/15 bg-white text-[#101114] hover:border-[#D41473] hover:text-[#D41473] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold border border-[#101114]/15 bg-white text-[#101114] hover:border-[#0078D4] hover:text-[#0078D4] transition-colors cursor-pointer"
         >
           {isRunning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
           {isRunning ? 'Pause' : 'Play'}

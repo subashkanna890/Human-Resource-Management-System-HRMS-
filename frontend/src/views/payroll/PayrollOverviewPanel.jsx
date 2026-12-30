@@ -6,12 +6,12 @@ import {
 import { api } from '../../api';
 
 const AVATAR_TONES = [
-  { bg: '#FCE7F3', text: '#B31560' },
+  { bg: '#EBF3FC', text: '#106EBE' },
   { bg: '#EDE9FE', text: '#6D28D9' },
   { bg: '#DCFCE7', text: '#15803D' },
   { bg: '#E0F2FE', text: '#0369A1' },
   { bg: '#FEF3C7', text: '#B45309' },
-  { bg: '#FFE4E6', text: '#BE123C' },
+  { bg: '#EBF3FC', text: '#005A9E' },
 ];
 
 function formatMoney(amount, currency = 'INR') {
@@ -300,7 +300,7 @@ export default function PayrollOverviewPanel({
           <button
             type="button"
             onClick={() => onNavigateTab?.('pay_runs')}
-            className="h-[42px] px-5 rounded-[12px] bg-[#DB1577] hover:bg-[#BE1266] text-white text-[13.5px] font-bold inline-flex items-center gap-2 transition-colors cursor-pointer"
+            className="h-[42px] px-5 rounded-[12px] bg-[#0078D4] hover:bg-[#BE1266] text-white text-[13.5px] font-bold inline-flex items-center gap-2 transition-colors cursor-pointer"
           >
             Review pay run <ArrowRight className="w-4 h-4" />
           </button>
@@ -328,7 +328,7 @@ export default function PayrollOverviewPanel({
               <path
                 key={offset}
                 d={`M ${20 + offset} -10 C ${60 + offset} 40, ${100 + offset} 75, 200 ${95 - offset * 0.4}`}
-                stroke="#DB1577"
+                stroke="#0078D4"
                 strokeOpacity="0.22"
                 strokeWidth="1.2"
               />
@@ -353,9 +353,9 @@ export default function PayrollOverviewPanel({
             <div className="text-[13px] font-medium text-[var(--text-secondary)]">
               {calculatedCount} of {totalCount} employees calculated
             </div>
-            <div className="w-full h-2 rounded-full bg-[#DB1577]/15 overflow-hidden">
+            <div className="w-full h-2 rounded-full bg-[#0078D4]/15 overflow-hidden">
               <div
-                className="h-full rounded-full bg-[#DB1577] transition-all duration-300"
+                className="h-full rounded-full bg-[#0078D4] transition-all duration-300"
                 style={{ width: `${Math.max(progressPct, calculatedCount > 0 ? 6 : 0)}%` }}
               />
             </div>
@@ -419,7 +419,7 @@ export default function PayrollOverviewPanel({
                     <button
                       type="button"
                       onClick={() => onNavigateTab?.(item.issueTargetTab)}
-                      className="text-[13px] font-bold text-[#DB1577] hover:underline inline-flex items-center gap-0.5 whitespace-nowrap shrink-0 cursor-pointer"
+                      className="text-[13px] font-bold text-[#0078D4] hover:underline inline-flex items-center gap-0.5 whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       Review <ArrowUpRight className="w-3.5 h-3.5" />
                     </button>
@@ -621,7 +621,7 @@ export default function PayrollOverviewPanel({
                         notify?.(err.message || 'PDF unavailable');
                       }
                     }}
-                    className="w-full h-[42px] rounded-[10px] bg-[#DB1577] hover:bg-[#BE1266] text-white font-bold flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full h-[42px] rounded-[10px] bg-[#0078D4] hover:bg-[#BE1266] text-white font-bold flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <FileText className="w-4 h-4" /> Download Payslip PDF
                   </button>

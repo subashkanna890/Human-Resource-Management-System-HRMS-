@@ -48,8 +48,8 @@ export default function AttendanceMap({
     if (geofence?.lat != null && geofence?.lon != null && geofence?.radius) {
       L.circle([geofence.lat, geofence.lon], {
         radius: Number(geofence.radius),
-        color: geofence.status === 'within_zone' ? '#16A34A' : '#FF601B',
-        fillColor: geofence.status === 'within_zone' ? '#16A34A' : '#FF601B',
+        color: geofence.status === 'within_zone' ? '#16A34A' : '#0078D4',
+        fillColor: geofence.status === 'within_zone' ? '#16A34A' : '#0078D4',
         fillOpacity: 0.1,
         weight: 1.5,
         dashArray: '5 5',
@@ -60,8 +60,8 @@ export default function AttendanceMap({
     if (Number.isFinite(accuracy) && accuracy > 0) {
       L.circle([lat, lon], {
         radius: Math.min(accuracy, 1500),
-        color: '#DB1577',
-        fillColor: '#DB1577',
+        color: '#0078D4',
+        fillColor: '#0078D4',
         fillOpacity: 0.16,
         weight: 1.2,
       }).addTo(group);
@@ -70,7 +70,7 @@ export default function AttendanceMap({
     // Current employee position pin
     const markerIcon = L.divIcon({
       className: 'ax-gps-pin',
-      html: `<div style="width:28px;height:28px;border-radius:9999px;background:linear-gradient(135deg,#DB1577,#FF601B);border:3px solid #fff;box-shadow:0 6px 16px rgba(219,21,119,0.45);display:flex;align-items:center;justify-content:center;">
+      html: `<div style="width:28px;height:28px;border-radius:9999px;background:#0078D4;border:3px solid #fff;box-shadow:0 6px 16px rgba(0, 120, 212,0.45);display:flex;align-items:center;justify-content:center;">
         <div style="width:8px;height:8px;border-radius:9999px;background:#fff;"></div>
       </div>`,
       iconSize: [28, 28],
@@ -106,7 +106,7 @@ export default function AttendanceMap({
 
       {!hasCoords && status === 'loading' && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-center px-4">
-          <Loader2 className="w-6 h-6 animate-spin text-[#DB1577]" />
+          <Loader2 className="w-6 h-6 animate-spin text-[#0078D4]" />
           <div className="text-[13px] font-semibold text-[var(--text-primary)]">Getting your location…</div>
           <div className="text-[11px] text-[var(--text-secondary)]">Waiting for GPS signal from your device</div>
         </div>
@@ -115,7 +115,7 @@ export default function AttendanceMap({
       {!hasCoords && status !== 'loading' && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-center px-4">
           {status === 'denied' || status === 'unavailable' || status === 'timeout' ? (
-            <MapPinOff className="w-6 h-6 text-[#FF601B]" />
+            <MapPinOff className="w-6 h-6 text-[#0078D4]" />
           ) : (
             <Navigation className="w-6 h-6 text-[var(--text-secondary)]" />
           )}
@@ -135,7 +135,7 @@ export default function AttendanceMap({
             <button
               type="button"
               onClick={onRetry}
-              className="mt-1 px-3.5 py-1.5 rounded-[10px] text-[12px] font-bold bg-[#DB1577] text-white hover:bg-[#BE1266] transition-colors cursor-pointer"
+              className="mt-1 px-3.5 py-1.5 rounded-[10px] text-[12px] font-bold bg-[#0078D4] text-white hover:bg-[#BE1266] transition-colors cursor-pointer"
             >
               {status === 'idle' ? 'Detect Location' : 'Retry Location'}
             </button>

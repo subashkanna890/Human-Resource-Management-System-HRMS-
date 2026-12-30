@@ -9,6 +9,7 @@
     "preview": "vite preview --port 5174"
   },
   "dependencies": {
+    "@fluentui/react-icons": "^2.0.348",
     "gsap": "^3.15.1",
     "leaflet": "^1.9.4",
     "lucide-react": "^0.460.0",

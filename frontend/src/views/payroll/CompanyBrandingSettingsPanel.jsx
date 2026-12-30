@@ -207,7 +207,7 @@ export default function CompanyBrandingSettingsPanel({ notify, reloadAll, refres
             <button
               type="button"
               onClick={() => setEditing(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0078D4] hover:bg-[#106EBE] text-white text-xs font-semibold cursor-pointer"
             >
               <Edit3 className="w-3.5 h-3.5" /> Edit Company &amp; Signature
             </button>
@@ -224,7 +224,7 @@ export default function CompanyBrandingSettingsPanel({ notify, reloadAll, refres
                 type="button"
                 disabled={saving}
                 onClick={handleSave}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0078D4] hover:bg-[#106EBE] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
               >
                 <Save className="w-3.5 h-3.5" /> {saving ? 'Saving...' : 'Save Changes'}
               </button>
@@ -504,7 +504,7 @@ export default function CompanyBrandingSettingsPanel({ notify, reloadAll, refres
                         <button
                           type="button"
                           onClick={applyDrawnSignature}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#D4147A] text-white text-[11px] font-semibold cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#0078D4] text-white text-[11px] font-semibold cursor-pointer"
                         >
                           <CheckCircle2 className="w-3 h-3" /> Use Drawn Signature
                         </button>
@@ -597,7 +597,7 @@ export default function CompanyBrandingSettingsPanel({ notify, reloadAll, refres
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-[#0078D4] hover:bg-[#106EBE] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
               >
                 <Save className="w-3.5 h-3.5" /> {saving ? 'Saving...' : 'Save Company & Signature Settings'}
               </button>

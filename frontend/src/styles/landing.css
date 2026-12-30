@@ -1,12 +1,12 @@
 /* ==========================================================================
    AixoHR Original Enterprise HR SaaS Visual System (.ax-site)
-   Unique identity: Pink #D41473, Orange #FF5C16, Gold #FFB800
+   Unique identity: Pink #0078D4, Orange #0078D4, Gold #FFB800
    Balanced #F7F8FA light canvas, #FFFFFF cards, and #101014 dark bands.
    ========================================================================== */
 
 .ax-site {
-  --ax-pink: #D41473;
-  --ax-orange: #FF5C16;
+  --ax-pink: #0078D4;
+  --ax-orange: #0078D4;
   --ax-gold: #FFB800;
   --ax-dark: #101014;
   --ax-surface: #18181F;
@@ -15,8 +15,8 @@
   --ax-ink: #101014;
   --ax-muted: #5F626E;
   --ax-line: #E5E7EB;
-  --ax-grad: linear-gradient(120deg, #D41473 0%, #FF5C16 62%, #FFB800 100%);
-  --ax-grad-btn: linear-gradient(115deg, #D41473 0%, #FF5C16 100%);
+  --ax-grad: #0078D4;
+  --ax-grad-btn: #0078D4;
   --ax-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   font-family: 'Plus Jakarta Sans', 'Noto Sans Arabic', system-ui, -apple-system, sans-serif;
@@ -71,7 +71,7 @@
 }
 
 .ax-brand-text {
-  background: linear-gradient(115deg, #D41473 0%, #FF5C16 100%);
+  background: #0078D4;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -112,8 +112,8 @@
   transition: background-color 200ms var(--ax-ease), color 200ms var(--ax-ease);
 }
 .ax-nav-pill:hover {
-  background: rgba(212, 20, 115, 0.08);
-  color: #D41473;
+  background: rgba(0, 120, 212, 0.08);
+  color: #0078D4;
 }
 
 /* Mobile drawer high contrast */
@@ -141,13 +141,13 @@
   font-weight: 700;
   border: none;
   cursor: pointer;
-  box-shadow: 0 12px 28px -10px rgba(212, 20, 115, 0.55);
+  box-shadow: 0 12px 28px -10px rgba(0, 120, 212, 0.55);
   transition: transform 220ms var(--ax-ease), box-shadow 220ms var(--ax-ease), filter 220ms var(--ax-ease);
   white-space: nowrap;
 }
 .ax-btn-brand:hover {
   transform: translateY(-2px);
-  box-shadow: 0 16px 34px -10px rgba(212, 20, 115, 0.65);
+  box-shadow: 0 16px 34px -10px rgba(0, 120, 212, 0.65);
   filter: brightness(1.04);
 }
 
@@ -170,15 +170,15 @@
 }
 .ax-btn-ghost-light:hover {
   transform: translateY(-2px);
-  border-color: #D41473;
-  color: #D41473;
+  border-color: #0078D4;
+  color: #0078D4;
 }
 
 /* Signature HR Aurora Mesh (subtle, tasteful corner light) */
 .ax-aurora-bg {
   background:
-    radial-gradient(640px 420px at 88% 12%, rgba(212, 20, 115, 0.14), transparent 66%),
-    radial-gradient(520px 380px at 96% 48%, rgba(255, 92, 22, 0.12), transparent 68%),
+    radial-gradient(640px 420px at 88% 12%, rgba(0, 120, 212, 0.14), transparent 66%),
+    radial-gradient(520px 380px at 96% 48%, rgba(0, 120, 212, 0.12), transparent 68%),
     radial-gradient(460px 340px at 8% 88%, rgba(255, 184, 0, 0.12), transparent 70%),
     #F7F8FA;
 }
@@ -284,8 +284,8 @@
   color: #3F424E;
 }
 .ax-site header.ax-header.ax-header-hero.is-scrolled .ax-nav-pill:hover {
-  background: rgba(212, 20, 115, 0.08);
-  color: #D41473;
+  background: rgba(0, 120, 212, 0.08);
+  color: #0078D4;
 }
 .ax-site header.ax-header.ax-header-hero .ax-logo-hero-dark { display: block; }
 .ax-site header.ax-header.ax-header-hero .ax-logo-hero-light { display: none; }

@@ -158,7 +158,7 @@ export default function SettingsModule({ user, data, refresh, notify }) {
                     type="checkbox"
                     checked={Boolean(cfg[opt.key])}
                     onChange={(e) => setCfg({ ...cfg, [opt.key]: e.target.checked })}
-                    className="mt-1 w-4 h-4 accent-[#D4147A] shrink-0"
+                    className="mt-1 w-4 h-4 accent-[#0078D4] shrink-0"
                   />
                   <div>
                     <div className="font-extrabold text-[14px] text-[var(--ink)]">{opt.title}</div>
@@ -189,7 +189,7 @@ export default function SettingsModule({ user, data, refresh, notify }) {
               </div>
               <form onSubmit={handleInvite} className="flex gap-2">
                 <input required type="email" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} placeholder="Enter e-mail address" className="border-b border-gray-300 px-3 py-1.5 text-sm w-64 focus:outline-none focus:border-[var(--brand-magenta)]" />
-                <button type="submit" className="bg-[#D4147A] hover:bg-[#B51067] text-white font-semibold px-4 py-1.5 rounded text-xs font-semibold uppercase">Invite</button>
+                <button type="submit" className="bg-[#0078D4] hover:bg-[#106EBE] text-white font-semibold px-4 py-1.5 rounded text-xs font-semibold uppercase">Invite</button>
               </form>
             </div>
 
@@ -325,7 +325,7 @@ export default function SettingsModule({ user, data, refresh, notify }) {
               </div>
               <button
                 onClick={() => handleSaveSettings({ ...cfg, access_rules: accessRules }, 'Access rules saved')}
-                className="bg-[#D4147A] hover:bg-[#B51067] text-white font-semibold px-4 py-2 rounded text-xs uppercase cursor-pointer"
+                className="bg-[#0078D4] hover:bg-[#106EBE] text-white font-semibold px-4 py-2 rounded text-xs uppercase cursor-pointer"
               >
                 Save Rules
               </button>
@@ -443,7 +443,7 @@ export default function SettingsModule({ user, data, refresh, notify }) {
                   type="button"
                   onClick={() => setSelectedRoleKey(rk.key)}
                   className={`px-3.5 py-1.5 rounded text-xs font-bold cursor-pointer ${
-                    selectedRoleKey === rk.key ? 'bg-[#D4147A] text-white' : 'bg-slate-100 text-slate-700'
+                    selectedRoleKey === rk.key ? 'bg-[#0078D4] text-white' : 'bg-slate-100 text-slate-700'
                   }`}
                 >
                   {rk.label}
@@ -549,29 +549,29 @@ export default function SettingsModule({ user, data, refresh, notify }) {
         )}
 
         {section === 'audit' && (
-          <div className="o_form_sheet p-6 max-w-5xl space-y-4">
+          <div className="o_form_sheet p-4 sm:p-5 w-full space-y-4">
             <h3 className="font-bold text-lg text-gray-900">System Audit Logs (Immutable)</h3>
             <div className="overflow-x-auto max-h-[520px]">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-gray-50 border-b uppercase text-gray-600">
+              <table className="w-full text-left text-[11.5px] table-fixed">
+                <thead className="bg-gray-50 border-b uppercase text-gray-600 text-[10.5px]">
                   <tr>
-                    <th className="p-3">Timestamp</th>
-                    <th className="p-3">User</th>
-                    <th className="p-3">Role</th>
-                    <th className="p-3">Action</th>
-                    <th className="p-3">Module</th>
-                    <th className="p-3">Change</th>
+                    <th className="px-2 py-2.5 w-[18%]">Timestamp</th>
+                    <th className="px-2 py-2.5 w-[14%]">User</th>
+                    <th className="px-2 py-2.5 w-[12%]">Role</th>
+                    <th className="px-2 py-2.5 w-[18%]">Action</th>
+                    <th className="px-2 py-2.5 w-[12%]">Module</th>
+                    <th className="px-2 py-2.5 w-[26%]">Change</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
                   {(data?.audit_logs || []).map((log, i) => (
                     <tr key={i}>
-                      <td className="p-3 font-mono whitespace-nowrap">{log.timestamp}</td>
-                      <td className="p-3 font-semibold">{log.user_name}</td>
-                      <td className="p-3 uppercase text-[var(--brand-magenta)] font-bold">{log.role_key}</td>
-                      <td className="p-3 font-mono font-bold">{log.action}</td>
-                      <td className="p-3">{log.module}</td>
-                      <td className="p-3 text-gray-600">{log.prev_value ? `${log.prev_value} → ` : ''}{log.new_value}</td>
+                      <td className="px-2 py-2 font-mono text-[11px] break-words leading-tight">{log.timestamp}</td>
+                      <td className="px-2 py-2 font-semibold break-words leading-tight">{log.user_name}</td>
+                      <td className="px-2 py-2 uppercase text-[var(--brand-link)] font-semibold break-words leading-tight">{log.role_key}</td>
+                      <td className="px-2 py-2 font-mono font-semibold break-all leading-tight">{log.action}</td>
+                      <td className="px-2 py-2 break-words leading-tight">{log.module}</td>
+                      <td className="px-2 py-2 text-gray-600 break-words leading-tight">{log.prev_value ? `${log.prev_value} → ` : ''}{log.new_value}</td>
                     </tr>
                   ))}
                 </tbody>

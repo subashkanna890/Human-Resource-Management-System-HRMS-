@@ -91,7 +91,7 @@ export default function EmployeeBreakSettingsPanel({ user, data, refresh, notify
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-semibold cursor-pointer shadow-xs"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0078D4] hover:bg-[#106EBE] text-white text-xs font-semibold cursor-pointer shadow-xs"
           >
             <Plus className="w-4 h-4" /> Create Break Option
           </button>
@@ -256,7 +256,7 @@ export default function EmployeeBreakSettingsPanel({ user, data, refresh, notify
               <button type="button" onClick={() => setModalOpen(false)} className="o_btn_secondary px-4 py-1.5 text-xs cursor-pointer">
                 Cancel
               </button>
-              <button type="submit" disabled={saving} className="inline-flex items-center gap-1 px-4 py-1.5 rounded-lg bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-semibold cursor-pointer">
+              <button type="submit" disabled={saving} className="inline-flex items-center gap-1 px-4 py-1.5 rounded-lg bg-[#0078D4] hover:bg-[#106EBE] text-white text-xs font-semibold cursor-pointer">
                 <Check className="w-3.5 h-3.5" /> {saving ? 'Saving...' : 'Save Break Setting'}
               </button>
             </div>

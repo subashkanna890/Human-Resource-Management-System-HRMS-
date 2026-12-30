@@ -1,9 +1,21 @@
 import { activeCompanyId } from '../utils/companyScope';
 import React, { useState, useEffect } from 'react';
 import {
-  Users, Clock, CalendarDays, Wallet, Check, X as XIcon, Shield,
-  Server, Activity, AlertTriangle, ChevronRight, Receipt, Send, ArrowRight,
-} from 'lucide-react';
+  PeopleRegular as Users,
+  ClockRegular as Clock,
+  CalendarRegular as CalendarDays,
+  WalletRegular as Wallet,
+  CheckmarkRegular as Check,
+  DismissRegular as XIcon,
+  ShieldRegular as Shield,
+  ServerRegular as Server,
+  PulseRegular as Activity,
+  WarningRegular as AlertTriangle,
+  ChevronRightRegular as ChevronRight,
+  ReceiptRegular as Receipt,
+  SendRegular as Send,
+  ArrowRightRegular as ArrowRight,
+} from '@fluentui/react-icons';
 import { api } from '../api';
 import { Badge, Button, Card, EmptyState, Field, Input, KpiCard, Modal, Textarea } from '../components/ui';
 
@@ -40,7 +52,7 @@ function WelcomeBanner({ user, subtitle, actionLabel, onAction, t }) {
   const firstName = (user?.name || 'there').split(' ')[0];
   return (
     <div
-      className="relative overflow-hidden rounded-[18px] px-6 py-6 sm:px-8 sm:py-7 flex flex-col sm:flex-row sm:items-center justify-between gap-6 border transition-all duration-250"
+      className="relative overflow-hidden rounded-[8px] px-6 py-6 sm:px-8 sm:py-7 flex flex-col sm:flex-row sm:items-center justify-between gap-6 border transition-colors duration-150"
       style={{
         background: 'var(--banner-bg)',
         borderColor: 'var(--banner-border)',
@@ -49,17 +61,17 @@ function WelcomeBanner({ user, subtitle, actionLabel, onAction, t }) {
     >
       <div className="relative z-10 space-y-1.5 min-w-0">
         <div
-          className="text-[11px] font-bold uppercase tracking-[0.14em]"
+          className="text-[12px] font-semibold uppercase tracking-[0.06em]"
           style={{ color: 'var(--banner-date)' }}
         >
           {todayLabel}
         </div>
         <h2
-          className="text-[24px] sm:text-[28px] font-extrabold tracking-[-0.03em] leading-tight"
+          className="text-[24px] font-semibold tracking-[-0.01em] leading-tight"
           style={{ color: 'var(--banner-heading)' }}
         >
           {greetingText(t)},{' '}
-          <span className="bg-gradient-to-r from-[#D41473] via-[#FF5C16] to-[#FFB800] bg-clip-text text-transparent">
+          <span className="text-[var(--brand-link)]">
             {firstName}
           </span>
         </h2>
@@ -76,13 +88,9 @@ function WelcomeBanner({ user, subtitle, actionLabel, onAction, t }) {
           <button
             type="button"
             onClick={onAction}
-            className="inline-flex items-center gap-2 min-h-[42px] px-5 rounded-[10px] text-[13px] font-bold text-white hover:-translate-y-[1px] hover:brightness-105 transition-all cursor-pointer"
-            style={{
-              background: 'linear-gradient(115deg, #D41473, #FF5C16)',
-              boxShadow: 'var(--banner-btn-shadow)',
-            }}
+            className="inline-flex items-center gap-2 min-h-[38px] px-4 rounded-[4px] text-[14px] font-semibold text-white bg-[#0078D4] hover:bg-[#106EBE] transition-colors cursor-pointer"
           >
-            {actionLabel} <ArrowRight className="w-4 h-4" strokeWidth={2} />
+            {actionLabel} <ArrowRight className="w-4 h-4" />
           </button>
         )}
       </div>
@@ -559,21 +567,21 @@ export default function RoleDashboard({ user, data, refresh, notify, navigateTo,
       <div className="grid lg:grid-cols-3 gap-6">
         <Card className="lg:col-span-2 p-6 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
-            <h2 className="text-[20px] font-extrabold text-[var(--ink)]">{t.regionalDist}</h2>
+            <h2 className="text-[16px] font-semibold text-[var(--ink)]">{t.regionalDist}</h2>
             <button
               type="button"
               onClick={() => navigateTo('companies')}
-              className="inline-flex items-center gap-1.5 text-[13px] font-extrabold text-[var(--brand-magenta)] hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[var(--brand-link)] hover:underline cursor-pointer"
             >
-              {t.companySetup || 'Company Setup'} <ArrowRight className="w-4 h-4" strokeWidth={2} />
+              {t.companySetup || 'Company Setup'} <ArrowRight className="w-4 h-4" />
             </button>
           </div>
           <div className="space-y-4">
             {[
-              { code: 'IN', name: 'India (INR)', count: employees.filter((e) => e.country_code === 'IN').length, color: 'bg-[#D41473]' },
-              { code: 'OM', name: 'Oman (OMR)', count: employees.filter((e) => e.country_code === 'OM').length, color: 'bg-[#FF5C16]' },
-              { code: 'SA', name: 'Saudi Arabia (SAR)', count: employees.filter((e) => e.country_code === 'SA').length, color: 'bg-[#FFB800]' },
-              { code: 'AE', name: 'United Arab Emirates (AED)', count: employees.filter((e) => e.country_code === 'AE').length, color: 'bg-[#64748B]' },
+              { code: 'IN', name: 'India (INR)', count: employees.filter((e) => e.country_code === 'IN').length, color: 'bg-[#0078D4]' },
+              { code: 'OM', name: 'Oman (OMR)', count: employees.filter((e) => e.country_code === 'OM').length, color: 'bg-[#2B88D8]' },
+              { code: 'SA', name: 'Saudi Arabia (SAR)', count: employees.filter((e) => e.country_code === 'SA').length, color: 'bg-[#71AFE5]' },
+              { code: 'AE', name: 'United Arab Emirates (AED)', count: employees.filter((e) => e.country_code === 'AE').length, color: 'bg-[#A6A6A6]' },
             ].map((r) => (
               <div key={r.code} className="space-y-2">
                 <div className="flex justify-between text-[14px]">
@@ -602,7 +610,7 @@ export default function RoleDashboard({ user, data, refresh, notify, navigateTo,
         </Card>
 
         <Card className="p-6 space-y-4">
-          <h2 className="text-[20px] font-extrabold text-[var(--ink)] border-b border-[var(--border)] pb-4">{t.quickActions}</h2>
+          <h2 className="text-[16px] font-semibold text-[var(--ink)] border-b border-[var(--border)] pb-4">{t.quickActions}</h2>
           <div className="space-y-2.5">
             {[
               { label: t.reviewLeaves || 'Review Leave Approvals', sub: `${data?.kpis?.pending_leaves || 0} pending`, go: 'timeoff' },
@@ -618,10 +626,10 @@ export default function RoleDashboard({ user, data, refresh, notify, navigateTo,
                 className="ax-action-row w-full text-left p-3.5 flex items-center justify-between gap-3 cursor-pointer"
               >
                 <div className="min-w-0">
-                  <div className="font-extrabold text-[14px] text-[var(--ink)]">{qa.label}</div>
-                  <div className="text-[12px] font-semibold text-[var(--text-muted)] mt-0.5">{qa.sub}</div>
+                  <div className="font-semibold text-[14px] text-[var(--ink)]">{qa.label}</div>
+                  <div className="text-[12px] font-normal text-[var(--text-muted)] mt-0.5">{qa.sub}</div>
                 </div>
-                <ChevronRight className="ax-chevron w-5 h-5 text-[var(--text-muted)] shrink-0" strokeWidth={1.75} />
+                <ChevronRight className="ax-chevron w-4 h-4 text-[var(--text-muted)] shrink-0" />
               </button>
             ))}
           </div>

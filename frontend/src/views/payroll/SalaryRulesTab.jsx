@@ -160,7 +160,7 @@ export default function SalaryRulesTab({
             <>
               <button
                 onClick={() => setModalState({ open: true, rule: null, readOnly: false })}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0078D4] hover:bg-[#106EBE] text-white text-xs font-semibold cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" /> Create
               </button>

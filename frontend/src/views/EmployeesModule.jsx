@@ -366,10 +366,8 @@ export default function EmployeesModule({
                 onSubMenuChange?.(nav.id);
                 if (nav.id === 'employees') setViewMode('kanban');
               }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition cursor-pointer ${
-                subMenu === nav.id
-                  ? 'bg-[var(--bg-soft)] text-[var(--brand-magenta)] border border-[var(--border)]'
-                  : 'text-slate-600 hover:bg-slate-100 border border-transparent'
+              className={`ax-tab px-3 py-1.5 text-xs whitespace-nowrap shrink-0 ${
+                subMenu === nav.id ? 'active' : ''
               }`}
             >
               {nav.label}
@@ -398,7 +396,7 @@ export default function EmployeesModule({
                 <span className="text-lg font-normal text-slate-800 leading-tight">Employees</span>
                 <button
                   onClick={openNewForm}
-                  className="bg-[#D4147A] hover:bg-[#B51067] text-white font-medium px-4 py-1.5 rounded-xs text-xs w-fit"
+                  className="bg-[#0078D4] hover:bg-[#106EBE] text-white font-medium px-4 py-1.5 rounded-xs text-xs w-fit"
                 >
                   Create
                 </button>
@@ -471,7 +469,7 @@ export default function EmployeesModule({
                             <select value={customGroupField} onChange={(e) => setCustomGroupField(e.target.value)} className="w-full border border-slate-300 rounded px-2 py-1 text-xs">
                               <option>Active</option><option>Country</option><option>Work Location</option>
                             </select>
-                            <button onClick={() => { setGroupBy('department'); setGroupOpen(false); }} className="w-full bg-[#D4147A] text-white py-1 rounded text-xs font-semibold">
+                            <button onClick={() => { setGroupBy('department'); setGroupOpen(false); }} className="w-full bg-[#0078D4] text-white py-1 rounded text-xs font-semibold">
                               Apply
                             </button>
                           </div>
@@ -506,7 +504,7 @@ export default function EmployeesModule({
                         onClick={() => setViewMode('kanban')}
                         className={`p-1.5 transition cursor-pointer ${
                           viewMode === 'kanban'
-                            ? 'bg-[#D4147A] text-white'
+                            ? 'bg-[#0078D4] text-white'
                             : 'bg-white text-slate-600 hover:bg-slate-100'
                         }`}
                         title="Kanban View"
@@ -517,7 +515,7 @@ export default function EmployeesModule({
                         onClick={() => setViewMode('list')}
                         className={`p-1.5 transition cursor-pointer ${
                           viewMode === 'list'
-                            ? 'bg-[#D4147A] text-white'
+                            ? 'bg-[#0078D4] text-white'
                             : 'bg-white text-slate-600 hover:bg-slate-100'
                         }`}
                         title="List View"
@@ -574,7 +572,7 @@ export default function EmployeesModule({
                         type="button"
                         disabled={saving}
                         onClick={handleSave}
-                        className="bg-[#D4147A] hover:bg-[#B51067] disabled:opacity-60 text-white px-4 py-1.5 rounded-xs text-xs font-medium cursor-pointer"
+                        className="bg-[#0078D4] hover:bg-[#106EBE] disabled:opacity-60 text-white px-4 py-1.5 rounded-xs text-xs font-medium cursor-pointer"
                       >
                         {saving ? 'Saving...' : 'Save'}
                       </button>
@@ -591,7 +589,7 @@ export default function EmployeesModule({
                     </>
                   ) : (
                     <>
-                      <button onClick={() => setEditMode(true)} className="bg-[#D4147A] hover:bg-[#B51067] text-white px-4 py-1.5 rounded-xs text-xs font-medium cursor-pointer">Edit</button>
+                      <button onClick={() => setEditMode(true)} className="bg-[#0078D4] hover:bg-[#106EBE] text-white px-4 py-1.5 rounded-xs text-xs font-medium cursor-pointer">Edit</button>
                       {selected?.id && selected.active === false && (
                         <button
                           type="button"
@@ -828,11 +826,11 @@ export default function EmployeesModule({
                 onClick={() => openRelatedPanel('profile')}
                 className={`px-4 py-2.5 min-h-[52px] flex items-center gap-2 text-left cursor-pointer transition-colors duration-150 ${
                   !relatedPanel || relatedPanel === 'profile'
-                    ? 'bg-[var(--brand-magenta-soft)] text-[#DB1577] font-semibold border-b-2 border-b-[#DB1577]'
+                    ? 'bg-[var(--brand-magenta-soft)] text-[#0078D4] font-semibold border-b-2 border-b-[#0078D4]'
                     : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]'
                 }`}
               >
-                <User className={`w-4 h-4 shrink-0 ${!relatedPanel || relatedPanel === 'profile' ? 'text-[#DB1577]' : 'text-[var(--text-secondary)]'}`} />
+                <User className={`w-4 h-4 shrink-0 ${!relatedPanel || relatedPanel === 'profile' ? 'text-[#0078D4]' : 'text-[var(--text-secondary)]'}`} />
                 <div className="text-xs font-semibold">Profile</div>
               </button>
 
@@ -851,13 +849,13 @@ export default function EmployeesModule({
                     type="button"
                     onClick={() => openRelatedPanel(sb.id)}
                     className={`px-4 py-2.5 min-h-[52px] flex items-center gap-2 hover:bg-[var(--bg-hover)] text-left cursor-pointer transition-colors duration-150 ${
-                      isActivePanel ? 'bg-[var(--brand-magenta-soft)] border-b-2 border-b-[#DB1577]' : ''
+                      isActivePanel ? 'bg-[var(--brand-magenta-soft)] border-b-2 border-b-[#0078D4]' : ''
                     }`}
                   >
-                    <sb.icon className={`w-4 h-4 shrink-0 ${isActivePanel ? 'text-[#DB1577]' : 'text-[var(--text-secondary)]'}`} />
+                    <sb.icon className={`w-4 h-4 shrink-0 ${isActivePanel ? 'text-[#0078D4]' : 'text-[var(--text-secondary)]'}`} />
                     <div>
-                      <div className="text-xs font-bold text-[#DB1577] leading-none">{sb.val}</div>
-                      <div className={`text-xs ${isActivePanel ? 'text-[#DB1577] font-semibold' : 'text-[var(--text-secondary)]'}`}>{sb.label}</div>
+                      <div className="text-xs font-bold text-[#0078D4] leading-none">{sb.val}</div>
+                      <div className={`text-xs ${isActivePanel ? 'text-[#0078D4] font-semibold' : 'text-[var(--text-secondary)]'}`}>{sb.label}</div>
                     </div>
                   </button>
                 );
@@ -868,7 +866,7 @@ export default function EmployeesModule({
                   onClick={() => setMoreOpen(!moreOpen)}
                   className={`px-4 py-2.5 min-h-[52px] h-full text-xs font-medium hover:bg-[var(--bg-hover)] cursor-pointer transition-colors duration-150 ${
                     ['attendance', 'expenses', 'separation', 'history'].includes(relatedPanel)
-                      ? 'bg-[var(--brand-magenta-soft)] text-[#DB1577] font-semibold border-b-2 border-b-[#DB1577]'
+                      ? 'bg-[var(--brand-magenta-soft)] text-[#0078D4] font-semibold border-b-2 border-b-[#0078D4]'
                       : 'text-[var(--text-secondary)]'
                   }`}
                 >
@@ -1016,8 +1014,8 @@ export default function EmployeesModule({
                   <button
                     key={t.id}
                     onClick={() => setActiveTab(t.id)}
-                    className={`pb-2 border-b-2 transition ${
-                      activeTab === t.id ? 'border-[var(--brand-magenta)] text-slate-900 font-semibold' : 'border-transparent text-slate-500 hover:text-slate-800'
+                    className={`ax-tab pb-2 ${
+                      activeTab === t.id ? 'active' : ''
                     }`}
                   >
                     {t.label}
@@ -1042,7 +1040,7 @@ export default function EmployeesModule({
                       </div>
                     )}
                     {selected.id && (
-                      <button onClick={() => setResumeModal(true)} className="bg-[#D4147A] hover:bg-[#B51067] text-white px-4 py-2 rounded-xs text-xs font-medium uppercase">
+                      <button onClick={() => setResumeModal(true)} className="bg-[#0078D4] hover:bg-[#106EBE] text-white px-4 py-2 rounded-xs text-xs font-medium uppercase">
                         Create a New Entry
                       </button>
                     )}
@@ -1059,7 +1057,7 @@ export default function EmployeesModule({
                       ))}
                     </div>
                     {selected.id && (
-                      <button onClick={() => setSkillModal(true)} className="bg-[#D4147A] hover:bg-[#B51067] text-white px-4 py-2 rounded-xs text-xs font-medium uppercase">
+                      <button onClick={() => setSkillModal(true)} className="bg-[#0078D4] hover:bg-[#106EBE] text-white px-4 py-2 rounded-xs text-xs font-medium uppercase">
                         Create a New Entry
                       </button>
                     )}
@@ -1269,7 +1267,7 @@ export default function EmployeesModule({
               <div ref={relatedPanelRef} className="overflow-hidden">
                 <div className="px-6 py-4 bg-[var(--bg-secondary)]/60 border-b border-[var(--border-primary)] flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2 text-sm font-bold text-[var(--text-primary)]">
-                    <PanelIcon className="w-4 h-4 text-[#DB1577]" />
+                    <PanelIcon className="w-4 h-4 text-[#0078D4]" />
                     <span>{PANEL_META.title} — {selected.name}</span>
                   </div>
                   <button
@@ -1389,7 +1387,7 @@ export default function EmployeesModule({
                           placeholder="Ref / ID No"
                           className="w-40 border border-slate-300 rounded px-2.5 py-1.5"
                         />
-                        <button type="submit" className="bg-[#D4147A] text-white px-3.5 py-1.5 rounded font-semibold cursor-pointer">
+                        <button type="submit" className="bg-[#0078D4] text-white px-3.5 py-1.5 rounded font-semibold cursor-pointer">
                           Add Document
                         </button>
                       </form>
@@ -1487,7 +1485,7 @@ export default function EmployeesModule({
                           onChange={(e) => setInlineTsForm({ ...inlineTsForm, unit_amount: e.target.value })}
                           className="w-20 border border-slate-300 rounded px-2.5 py-1.5 font-mono"
                         />
-                        <button type="submit" className="bg-[#D4147A] text-white px-3.5 py-1.5 rounded font-semibold cursor-pointer">
+                        <button type="submit" className="bg-[#0078D4] text-white px-3.5 py-1.5 rounded font-semibold cursor-pointer">
                           Log Hours
                         </button>
                       </form>
@@ -1638,7 +1636,7 @@ export default function EmployeesModule({
           <form onSubmit={async (e) => { e.preventDefault(); await api.createDepartment(newDept); setNewDept({ ...newDept, name: '', manager_name: '' }); notify('Department created'); refresh(); }} className="bg-white border border-slate-200 rounded p-4 flex flex-wrap gap-3 items-end text-sm">
             <input required value={newDept.name} onChange={(e) => setNewDept({ ...newDept, name: e.target.value })} placeholder="Department Name" className="flex-1 border border-slate-300 rounded px-3 py-1.5" />
             <input value={newDept.manager_name} onChange={(e) => setNewDept({ ...newDept, manager_name: e.target.value })} placeholder="Manager" className="border border-slate-300 rounded px-3 py-1.5" />
-            <button type="submit" className="bg-[#D4147A] text-white px-4 py-1.5 rounded text-xs font-semibold">Create</button>
+            <button type="submit" className="bg-[#0078D4] text-white px-4 py-1.5 rounded text-xs font-semibold">Create</button>
           </form>
           <div className="grid sm:grid-cols-3 gap-4">
             {departments.map((d) => (
@@ -1656,7 +1654,7 @@ export default function EmployeesModule({
         <div className="p-6 max-w-6xl mx-auto w-full space-y-5">
           <form onSubmit={async (e) => { e.preventDefault(); await api.createJob(newJob); setNewJob({ ...newJob, name: '' }); notify('Created'); refresh(); }} className="bg-white border border-slate-200 rounded p-4 flex flex-wrap gap-3 items-end text-sm">
             <input required value={newJob.name} onChange={(e) => setNewJob({ ...newJob, name: e.target.value })} placeholder="Job / Template Title" className="flex-1 border border-slate-300 rounded px-3 py-1.5" />
-            <button type="submit" className="bg-[#D4147A] text-white px-4 py-1.5 rounded text-xs font-semibold">Create</button>
+            <button type="submit" className="bg-[#0078D4] text-white px-4 py-1.5 rounded text-xs font-semibold">Create</button>
           </form>
           <div className="grid sm:grid-cols-3 gap-4">
             {(data?.jobs || []).map((j) => (
@@ -1688,7 +1686,7 @@ export default function EmployeesModule({
             </div>
             <div className="p-5 space-y-3 text-sm">
               <input required value={skillForm.skill} onChange={(e) => setSkillForm({ ...skillForm, skill: e.target.value })} placeholder="Skill name" className="w-full border border-slate-300 rounded px-3 py-2" />
-              <input type="range" min="10" max="100" step="5" value={skillForm.progress} onChange={(e) => setSkillForm({ ...skillForm, progress: Number(e.target.value) })} className="w-full accent-[#D4147A]" />
+              <input type="range" min="10" max="100" step="5" value={skillForm.progress} onChange={(e) => setSkillForm({ ...skillForm, progress: Number(e.target.value) })} className="w-full accent-[#0078D4]" />
               <div className="flex justify-end gap-2">
                 <button type="button" onClick={() => setSkillModal(false)} className="o_btn_secondary">Discard</button>
                 <button type="submit" className="o_btn_primary">Save &amp; Close</button>
@@ -1775,7 +1773,7 @@ export default function EmployeesModule({
                 <button
                   type="button"
                   onClick={handleDownloadResumePdf}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#D4147A] hover:bg-[#B51067] text-white text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#0078D4] hover:bg-[#106EBE] text-white text-xs font-semibold cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" /> Download PDF
                 </button>
